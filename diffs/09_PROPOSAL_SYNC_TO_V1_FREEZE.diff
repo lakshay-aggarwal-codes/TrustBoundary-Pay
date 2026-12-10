@@ -1,0 +1,27 @@
+diff --git a/09_BUILDER_REVIEW_NOTES.md b/09_BUILDER_REVIEW_NOTES.md
+index 20009ee..709b183 100644
+--- a/09_BUILDER_REVIEW_NOTES.md
++++ b/09_BUILDER_REVIEW_NOTES.md
+@@ -1,4 +1,12 @@
+-# RC4 review notes: OI-1 resolution [rc4:OI1], second final pass [rc4:P2] and final correction pass [rc4:FC] (contract NOT frozen; nothing executed)
++# RC4 review notes: OI-1 resolution [rc4:OI1], second final pass [rc4:P2] and final correction pass [rc4:FC] (contract-v1 frozen after these passes, see Part 4; nothing executed)
++
++## Part 4: `contract-v1` freeze (freeze-only normalization)
++
++**Frozen canonical contract: `contracts/CONTRACT.md`**, `contract-v1`, SHA-256 `84f0efb1c5b2e0a280c8c344e51355379128606530149a71601eb2f3bf8d2a59`. **Source: the approved proposal `CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md`**, SHA-256 `63d6dea9a477243f8633df38f95668c0903eae077c70635b6fc3f41ae62d480a` (the PROPOSAL hash; it is a different value and the proposal file is byte-identical to the package that was approved). Where the Parts below say that the contract is the proposal, or that it is not frozen, they describe the state at the time of that pass; Part 4 and `CONTRACT.md` govern from the freeze on.
++- Changes made by the freeze: the title and status of the contract were replaced, and every temporary `[rc2:*]`, `[rc3:*]` and `[rc4:*]` tag was removed. Nothing else in the contract changed: no API, schema, state transition, scenario, mutant, finding or accepted assumption (A3 included).
++- Changes made to these companions: `08_RC4_REGISTRIES.md` gained a freeze note, a corrected status sentence and the frozen contract as the first row of its lineage table; this file gained this Part, a corrected title parenthesis and one corrected sentence in Part 3. Every other line is byte-identical to the synchronized versions of the proposal package, which are kept unchanged in `proposal_package/`.
++- **Nothing was executed.** No scenario, bundle, mutant, evaluator or implementation test was run. The checks of the freeze are textual and byte-level (`verify_contract_v1_freeze.sh`; record in `CONTRACT_V1_FREEZE_RECORD.md`). MRV-32 and every other FIXTURE scenario remain specifications.
++- The Git commit and the tag `contract-v1` have NOT been created; they will be recorded after the lead creates them (`CONTRACT_V1_FREEZE_RECORD.md` states that neither exists yet).
+ 
+ ## Part 3: OI-1 resolution [rc4:OI1], synchronization of the companion documents
+ 
+@@ -59,7 +67,7 @@ These are the points listed in `OI1_FINAL_EXPLANATION.md`, which is not edited.
+ - The count rule reads only the executor's own rows and cannot show that they are true; it defines no cardinality finding under R0 or for SETTLED and CANCELLED attempts (§14).
+ - MRV-32 (h) depends on the MR rule counting `OPERATOR_RESOLVED` rows irrespective of `to_state`; row 4 is malformed on purpose and must not be read as a legal history.
+ - The MRV-32 (g) bundles are specified for U1 only; a U0 attempt has no `FENCE_DISPOSITION` row, so the non-causal-row case is not exercised under U0.
+-- `outcome_recorded` truth, A3 and the statement source remain external assumptions, exactly as in the contract. The contract is not frozen; the tag `[rc4:OI1]` is removed only at freeze, by the lead.
++- `outcome_recorded` truth, A3 and the statement source remain external assumptions, exactly as in the contract. At the time of this pass the contract was not frozen; the tag `[rc4:OI1]` was removed at freeze by the lead (Part 4).
+ - Unresolved at the level of these files: nothing is left open by this synchronization. What remains is outside it: the lead's freeze decision, and the implementation and execution of every specification above. The §5.5.1 sentence is not among the outstanding reviewer actions: it was previously approved in the preceding independent review checkpoint.
+ 
+ ### Checks run for this Part (documentation and patch integrity only)

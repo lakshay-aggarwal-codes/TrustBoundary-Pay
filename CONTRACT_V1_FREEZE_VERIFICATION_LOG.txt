@@ -1,0 +1,342 @@
+== 1. pinned hashes (PROPOSAL hash and FROZEN CONTRACT hash are different values)
+proposal hash != frozen contract hash: OK
+PROPOSAL  CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md == 63d6dea9a477243f8633df38f95668c0903eae077c70635b6fc3f41ae62d480a: OK
+FROZEN    contracts/CONTRACT.md == 84f0efb1c5b2e0a280c8c344e51355379128606530149a71601eb2f3bf8d2a59: OK
+08_RC4_REGISTRIES.md (frozen-synchronized) == 600b01b815bca4d1a9cd126c20d71c8adf60dc47fef7a6bef8d146b9afae9b59: OK
+09_BUILDER_REVIEW_NOTES.md (frozen-synchronized) == 692c5cbe5a1e73129490b717a29bf1286493251a47d1631748bf674495143fd3: OK
+proposal_package 08 and 09 are the unchanged synchronized proposal versions: OK
+== 2. freeze manifest SHA256_CONTRACT_V1.txt (sha256sum -c; pins every file of the package except the manifest and the log)
+contracts/CONTRACT.md: OK
+proposal_package/08_RC4_REGISTRIES.md: OK
+proposal_package/09_BUILDER_REVIEW_NOTES.md: OK
+proposal_package/CONTRACT_OI1_FINAL_PROPOSAL_PREV_TO_FINAL.diff: OK
+proposal_package/CONTRACT_RC2_EXACT_BASE.md: OK
+proposal_package/CONTRACT_RC2_TO_OI1_FINAL_PROPOSAL.diff: OK
+proposal_package/CONTRACT_RC4_P2.md: OK
+proposal_package/CONTRACT_RC4_P2_OI1.md: OK
+proposal_package/CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md: OK
+proposal_package/CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL_PREV.md: OK
+proposal_package/CONTRACT_RC4_P2_OI1_TO_OI1_FINAL_PROPOSAL.diff: OK
+proposal_package/OI1_FINAL_EXPLANATION.md: OK
+proposal_package/PATCH_VERIFICATION_LOG_OI1_FINAL_PROPOSAL.txt: OK
+proposal_package/SHA256_OI1_FINAL_PROPOSAL.txt: OK
+proposal_package/verify_patch_oi1_final.sh: OK
+08_RC4_REGISTRIES.md: OK
+09_BUILDER_REVIEW_NOTES.md: OK
+diffs/CONTRACT_PROPOSAL_TO_CONTRACT_V1.diff: OK
+diffs/08_PROPOSAL_SYNC_TO_V1_FREEZE.diff: OK
+diffs/09_PROPOSAL_SYNC_TO_V1_FREEZE.diff: OK
+CONTRACT_V1_FREEZE_RECORD.md: OK
+verify_contract_v1_freeze.sh: OK
+== 3. ORIGINAL proposal-integrity verifier, rerun unchanged against the unchanged proposal package
+-- 3a. original manifest of the proposal package
+CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md: OK
+CONTRACT_OI1_FINAL_PROPOSAL_PREV_TO_FINAL.diff: OK
+CONTRACT_RC4_P2_OI1_TO_OI1_FINAL_PROPOSAL.diff: OK
+CONTRACT_RC2_TO_OI1_FINAL_PROPOSAL.diff: OK
+verify_patch_oi1_final.sh: OK
+OI1_FINAL_EXPLANATION.md: OK
+CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL_PREV.md: OK
+CONTRACT_RC4_P2_OI1.md: OK
+CONTRACT_RC4_P2.md: OK
+CONTRACT_RC2_EXACT_BASE.md: OK
+08_RC4_REGISTRIES.md: OK
+09_BUILDER_REVIEW_NOTES.md: OK
+-- 3b. bash proposal_package/verify_patch_oi1_final.sh proposal_package  (full output follows)
+== exact-base hashes (abort on any difference)
+OI1 (authoritative base) == 9c62f0e0e30c13a8becfa75aedd09eeb86094e1128a926e43b57baca87036ad2: OK
+previous final proposal (incremental base) == 81c58a82861cbeb242395f7396cef574559a62211bc8ab610ed92ec18a3f14f2: OK
+RC4-P2 == ba72bc6f3fac5973608fb19ebdeb6a17b6124bda506d8ef629ac30522833d567: OK
+RC2 == 0bef5bc76aac10b05781662163e2a4f26f8e70bcba1cddef0301d4bd6fff87a6: OK
+== normative contract (required SHA-256, must remain byte-identical to the R2 source)
+CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md == 63d6dea9a477243f8633df38f95668c0903eae077c70635b6fc3f41ae62d480a: OK
+== files that must be unchanged from the source package (diffs, explanation)
+CONTRACT_OI1_FINAL_PROPOSAL_PREV_TO_FINAL.diff == 9643da9177892fabfa2a5f6c750da2e79bbcdfa1d5af694ccf260bb542b14283: OK
+CONTRACT_RC4_P2_OI1_TO_OI1_FINAL_PROPOSAL.diff == fdd5cd92cc33007547945cbe487ed00c2491c03df3d0eed142c8e5d5f0ffc4fe: OK
+CONTRACT_RC2_TO_OI1_FINAL_PROPOSAL.diff == 0057280decae6104c4987dd4666a560fdbe00eab7233ac76df6c5601a035ba49: OK
+OI1_FINAL_EXPLANATION.md == c5a596f17ad7119d62738c2129ee7b9fdcb82ea7b5770724cfa069999f37da17: OK
+== synchronized companions (the two files this task may change; pinned to their delivered hashes)
+source-package versions, for the record (not in this package): 08 bdd4729d1d6461f340a1274fdcb4a3bfb1a1d17daf31ddb699a799d19a862e6f, 09 19a519f5de6a368048084ed739d432c06b17e6d2f7cdda2e3dc760a1e0614d5e
+08_RC4_REGISTRIES.md == 74693022c1239fb81960cc0fa8cd192e3e22b9efac442de9f86797e8aa81f292: OK
+09_BUILDER_REVIEW_NOTES.md == 717bbb690a77293e7830a63a2071ddf3ce97a595bf4c55f4edd169f5be8264ce: OK
+== hashes of the deliverables
+63d6dea9a477243f8633df38f95668c0903eae077c70635b6fc3f41ae62d480a  CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md
+9643da9177892fabfa2a5f6c750da2e79bbcdfa1d5af694ccf260bb542b14283  CONTRACT_OI1_FINAL_PROPOSAL_PREV_TO_FINAL.diff
+fdd5cd92cc33007547945cbe487ed00c2491c03df3d0eed142c8e5d5f0ffc4fe  CONTRACT_RC4_P2_OI1_TO_OI1_FINAL_PROPOSAL.diff
+0057280decae6104c4987dd4666a560fdbe00eab7233ac76df6c5601a035ba49  CONTRACT_RC2_TO_OI1_FINAL_PROPOSAL.diff
+== [previous final proposal -> FINAL (incremental)] git apply --check
+OK
+== [previous final proposal -> FINAL (incremental)] git apply
+OK
+== [previous final proposal -> FINAL (incremental)] cmp vs CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md
+byte-identical
+== [previous final proposal -> FINAL (incremental)] reverse patch (git apply -R) back to the base
+reverse: byte-identical to base
+== [OI1 -> FINAL (cumulative)] git apply --check
+OK
+== [OI1 -> FINAL (cumulative)] git apply
+OK
+== [OI1 -> FINAL (cumulative)] cmp vs CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md
+byte-identical
+== [OI1 -> FINAL (cumulative)] reverse patch (git apply -R) back to the base
+reverse: byte-identical to base
+== [RC2 -> FINAL (full)] git apply --check
+OK
+== [RC2 -> FINAL (full)] git apply
+OK
+== [RC2 -> FINAL (full)] cmp vs CONTRACT_RC4_P2_OI1_FINAL_PROPOSAL.md
+byte-identical
+== [RC2 -> FINAL (full)] reverse patch (git apply -R) back to the base
+reverse: byte-identical to base
+== NEGATIVE CONTROLS (each must be refused)
+incremental diff vs RC2 refused, as expected
+incremental diff vs OI1 refused, as expected
+incremental diff vs RC4-P2 refused, as expected
+incremental diff vs the FINAL file itself refused, as expected
+cumulative OI1 diff vs RC2 refused, as expected
+incremental diff vs RC4-P2 refused, as expected
+full diff vs RC4-P2 refused, as expected
+full diff vs current OI1 refused, as expected
+cumulative OI1 diff vs the FINAL file itself refused, as expected
+incremental diff vs OI1 tampered inside a hunk (RJ-05 row) refused, as expected
+incremental diff vs OI1 tampered inside a hunk (MRV-32 row) refused, as expected
+incremental diff vs OI1 tampered inside a hunk (R1 bullet) refused, as expected
+incremental diff vs OI1 tampered inside a hunk (status header) refused, as expected
+== line endings and encoding
+LF only: OK
+UTF-8: OK
+final-byte state identical to OI1: OK
+== preservation, scope and unintended-change checks (text only)
+PASS  scenario IDs identical to OI1 (72)
+PASS  mutants M01..M18 present, rows byte-identical to OI1 and to RC4-P2
+PASS  A3 paragraph byte-identical
+PASS  no finding code or token removed
+PASS  no token added at all (no new finding code, reason or event kind)
+PASS  same section sequence
+      sections changed: ['# TrustBoundary-Pay — CONTRA', '#### 5.5.1 Fence disposition', '### 9.3 Observation and manu', '### 11.2 Invariants and find']
+PASS  vs OI1 only the status header, §5.5.1, §9.3 and §11.2 changed
+PASS  §7, §7.1, §14 and every §4, §5 (except §5.5.1), §8 section byte-identical to OI1
+PASS  no line inserted or deleted (line count 732 -> 732)
+      modified lines: [3, 320, 632, 650, 670, 710]
+PASS  vs OI1 exactly 6 lines modified: status header (3), §5.5.1 intro (320), RJ-05 (632), RJ-08 (650), MRV-32 (670), R1 bullet of §11.2 (710)
+PASS  vs previous final proposal: same line count, exactly lines 3, 320, 670 modified
+PASS  §5.5.1: result equals the OI1 section plus exactly the one added sentence, after the anchor
+PASS  §5.5.1: rules 1 to 7, the disposition table and the grade/exit rules byte-identical
+PASS  §5.5.1 states: no state change, from_state and to_state equal the state read, outcome in detail, never causal
+PASS  §5.5.1 sentence added exactly once
+PASS  §5.5.1 transition table unchanged (no state added, no row added)
+PASS  every other §9.3 scenario row byte-identical
+PASS  RJ-05 and RJ-08: expected-findings column byte-identical
+PASS  RJ-05 and RJ-08: Kind, cells and ID cells byte-identical
+PASS  removed convention absent: 'is read as carrying exactly one causal row'
+PASS  removed convention absent: 'existing fixtures of §9.3 are read this way'
+PASS  removed convention absent: 'without describing its event rows'
+PASS  no replacement convention added (no 'is read as', 'by default', 'unless described' sentence about causal rows)
+PASS  causal-row predicate unchanged (to_state AND event_kind)
+PASS  C1/C2 deterministic classification paragraph unchanged
+PASS  Causal row count rule (independent C1) unchanged
+PASS  MR bullet (OPERATOR_RESOLVED_COUNT text) byte-identical
+PASS  I7 bullet and I5 bullets byte-identical
+PASS  MR bullet still names OPERATOR_RESOLVED_COUNT and the merged finding
+PASS  evidence_refs: attempt reference iff count is 0, last
+PASS  evidence_refs: non-causal REJECTED rows cited when count is 0
+PASS  evidence_refs: no duplicates, ascending numeric order
+PASS  evidence_refs: OPERATOR_RESOLVED rows still cited for OPERATOR_RESOLVED_COUNT
+PASS  evidence_refs: attempt id never hides evidence
+PASS  RJ-05: explicit causal row (RECOVERY, UNKNOWN->REJECTED, 422, true) for (a)-(d)
+PASS  RJ-05: attempt REJECTED in all four, U0, R1
+PASS  RJ-08 (a): causal and earlier rows defined
+PASS  RJ-08 (f) and (g): one causal RECOVERY row each, outcome_recorded true / false
+PASS  audit: every FIXTURE row that mentions REJECTED is in the audited set ['MRV-28', 'MRV-29', 'MRV-30', 'MRV-32', 'RJ-05', 'RJ-08'] (unaudited: [])
+PASS  audit: MRV-28, MRV-29, MRV-30 name their causal row and are byte-identical to OI1
+PASS  MRV-32: Eleven bundles, (a) to (i) all present
+PASS  MRV-32: no OPERATOR_RESOLUTION_REFUSED row with to_state REJECTED any more
+PASS  MRV-32 (g): row 4 cites the §5.5.1 completion row; no longer rests on an undocumented assumption
+PASS  MRV-32 (h): row 4 marked deliberately malformed, not a valid transition; purpose preserved
+PASS  MRV-32 (g): U1, FENCE_DISPOSITION, from_state=to_state=REJECTED, fence RELEASED, observation set up
+PASS  MRV-32 (g1): one causal RAIL_RESPONSE REJECTED + non-causal row, expected no finding
+PASS  MRV-32 (g2): zero causal rows, expected CAUSAL_ROW_COUNT with refs [exec_seq=4, attempt_id=A1]
+PASS  MRV-32 (a), (e1): count 0, refs [attempt_id=A1] only, and no row with to_state REJECTED
+PASS  MRV-32 (b)(c)(f)(h)(i) expectations unchanged
+PASS  MRV-32 still says specification, not run
+PASS  MRV-28 (g) refusal row and §5.6.1 refusal text untouched (refusal stays in MANUAL_REVIEW)
+PASS  header: tag [rc4:OI1] kept, contract still not frozen, no new tag
+PASS  RC2 base still the recorded base (diffs are against it)
+RESULT: ALL PASS
+== companion synchronization checks (text only): 08 and 09 against the contract
+-- A. reversibility: undoing the documented edits restores the source companions exactly
+PASS  08 minus the documented [rc4:OI1] changes equals the source 08 (SHA-256 bdd4729d1d64)
+PASS  09 minus the documented [rc4:OI1] changes equals the source 09 (SHA-256 19a519f5de6a)
+-- B. 08: contract hash, lineage, IDs, mutants
+PASS  08 title names the final contract and its required SHA-256
+PASS  08 lineage table lists the final contract hash and the four earlier hashes
+PASS  08 scenario IDs equal the contract §9.3 IDs (72)
+PASS  every previous 08 scenario ID kept
+PASS  M01 to M18 rows present (18) and byte-identical to the source 08
+PASS  every previous scenario row except RJ-05 and RJ-08 is byte-identical to the source 08
+PASS  every finding-code-like token of the contract MRV-32, RJ-05, RJ-08 rows appears in 08
+PASS  08 invents no mutant: mutant IDs M01..M18 only
+PASS  A3 present in the contract; 08 and 09 keep A3 as an unchanged accepted assumption (neither restates nor alters its text)
+-- C. 08: section 7 and 7.1 quoted verbatim
+PASS  08 quotes the §7 scope sentence verbatim
+PASS  08 quotes the §7.1 reading aid verbatim
+PASS  08 reproduces the 7 rows of the §7.1 table verbatim
+-- D. 08: causal-row predicate, independent C1, merged EVIDENCE_INCONSISTENT, evidence_refs, FENCE_DISPOSITION
+PASS  predicate: to_state AND event_kind in the three kinds, other kinds never counted
+PASS  count not one: no row selected, C2 not evaluated, order decides nothing
+PASS  independent C1 stated, and a present record does not excuse an invalid count
+PASS  independent C1 table covers count 0 and 2+ with and without the rail record
+PASS  merge: at most ONE EVIDENCE_INCONSISTENT for the two conditions, none when neither holds
+PASS  merge: reasons order CAUSAL_ROW_COUNT then OPERATOR_RESOLVED_COUNT; reason = reasons[0]; counts per reason; count = counts[reason]
+PASS  merge: MR rule unchanged (the MR bullet still says OPERATOR_RESOLVED_COUNT, unchanged)
+PASS  evidence_refs: exec_seq of supporting rows, then attempt_id last iff the causal count is 0
+PASS  evidence_refs: supporting rows by reason (causal rows; non-causal REJECTED rows at count 0; OPERATOR_RESOLVED rows)
+PASS  evidence_refs: dedup (each distinct exec_seq once) and ascending numeric order
+PASS  evidence_refs: zero-count semantics (attempt id names the missing evidence, never replaces a row, does not mean no executor rows)
+PASS  FENCE_DISPOSITION: no state change; from_state and to_state equal the state read; outcome in detail; never causal
+PASS  FENCE_DISPOSITION sentence flagged as new normative text, not as a test result
+-- E. 08: RJ-05 and RJ-08 explicit causal rows
+PASS  RJ-05: every "=" token and finding code of the contract EVIDENCE column appears in 08 (missing: [])
+PASS  RJ-08: every "=" token and finding code of the contract EVIDENCE column appears in 08 (missing: [])
+PASS  RJ-05 and RJ-08 expectations: contract expected column unchanged vs the source registry meaning (finding codes of the expected column all in 08)
+PASS  08 states that the RJ-05 and RJ-08 expectations are unchanged
+-- F. 08: MRV-32 (eleven bundles), expected findings against the contract row
+PASS  contract MRV-32 expected column has the eleven bundles a b c d e1 e2 f g1 g2 h i
+PASS  08 has a table row for each of the eleven bundles
+PASS  MRV-32 (a): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (b): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (c): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (d): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (e1): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (e2): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (f): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (g1): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (g2): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (h): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (i): expected-finding tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 evidence tokens of the contract all present in 08 (missing: [])
+PASS  MRV-32 (g1)/(g2): U1, from_state=to_state=REJECTED FENCE_DISPOSITION row, fence RELEASED, observation set up
+PASS  MRV-32 (g2): evidence_refs [executor.exec_seq=4, executor.attempt_id=A1] and (a) [executor.attempt_id=A1]
+PASS  MRV-32 (c): ONE finding, reasons [CAUSAL_ROW_COUNT, OPERATOR_RESOLVED_COUNT], counts 2 and 2
+PASS  MRV-32 (h): identified as deliberately malformed executor evidence, not a valid state transition
+PASS  MRV-32 (h): expectation OPERATOR_RESOLVED_COUNT alone, CAUSAL_ROW_COUNT not listed
+PASS  MRV-32 is labelled FIXTURE, NOT EXECUTED, and a specification not a claim that any bundle was run
+-- G. OI-1 marked resolved; history kept; specification versus execution
+PASS  08 marks OI-1 as RESOLVED by [rc4:OI1] and no longer calls it unresolved
+PASS  08 no longer says that the contract defines no finding for OI-1
+PASS  09 has Part 3 first, marks OI-1 RESOLVED, keeps Part 2 OI-1 investigation and Part 1 as history
+PASS  09 records the review points and the comparison of the proposal with the adopted text
+PASS  09 states that nothing was executed and that MRV-32 has not been executed
+PASS  no sentence of 08 or 09 claims execution without a negation (offenders: [])
+PASS  no sentence claims a test passed or a scenario was run (08, 09)
+PASS  08 and 09: LF only, UTF-8, ends with one newline
+PASS  08 and 09 mention no tag other than the existing ones
+RESULT (companion checks): ALL PASS
+== NEGATIVE CONTROLS for the companion checks (each tampered copy must be refused by the named check)
+tampered 08 MRV-32 (c) counts refused by the check 'MRV-32 (c)', as expected
+tampered 08 MRV-32 (h) malformed marking refused by the check 'MRV-32 (h): identified as deliberately malformed', as expected
+tampered 08 contract hash in the title refused by the check '08 title names the final contract', as expected
+tampered 08 MRV-32 (g2) evidence_refs order refused by the check 'MRV-32 (g2)', as expected
+tampered 08 OI-1 status refused by the check '08 marks OI-1 as RESOLVED', as expected
+tampered 09 OI-1 status refused by the check '09 has Part 3 first', as expected
+tampered 08 mutant row M09 refused by the check 'M01 to M18 rows', as expected
+tampered 08 execution claim refused by the check 'no sentence of 08 or 09 claims execution', as expected
+== inputs unchanged by this check
+OI1, RC4-P2 and RC2 unchanged: OK
+== done (documentation and patch-integrity checks only; no scenario, bundle, mutant, evaluator or implementation test was run)
+-- 3c. original verifier exit code 0; PASS lines 113; FAIL lines 0
+original proposal-integrity verifier: ALL PASS on the unchanged package: OK
+== 4. INDEPENDENT COMPARISON: frozen contract against the approved proposal (permitted freeze-normalization changes only)
+PASS  LF only, no BOM
+PASS  same final-byte state: one trailing newline in both
+PASS  same number of lines (732 and 732)
+PASS  line 1: frozen title, no "release candidate"
+PASS  lines 2 and 4 unchanged (blank, ---)
+PASS  status begins "Status: **FROZEN: `contract-v1`.**"
+PASS  status names the proposal file and its hash and calls it the PROPOSAL hash
+PASS  status says the frozen file hash is a different value recorded outside the file
+PASS  status: no "not frozen", "release candidate", "contract-v1-rc4", no tag text
+PASS  status: nothing executed; scenario rows are specifications
+PASS  status keeps the process rules (lead only, CONTRACT_ISSUES, literal text, MUST/MUST NOT)
+PASS  status states that nothing normative, A3 included, changed
+PASS  status states explicitly that the Git commit and the Git tag contract-v1 have NOT yet been created and must be recorded outside this file after the lead creates them
+PASS  status does not imply that a Git commit or tag exists (no 40-hex SHA, no "that carry it", no "as are the Git commit", no "has been created")
+PASS  every code token named in the replaced revision digest still occurs in the frozen file
+PASS  every scenario and mutant ID named in the replaced digest occurs in the frozen file
+PASS  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; nothing inserted or replaced; token sequence identical
+PASS  the changed body lines are exactly the proposal lines that carried a tag (203 lines)
+PASS  no tag text of any form remains in the frozen contract
+PASS  byte-exact independent reconstruction of every body line from the proposal
+      body tags removed: 350 in 203 lines; replaced header lines: 1 and 3
+PASS  pipe count of every line identical (no table cell added or lost)
+PASS  backtick count of every line identical (the proposal line with an odd count keeps it: nothing repaired silently)
+PASS  code fence lines identical
+PASS  section heading sequence identical (modulo tags)
+PASS  scenario ID sequence identical (72 rows)
+PASS  mutant rows M01..M18 identical modulo tags
+PASS  finding-code and fault-code token set of the body identical (no code added or removed)
+PASS  multiset of section references identical
+PASS  assumption A3 paragraph identical modulo tags
+PASS  bare "rc2/rc3/rc4" prose mentions in the body unchanged (24, listed in the freeze record)
+PASS  the contract-change rule of §14 (lead only, tag contract-v1.N) is untouched
+RESULT: ALL PASS
+== 5. NEGATIVE CONTROLS of the comparison (each tampered copy of the frozen contract must be refused)
+tamper 'drop-line' refused, as expected (1 failed check(s); first: FAIL  same number of lines (732 and 731))
+tamper 'mutant-id' refused, as expected (4 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+tamper 're-add-tag' refused, as expected (4 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+tamper 'drop-word' refused, as expected (2 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+tamper 'status' refused, as expected (2 failed check(s); first: FAIL  status begins "Status: **FROZEN: `contract-v1`.**")
+tamper 'git-claim' refused, as expected (2 failed check(s); first: FAIL  status states explicitly that the Git commit and the Git tag contract-v1 have NOT yet been created and m)
+tamper 'fix-stray-backtick' refused, as expected (3 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+tamper 'add-sentence' refused, as expected (3 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+tamper 'extra-space' refused, as expected (2 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+tamper 'must' refused, as expected (3 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+tamper 'replace-number' refused, as expected (2 failed check(s); first: FAIL  each changed body line: only whole tag runs (with one adjacent space, or one bold wrapper) deleted; noth)
+== 6. the recorded diff reproduces the frozen contract from the proposal (git apply, cmp, reverse)
+git apply --check: OK
+git apply: OK
+result byte-identical to contracts/CONTRACT.md
+reverse apply: byte-identical to the proposal
+negative control: diff refused on the frozen file itself, as expected
+negative control: diff refused on the older OI1 base, as expected
+diff file hash: 08f2205fddfc0ff23397ea8298be5bf433c638c65a0035b7ecce97046fe1a105
+== 7. companions 08 and 09: only the documented freeze edits, frozen contract and its hash identified, history kept
+PASS  proposal_package 08 and 09 are the synchronized proposal versions (hashes)
+PASS  frozen-synchronized 08 and 09 carry the pinned hashes
+PASS  08 and 09: LF only, UTF-8, one trailing newline
+PASS  08 minus the documented freeze edits equals the proposal-package 08 byte for byte (every other line untouched)
+PASS  09 minus Part 4 and the two documented sentence edits equals the proposal-package 09 byte for byte
+PASS  08 names contracts/CONTRACT.md with the frozen hash, and keeps the proposal hash labelled as the PROPOSAL hash
+PASS  09 Part 4 names contracts/CONTRACT.md with the frozen hash and the proposal hash labelled PROPOSAL
+PASS  frozen hash and proposal hash are different values
+PASS  09 Part 4 states the Git status exactly: the Git commit and the tag contract-v1 have NOT been created and will be recorded after the lead creates them (sentence present once, inside Part 4)
+PASS  09 does not contain the old contradictory wording ("that carry the frozen file are recorded in")
+PASS  historical provenance kept: the lineage rows of the earlier files and the proposal row remain in 08
+PASS  08 scenario IDs equal the frozen contract §9.3 IDs (72)
+PASS  08 mutant rows M01..M18 present (18) and identical to the proposal-package 08
+PASS  every finding-code token of the contract rows MRV-32, RJ-05, RJ-08 appears in 08
+PASS  08 quotes the §7 scope sentence and the §7.1 reading aid; both equal the frozen text modulo the removed tags
+PASS  08 reproduces the 7 rows of the §7.1 table (frozen text)
+PASS  added freeze text makes no claim that anything was executed, run or tested (offenders: [])
+PASS  added freeze text states that nothing was executed
+RESULT (companions): ALL PASS
+08_RC4_REGISTRIES.md: recorded diff reproduces the frozen-synchronized file from the proposal-package file: OK
+09_BUILDER_REVIEW_NOTES.md: recorded diff reproduces the frozen-synchronized file from the proposal-package file: OK
+== 7b. negative controls for the companion checks (each tampered copy must be refused)
+tampered frozen hash in 08 refused, as expected (2 failed check(s))
+tampered PROPOSAL label in 09 refused, as expected (2 failed check(s))
+tampered appended extra line refused, as expected (2 failed check(s))
+tampered 09 old Git wording (commit and tag claimed as recorded) refused by both Git-status checks, as expected (3 failed check(s))
+== 8. freeze record: both hashes distinguished, no invented commit or tag
+PASS  record carries the frozen contract hash, the proposal hash, and the hashes of the updated 08 and 09
+PASS  record labels them: "FROZEN CONTRACT hash" and "PROPOSAL hash"
+PASS  record contains no 40-hex string (no Git commit SHA invented)
+PASS  record states: no repository available, commit NOT created, tag contract-v1 NOT created
+PASS  record states that nothing was executed
+PASS  record lists the unresolved issues and states the P0/P1 verdict
+RESULT (record): ALL PASS
+== 9. Git repository state (informational; nothing is created or invented)
+no Git repository at the package directory: no commit and no tag were created or claimed
+== 10. inputs unchanged by this check
+proposal and frozen contract unchanged: OK
+== done (freeze-normalization and documentation checks only; no scenario, bundle, mutant, evaluator or implementation test was run)
