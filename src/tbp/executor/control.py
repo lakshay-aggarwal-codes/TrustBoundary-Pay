@@ -1,0 +1,31 @@
+"""Control endpoints (``EXECUTOR_CONTROL_TOKEN``): config and reset."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request
+
+from tbp.contracts.enums import ExecutorMode
+from tbp.contracts.errors import ContractError
+from tbp.contracts.models import ExecutorConfig
+from tbp.executor import db
+from tbp.executor.auth import require_control
+
+router = APIRouter(prefix="/control", dependencies=[Depends(require_control)])
+
+
+@router.post("/config")
+def set_config(config: ExecutorConfig, request: Request) -> dict[str, Any]:
+    if config.executor_mode is ExecutorMode.B0:  # cut by ruling R-09; nothing is persisted
+        raise ContractError("EXECUTOR_MODE_UNSUPPORTED", "executor_mode B0 is not implemented", status=501)
+    db.save_config(request.app.state.engine, config)
+    request.app.state.config = config
+    return config.model_dump(mode="json")
+
+
+@router.post("/reset")
+def reset(request: Request) -> dict[str, Any]:
+    db.reset_db(request.app.state.engine)
+    request.app.state.config = db.DEFAULT_CONFIG
+    return {"reset": True, "service": "executor"}

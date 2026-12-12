@@ -1,0 +1,145 @@
+-- Keep this file free of the percent character: psycopg reads it as a parameter placeholder.
+-- Executor schema (contract sections 1, 5.5, 5.8, 10.1). Applied idempotently at startup by
+-- tbp_executor, which owns executor_db. No Alembic. LF line endings only.
+
+CREATE SCHEMA IF NOT EXISTS evidence;
+
+-- shared by attempt_events, event_acks, reported_outcomes, resolution_intents (section 5.8)
+CREATE SEQUENCE IF NOT EXISTS exec_seq;
+
+CREATE TABLE IF NOT EXISTS config (
+    id    smallint PRIMARY KEY CHECK (id = 1),
+    value jsonb    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS attempts (
+    attempt_id              text        PRIMARY KEY,
+    obligation_id           text        NOT NULL,
+    state                   text        NOT NULL CHECK (state IN ('FENCING', 'RESERVED', 'DISPATCHED',
+                                'UNKNOWN', 'SETTLED', 'REJECTED', 'CANCELLED', 'MANUAL_REVIEW')),
+    reason_code             text,
+    fence_id                text        UNIQUE,
+    payment_ref             text        UNIQUE,
+    approval_id             text,
+    revision_no             integer,
+    revision_digest         text,
+    beneficiary_version     integer,
+    amount_minor            bigint      CHECK (amount_minor >= 0),
+    currency                text,
+    beneficiary             jsonb,
+    caller_idempotency_key  text,
+    rail_receipt_id         text,
+    fence_disposition       text        NOT NULL DEFAULT 'NONE' CHECK (fence_disposition IN
+                                ('NONE', 'HELD', 'RELEASE_PENDING', 'RELEASED', 'CONSUME_PENDING', 'CONSUMED')),
+    fence_disposition_tries integer     NOT NULL DEFAULT 0,
+    fence_consumed          boolean     GENERATED ALWAYS AS (fence_disposition = 'CONSUMED') STORED,
+    created_exec_seq        bigint      NOT NULL,
+    updated_exec_seq        bigint      NOT NULL,
+    created_at              timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS attempts_one_active ON attempts (obligation_id)
+    WHERE state IN ('FENCING', 'RESERVED', 'DISPATCHED', 'UNKNOWN', 'MANUAL_REVIEW');
+CREATE UNIQUE INDEX IF NOT EXISTS attempts_one_settled ON attempts (obligation_id) WHERE state = 'SETTLED';
+
+CREATE TABLE IF NOT EXISTS attempt_events (
+    exec_seq   bigint      PRIMARY KEY DEFAULT nextval('exec_seq'),
+    attempt_id text,
+    from_state text,
+    to_state   text,
+    event_kind text        NOT NULL,
+    detail     jsonb       NOT NULL DEFAULT '{}'::jsonb,
+    at         timestamptz NOT NULL DEFAULT clock_timestamp(),
+    txid       bigint      NOT NULL DEFAULT txid_current()
+);
+
+CREATE TABLE IF NOT EXISTS outbox (
+    attempt_id   text        PRIMARY KEY REFERENCES attempts (attempt_id),
+    created_at   timestamptz NOT NULL DEFAULT clock_timestamp(),
+    claimed_at   timestamptz,
+    processed_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS event_acks (
+    exec_seq      bigint      PRIMARY KEY DEFAULT nextval('exec_seq'),
+    event_id      text        NOT NULL UNIQUE,
+    useq          bigint      NOT NULL,
+    obligation_id text        NOT NULL,
+    applied       boolean     NOT NULL,
+    at            timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE TABLE IF NOT EXISTS reported_outcomes (
+    exec_seq      bigint      PRIMARY KEY DEFAULT nextval('exec_seq'),
+    attempt_id    text,
+    obligation_id text,
+    outcome       text        NOT NULL,
+    reason_code   text,
+    at            timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE TABLE IF NOT EXISTS projection_obligations (
+    obligation_id       text    PRIMARY KEY,
+    obligation_version  integer NOT NULL,
+    status              text    NOT NULL,
+    vendor_id           text    NOT NULL,
+    current_revision_no integer NOT NULL,
+    revision_digest     text    NOT NULL,
+    beneficiary_version integer NOT NULL,
+    net_payable_minor   bigint  NOT NULL,
+    currency            text    NOT NULL,
+    valid_approval_id   text
+);
+
+CREATE TABLE IF NOT EXISTS projection_approvals (
+    approval_id         text    PRIMARY KEY,
+    obligation_id       text    NOT NULL,
+    vendor_id           text    NOT NULL,
+    revision_no         integer NOT NULL,
+    revision_digest     text    NOT NULL,
+    beneficiary_version integer NOT NULL,
+    beneficiary         jsonb   NOT NULL,
+    amount_minor        bigint  NOT NULL,
+    currency            text    NOT NULL,
+    approver_id         text    NOT NULL,
+    submitted_by        text    NOT NULL,
+    granted_useq        bigint  NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS resolution_intents (
+    correlation_id      text        PRIMARY KEY,
+    attempt_id          text        NOT NULL REFERENCES attempts (attempt_id),
+    resolution          text        NOT NULL,
+    state               text        NOT NULL CHECK (state IN ('INTENDED', 'COMMITTED', 'SUPERSEDED', 'REFUSED')),
+    operator            text        NOT NULL,
+    second_operator     text,
+    note                text        NOT NULL,
+    statement_ref       text,
+    request_evidence    jsonb,
+    statement_entry     jsonb,
+    refusal_code        text,
+    attempt_no          integer,
+    tries               integer     NOT NULL DEFAULT 0,
+    created_exec_seq    bigint      NOT NULL DEFAULT nextval('exec_seq'),
+    updated_exec_seq    bigint      NOT NULL DEFAULT currval('exec_seq'),
+    created_at          timestamptz NOT NULL DEFAULT clock_timestamp(),
+    closed_txid         bigint,
+    request_fingerprint text        NOT NULL,
+    CHECK ((state IN ('COMMITTED', 'SUPERSEDED')) = (closed_txid IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS resolution_intents_one_open ON resolution_intents (attempt_id)
+    WHERE state = 'INTENDED';
+
+-- attempt_events is append-only; TRUNCATE passes only inside the reset transaction.
+CREATE OR REPLACE FUNCTION attempt_events_append_only() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF TG_OP = 'TRUNCATE' AND coalesce(current_setting('tbp.reset', true), '') = 'on' THEN
+        RETURN NULL;
+    END IF;
+    RAISE EXCEPTION 'attempt_events is append-only';
+END
+$fn$;
+CREATE OR REPLACE TRIGGER attempt_events_no_change BEFORE UPDATE OR DELETE ON attempt_events
+    FOR EACH ROW EXECUTE FUNCTION attempt_events_append_only();
+CREATE OR REPLACE TRIGGER attempt_events_no_truncate BEFORE TRUNCATE ON attempt_events
+    FOR EACH STATEMENT EXECUTE FUNCTION attempt_events_append_only();
