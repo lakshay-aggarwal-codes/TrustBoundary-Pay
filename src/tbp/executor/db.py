@@ -1,0 +1,65 @@
+"""Engine, SQLAlchemy 2 sync sessions, schema application, persisted config and reset (contract 1, 5.1)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from sqlalchemy import Engine, create_engine, delete, select, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from tbp.contracts.enums import ExecutorMode, RailProfile, UpstreamMode, WorkerMode
+from tbp.contracts.models import ExecutorConfig
+from tbp.contracts.testing import pg_dsn
+from tbp.executor.tables import Base, Config
+
+SCHEMA_PATH = Path(__file__).with_name("schema.sql")
+DEFAULT_CONFIG = ExecutorConfig(
+    executor_mode=ExecutorMode.B1,
+    upstream_mode=UpstreamMode.U0,
+    rail_profile=RailProfile.R1,
+    mutant=None,
+    worker_mode=WorkerMode.AUTO,
+)
+
+
+def make_engine(dsn: str | None = None) -> Engine:
+    """Sync engine for ``tbp_executor`` on ``executor_db``; psycopg 3."""
+    return create_engine(dsn or pg_dsn("tbp_executor"), pool_size=10, max_overflow=20, pool_pre_ping=True)
+
+
+def apply_schema(engine: Engine) -> None:
+    """Apply ``schema.sql`` (every statement is idempotent) in one transaction."""
+    with engine.begin() as conn:
+        conn.exec_driver_sql(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+
+def _seed_config(session: Session) -> None:
+    values = {"id": 1, "value": DEFAULT_CONFIG.model_dump(mode="json")}
+    session.execute(insert(Config).values(values).on_conflict_do_nothing(index_elements=[Config.id]))
+
+
+def load_config(engine: Engine) -> ExecutorConfig:
+    """Read the persisted config, seeding the default if the row is missing."""
+    with Session(engine) as session, session.begin():
+        _seed_config(session)
+        value = session.execute(select(Config.value).where(Config.id == 1)).scalar_one()
+    return ExecutorConfig.model_validate(value)
+
+
+def save_config(engine: Engine, config: ExecutorConfig) -> None:
+    value = config.model_dump(mode="json")
+    stmt = insert(Config).values(id=1, value=value)
+    with Session(engine) as session, session.begin():
+        session.execute(stmt.on_conflict_do_update(index_elements=[Config.id], set_={"value": value}))
+
+
+def reset_db(engine: Engine) -> None:
+    """One transaction: truncate every table, restart ``exec_seq``, re-seed the config default."""
+    names = ", ".join(table.name for table in Base.metadata.sorted_tables if table is not Config.__table__)
+    with Session(engine) as session, session.begin():
+        session.execute(text("SELECT set_config('tbp.reset', 'on', true)"))
+        session.execute(text(f"TRUNCATE {names} RESTART IDENTITY"))
+        session.execute(text("ALTER SEQUENCE exec_seq RESTART"))
+        session.execute(delete(Config))
+        _seed_config(session)
