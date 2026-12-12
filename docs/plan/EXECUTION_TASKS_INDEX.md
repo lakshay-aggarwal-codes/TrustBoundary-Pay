@@ -59,3 +59,15 @@ Ask an agent: **"Do Task NN."** One task per window. Each task file is `docs/pla
 
 Lanes that can run in parallel once Tasks 01–08 are accepted: Rail, Upstream, Evaluator, Executor (four accounts at most). Foundation Tasks 09–10 and the Adversary scaffold run on the lead account.
 Sizing: each task targets about 3–4 files, 300 lines of code plus tests, and 25 tool calls.
+
+## Run order
+
+Tasks 01-10 are done. Within a lane, run tasks in number order. Different lanes can run in parallel (at most four sessions at once).
+
+- Lanes: 11-17 Rail, 18-22 Upstream, 23-28 Evaluator, 29-36 Executor.
+- Task 37 (adversary scaffold) can run any time a session slot is free.
+- After all four lanes and Task 37 are merged: 46, 47, 48 (integration).
+- After Task 46: 38-45 (scenarios and mutants), in number order.
+- After 45 and 48: 49-52 (campaign and docs).
+- Single account: 11-37 in number order, then 46, 47, 48, then 38-45, then 49-52.
+- Before each task, confirm every task in its "Needs accepted first" list is merged, then build a fresh repo zip from integration.
