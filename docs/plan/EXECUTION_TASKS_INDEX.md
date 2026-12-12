@@ -4,16 +4,16 @@ Ask an agent: **"Do Task NN."** One task per window. Each task file is `docs/pla
 
 | Task | Title | Lane | Needs accepted first | Branch | Status |
 |---|---|---|---|---|---|
-| 01 | Repository skeleton, Makefile, lint | Lead foundation | none | `task/01-skeleton` | not started |
-| 02 | Shared ids, enums, error envelope | Lead foundation | Task 01 | `task/02-ids-enums` | not started |
-| 03 | Revision digest and golden vector | Lead foundation | Task 02 | `task/03-digest` | not started |
-| 04 | Run-artifact models and run.json sample | Lead foundation | Task 02 | `task/04-runmodels` | not started |
-| 05 | API models: upstream and rail | Lead foundation | Task 02 | `task/05-api-models-us` | not started |
-| 06 | API models: executor | Lead foundation | Task 02 | `task/06-api-models-exec` | not started |
-| 07 | Evidence bundle models and clean samples | Lead foundation | Task 02, Task 04 | `task/07-bundle` | not started |
-| 08 | PostgreSQL bootstrap: databases, roles, grants | Lead foundation | Task 01 | `task/08-pg-bootstrap` | not started |
-| 09 | Docker Compose, service stubs, make up/down/reset | Lead foundation | Task 08 | `task/09-compose` | not started |
-| 10 | Bootstrap self-test and T0 close-out | Lead foundation | Task 09, Task 03, Task 04, Task 05, Task 06, Task 07 | `task/10-selftest` | not started |
+| 01 | Repository skeleton, Makefile, lint | Lead foundation | none | `task/01-skeleton` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 02 | Shared ids, enums, error envelope | Lead foundation | Task 01 | `task/02-ids-enums` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 03 | Revision digest and golden vector | Lead foundation | Task 02 | `task/03-digest` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 04 | Run-artifact models and run.json sample | Lead foundation | Task 02 | `task/04-runmodels` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 05 | API models: upstream and rail | Lead foundation | Task 02 | `task/05-api-models-us` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 06 | API models: executor | Lead foundation | Task 02 | `task/06-api-models-exec` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 07 | Evidence bundle models and clean samples | Lead foundation | Task 02, Task 04 | `task/07-bundle` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 08 | PostgreSQL bootstrap: databases, roles, grants | Lead foundation | Task 01 | `task/08-pg-bootstrap` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 09 | Docker Compose, service stubs, make up/down/reset | Lead foundation | Task 08 | `task/09-compose` | accepted (T0 batch); Docker steps UNVERIFIED |
+| 10 | Bootstrap self-test and T0 close-out | Lead foundation | Task 09, Task 03, Task 04, Task 05, Task 06, Task 07 | `task/10-selftest` | accepted (T0 batch); Docker steps UNVERIFIED |
 | 11 | Rail: app, auth, profile control, schema | Rail | Task 08, Task 05 | `task/11-r-skel` | not started |
 | 12 | Rail: POST /v1/payments base path | Rail | Task 11 | `task/12-r-pay` | not started |
 | 13 | Rail: terminal outcome record (R1/R2) | Rail | Task 12 | `task/13-r-outcome` | not started |

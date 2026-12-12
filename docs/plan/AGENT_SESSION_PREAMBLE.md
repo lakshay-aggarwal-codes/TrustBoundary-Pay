@@ -28,3 +28,5 @@ cd "/mnt/c/Users/Lakshay/Desktop/TrustBoundary-Pay" && git branch --show-current
 After the block write one line with the expected output (the check prints `PASS: <N> file(s)` or `SKIP` for lead tasks, then the commit and push lines, then an empty status) and one line `Time: about <n> seconds`.
 
 If your window is about to end, stop at a clean point and still return all three items. A partial, honest handoff is better than unfinished code with no record.
+
+**Foundation.** Tasks 01–10 were delivered in one batch and are merged. Before you write any service code, read `docs/plan/FOUNDATION_FACTS.md` and import shared models, enums, errors and the digest from `tbp.contracts`; do not redefine them.
