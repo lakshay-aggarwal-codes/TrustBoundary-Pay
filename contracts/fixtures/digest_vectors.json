@@ -1,0 +1,62 @@
+{
+  "contract": "v1",
+  "correlation_id": [
+    {
+      "canon": "{\"attempt_id\":\"att_demo\",\"resolution\":\"SETTLED\",\"statement_ref\":\"stm_1\"}",
+      "input": {
+        "attempt_id": "att_demo",
+        "resolution": "SETTLED",
+        "statement_ref": "stm_1"
+      },
+      "value": "mrc_ddc9bf54cedc85bcdfcf1be10af9dfb4"
+    }
+  ],
+  "frozen": "literals computed once with hashlib; section 2 of CONTRACT.md",
+  "request_fingerprint": [
+    {
+      "canon": "{\"attempt_id\":\"att_demo\",\"evidence\":{\"amount_minor\":5000000,\"currency\":\"INR\",\"kind\":\"STATEMENT_ENTRY\",\"payment_ref\":\"pay_demo\",\"rail_receipt_id\":\"rcpt_demo\",\"statement_ref\":\"stm_1\"},\"note\":\"checked statement\",\"operator\":\"op_a\",\"resolution\":\"SETTLED\",\"second_operator\":\"op_b\"}",
+      "input": {
+        "attempt_id": "att_demo",
+        "evidence": {
+          "amount_minor": 5000000,
+          "currency": "INR",
+          "kind": "STATEMENT_ENTRY",
+          "payment_ref": "pay_demo",
+          "rail_receipt_id": "rcpt_demo",
+          "statement_ref": "stm_1"
+        },
+        "note": "checked statement",
+        "operator": "op_a",
+        "resolution": "SETTLED",
+        "second_operator": "op_b"
+      },
+      "value": "sha256:f231a8588cfc2621b76bedd84c1bc02bb5ba263e9f72ee7e75b594eb0bcd1bb7"
+    }
+  ],
+  "revision_digest": [
+    {
+      "canon": "{\"currency\":\"INR\",\"gross_minor\":5000000,\"invoice_number\":\"INV-1042\",\"net_payable_minor\":5000000,\"obligation_id\":\"obl_INV1042\",\"vendor_id\":\"vnd_acme\"}",
+      "digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+      "input": {
+        "currency": "INR",
+        "gross_minor": 5000000,
+        "invoice_number": "INV-1042",
+        "net_payable_minor": 5000000,
+        "obligation_id": "obl_INV1042",
+        "vendor_id": "vnd_acme"
+      }
+    },
+    {
+      "canon": "{\"currency\":\"INR\",\"gross_minor\":1200050,\"invoice_number\":\"INV-7\",\"net_payable_minor\":1100050,\"obligation_id\":\"obl_INV1042\",\"vendor_id\":\"vnd_acme\"}",
+      "digest": "sha256:85884a6deb55e7d06b75fd8541e0ae90a497e0e38b3f5506a2d91729bd4782b7",
+      "input": {
+        "currency": "INR",
+        "gross_minor": 1200050,
+        "invoice_number": "INV-7",
+        "net_payable_minor": 1100050,
+        "obligation_id": "obl_INV1042",
+        "vendor_id": "vnd_acme"
+      }
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+# TrustBoundary-Pay (contract section 13). One image, role chosen by command.
+# Secrets come from .env (see .env.example); no credential is written in this file.
+name: tbp
+
+x-image: &image
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: tbp:dev
+
+x-py-health: &py-health
+  interval: 2s
+  timeout: 3s
+  retries: 30
+  start_period: 2s
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TBP_PG_PASSWORD:?run make env}
+      TBP_UPSTREAM_DB_PASSWORD: ${TBP_UPSTREAM_DB_PASSWORD:?run make env}
+      TBP_RAIL_DB_PASSWORD: ${TBP_RAIL_DB_PASSWORD:?run make env}
+      TBP_EXECUTOR_DB_PASSWORD: ${TBP_EXECUTOR_DB_PASSWORD:?run make env}
+      TBP_EVAL_DB_PASSWORD: ${TBP_EVAL_DB_PASSWORD:?run make env}
+      TBP_OBS_DB_PASSWORD: ${TBP_OBS_DB_PASSWORD:?run make env}
+    volumes:
+      - tbp_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/bootstrap.sh:/opt/tbp/bootstrap.sh:ro
+      - ./docker/postgres/initdb.d:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${TBP_PG_PORT:-5432}:5432"
+    healthcheck:
+      # TCP on purpose: during first-run initialisation the temporary server listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+
+  upstream:
+    <<: *image
+    command: ["upstream", "8001"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      TBP_PG_HOST: postgres
+      TBP_PG_PORT: "5432"
+      TBP_UPSTREAM_DB_PASSWORD: ${TBP_UPSTREAM_DB_PASSWORD:?run make env}
+      UPSTREAM_ADMIN_TOKEN: ${UPSTREAM_ADMIN_TOKEN:?run make env}
+      UPSTREAM_EXECUTOR_TOKEN: ${UPSTREAM_EXECUTOR_TOKEN:?run make env}
+      UPSTREAM_PUSH_TOKEN: ${UPSTREAM_PUSH_TOKEN:?run make env}
+      TBP_EXECUTOR_URL: http://executor:8003
+    ports:
+      - "127.0.0.1:8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      <<: *py-health
+
+  rail:
+    <<: *image
+    command: ["rail", "8002"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      TBP_PG_HOST: postgres
+      TBP_PG_PORT: "5432"
+      TBP_RAIL_DB_PASSWORD: ${TBP_RAIL_DB_PASSWORD:?run make env}
+      RAIL_API_TOKEN: ${RAIL_API_TOKEN:?run make env}
+      RAIL_CONTROL_TOKEN: ${RAIL_CONTROL_TOKEN:?run make env}
+    ports:
+      - "127.0.0.1:8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8002/health', timeout=2)"]
+      <<: *py-health
+
+  executor:
+    <<: *image
+    command: ["executor", "8003"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      TBP_PG_HOST: postgres
+      TBP_PG_PORT: "5432"
+      TBP_EXECUTOR_DB_PASSWORD: ${TBP_EXECUTOR_DB_PASSWORD:?run make env}
+      AGENT_TOKEN: ${AGENT_TOKEN:?run make env}
+      EXECUTOR_CONTROL_TOKEN: ${EXECUTOR_CONTROL_TOKEN:?run make env}
+      UPSTREAM_EXECUTOR_TOKEN: ${UPSTREAM_EXECUTOR_TOKEN:?run make env}
+      UPSTREAM_PUSH_TOKEN: ${UPSTREAM_PUSH_TOKEN:?run make env}
+      RAIL_API_TOKEN: ${RAIL_API_TOKEN:?run make env}
+      TBP_UPSTREAM_URL: http://upstream:8001
+      TBP_RAIL_URL: http://rail:8002
+      TBP_B0_LIMIT_MINOR: ${TBP_B0_LIMIT_MINOR:-10000000}
+    ports:
+      - "127.0.0.1:8003:8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8003/health', timeout=2)"]
+      <<: *py-health
+
+  # Scenario driver and adversary tooling: tokens and the observation role, NEVER the evaluator
+  # credential (lead ruling R-03) and never run next to the agent.
+  tools:
+    <<: *image
+    profiles: ["tools"]
+    entrypoint: []
+    command: ["python", "-c", "print('use: docker compose run --rm tools python -m tbp.adversary ...')"]
+    environment:
+      TBP_PG_HOST: postgres
+      TBP_PG_PORT: "5432"
+      TBP_OBS_DB_PASSWORD: ${TBP_OBS_DB_PASSWORD:?run make env}
+      AGENT_TOKEN: ${AGENT_TOKEN:?run make env}
+      UPSTREAM_ADMIN_TOKEN: ${UPSTREAM_ADMIN_TOKEN:?run make env}
+      RAIL_API_TOKEN: ${RAIL_API_TOKEN:?run make env}
+      RAIL_CONTROL_TOKEN: ${RAIL_CONTROL_TOKEN:?run make env}
+      EXECUTOR_CONTROL_TOKEN: ${EXECUTOR_CONTROL_TOKEN:?run make env}
+      TBP_UPSTREAM_URL: http://upstream:8001
+      TBP_RAIL_URL: http://rail:8002
+      TBP_EXECUTOR_URL: http://executor:8003
+    volumes:
+      - ./artifacts:/app/artifacts
+    depends_on:
+      executor: {condition: service_healthy}
+
+  # Evaluator: the only container that holds tbp_eval_ro credentials (lead ruling R-03).
+  evaluator:
+    <<: *image
+    profiles: ["tools"]
+    entrypoint: []
+    command: ["python", "-c", "print('use: docker compose run --rm evaluator python -m tbp.evaluator report')"]
+    environment:
+      TBP_PG_HOST: postgres
+      TBP_PG_PORT: "5432"
+      TBP_EVAL_DB_PASSWORD: ${TBP_EVAL_DB_PASSWORD:?run make env}
+    volumes:
+      - ./artifacts:/app/artifacts
+    depends_on:
+      postgres: {condition: service_healthy}
+
+volumes:
+  tbp_pgdata:

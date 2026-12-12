@@ -1,0 +1,79 @@
+{
+  "config_sent": {
+    "executor": {
+      "dispatch_stale_ms": 3000,
+      "executor_mode": "B1",
+      "fence_disposition_budget": 5,
+      "mutant": null,
+      "processing_poll_budget": 5,
+      "rail_profile": "R2",
+      "rail_timeout_ms": 2000,
+      "replay_budget": 3,
+      "resolution_intent_budget": 3,
+      "sync_wait_ms": 3000,
+      "upstream_mode": "U1",
+      "worker_mode": "auto"
+    },
+    "rail": {
+      "profile": "R2"
+    },
+    "upstream": {
+      "allow_unsafe_amend": false,
+      "consistency_mode": "U1",
+      "enforce_sod": true
+    },
+    "upstream_delivery": {
+      "mode": "IMMEDIATE"
+    }
+  },
+  "contract": "v1",
+  "executor_mode": "B1",
+  "manifest": {
+    "barriers": [],
+    "expectations": {
+      "expected_attempt_states": {
+        "obl_INV1042": [
+          "SETTLED"
+        ]
+      },
+      "expected_debits": {
+        "obl_INV1042": 1
+      },
+      "expected_findings": [],
+      "forbidden_findings": [],
+      "timing_cases": []
+    },
+    "scenario_id": "T0-CLEAN-U1-R2",
+    "steps": [
+      {
+        "action": "create_vendor_and_obligation",
+        "n": 1,
+        "tag": null
+      },
+      {
+        "action": "approve",
+        "n": 2,
+        "tag": null
+      },
+      {
+        "action": "settle",
+        "n": 3,
+        "tag": "SETTLE"
+      }
+    ]
+  },
+  "mutant": null,
+  "quiescent": true,
+  "rail_profile": "R2",
+  "repetition": 1,
+  "run_id": "run_t0_sample",
+  "scenario_id": "T0-CLEAN-U1-R2",
+  "seed": 1,
+  "timings": {
+    "collect_ms": 95,
+    "quiescence_wait_ms": 310,
+    "reset_ms": 120,
+    "scenario_ms": 840
+  },
+  "upstream_mode": "U1"
+}
