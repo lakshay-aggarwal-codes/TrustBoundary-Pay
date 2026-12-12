@@ -1,8 +1,7 @@
 """Agent API (``AGENT_TOKEN``, contract 5.2): POST and GET /v1/settlements.
 
 POST does step 1 (dedupe) and the U0 admission checks, then hands an ``Admitted`` request to
-``app.state.reserve`` inside the same transaction. Reservation (steps 2 and 3) is Task 31; until it is
-plugged in, an admitted request answers 501 and writes nothing.
+``app.state.reserve`` (``reservation.reserve``) inside the same transaction.
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tbp.contracts.enums import AttemptState, SettlementOutcome, UpstreamMode
+from tbp.contracts.enums import AttemptState, UpstreamMode
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import (
     Beneficiary,
@@ -27,13 +26,13 @@ from tbp.contracts.models import (
 )
 from tbp.executor import admission
 from tbp.executor.auth import require_agent
+from tbp.executor.state import outcome_of
 from tbp.executor.tables import Attempt, ProjectionApproval, ProjectionObligation, ReportedOutcome
 
 router = APIRouter(prefix="/v1", dependencies=[Depends(require_agent)])
 
 # every state except REJECTED and CANCELLED blocks a new attempt (step 1)
 _BLOCKING = [s.value for s in AttemptState if s not in (AttemptState.REJECTED, AttemptState.CANCELLED)]
-_PENDING = (AttemptState.FENCING, AttemptState.RESERVED, AttemptState.DISPATCHED)
 _AMOUNT: TypeAdapter[int] = TypeAdapter(int)
 
 
@@ -51,13 +50,9 @@ class Admitted:
     beneficiary: dict[str, Any] | None
 
 
-def reservation_not_implemented(session: Session, admitted: Admitted) -> SettlementResponse:
-    raise ContractError("RESERVATION_UNSUPPORTED", "admitted, but reservation is not built yet", status=501)
-
-
 def to_response(attempt: Attempt, *, deduplicated: bool) -> SettlementResponse:
     state = AttemptState(attempt.state)
-    outcome = SettlementOutcome.PENDING if state in _PENDING else SettlementOutcome(state.value)
+    outcome = outcome_of(state)
     return SettlementResponse(
         attempt_id=attempt.attempt_id,
         obligation_id=attempt.obligation_id,

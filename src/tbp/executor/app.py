@@ -12,10 +12,9 @@ from sqlalchemy import Engine
 from tbp.contracts import CONTRACT_VERSION
 from tbp.contracts.errors import install_error_handlers
 from tbp.contracts.models import Health
-from tbp.executor import db
+from tbp.executor import db, reservation
 from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
-from tbp.executor.settlements import reservation_not_implemented
 from tbp.executor.settlements import router as settlements_router
 
 
@@ -41,7 +40,7 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
     app.state.engine = engine
     app.state.tokens = tokens if tokens is not None else Tokens.from_env()
     app.state.config = db.DEFAULT_CONFIG
-    app.state.reserve = reservation_not_implemented
+    app.state.reserve = reservation.reserve
     install_error_handlers(app)
 
     @app.get("/health")
