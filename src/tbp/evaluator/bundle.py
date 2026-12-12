@@ -1,0 +1,77 @@
+"""Evidence-bundle loader (contract section 10.3).
+
+A bundle is validated against the shared ``tbp.contracts.models.EvidenceBundle``; the evaluator never
+redefines those models. Any defect raises ``BundleError`` with one line per problem, so a malformed
+bundle is a loader failure, never a silent partial load.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+
+from tbp.contracts.models import EvidenceBundle
+
+MAX_BUNDLE_BYTES = 64 * 1024 * 1024
+
+
+class BundleError(ValueError):
+    """The input is not a valid evidence bundle. ``problems`` lists each defect."""
+
+    def __init__(self, message: str, problems: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.problems = problems
+
+
+def _reject_constant(name: str) -> Any:
+    raise ValueError(f"non-finite JSON number {name} is not allowed")
+
+
+def parse_bundle(data: object) -> EvidenceBundle:
+    """Validate an already-decoded JSON object as an ``EvidenceBundle``."""
+    if not isinstance(data, Mapping):
+        raise BundleError(f"bundle root must be a JSON object, got {type(data).__name__}")
+    try:
+        return EvidenceBundle.model_validate(data)
+    except ValidationError as exc:
+        problems = tuple(f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors())
+        raise BundleError(f"bundle failed validation ({len(problems)} problem(s))", problems) from exc
+
+
+def loads_bundle(text: str | bytes) -> EvidenceBundle:
+    """Decode JSON text and validate it. Rejects NaN/Infinity and invalid UTF-8."""
+    if len(text) > MAX_BUNDLE_BYTES:
+        raise BundleError(f"bundle larger than {MAX_BUNDLE_BYTES} bytes")
+    try:
+        data = json.loads(text, parse_constant=_reject_constant)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise BundleError(f"bundle is not valid JSON: {exc}") from exc
+    return parse_bundle(data)
+
+
+def load_bundle(path: str | Path) -> EvidenceBundle:
+    """Read and validate one bundle file."""
+    p = Path(path)
+    try:
+        raw = p.read_bytes()
+    except OSError as exc:
+        raise BundleError(f"cannot read bundle {p}: {exc}") from exc
+    try:
+        return loads_bundle(raw)
+    except BundleError as exc:
+        raise BundleError(f"{p}: {exc}", exc.problems) from exc
+
+
+def load_bundle_dir(directory: str | Path) -> dict[str, EvidenceBundle]:
+    """Load every ``*.json`` file directly under ``directory``, keyed by file stem, in sorted order.
+
+    The first invalid file raises ``BundleError``; nothing is skipped.
+    """
+    d = Path(directory)
+    if not d.is_dir():
+        raise BundleError(f"not a directory: {d}")
+    return {p.stem: load_bundle(p) for p in sorted(d.glob("*.json"))}
