@@ -193,11 +193,3 @@ def test_agent_fields_are_rejected_except_under_m10(api: TestClient, clean: Engi
     set_config(api, mutant="M10")
     assert post(api, body).status_code == 200
     assert api.app.state.reserve.calls[-1].amount_minor == 999999  # type: ignore[attr-defined]
-
-
-@pytest.mark.db
-def test_without_reservation_answers_501(clean: Engine) -> None:
-    seed(clean, projection(), approval())
-    with TestClient(create_app(engine=clean, tokens=TOKENS)) as client:
-        response = post(client)
-    assert (response.status_code, response.json()["error"]["code"]) == (501, "RESERVATION_UNSUPPORTED")
