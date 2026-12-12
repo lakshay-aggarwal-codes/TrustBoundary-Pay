@@ -19,6 +19,7 @@ from tbp.rail.control import router as control_router
 from tbp.rail.parkseq import ParkSeq
 from tbp.rail.payments import router as payments_router
 from tbp.rail.refs import router as refs_router
+from tbp.rail.statements import router as statements_router
 
 
 def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) -> FastAPI:
@@ -48,6 +49,7 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
     app.state.reset_hooks.append(app.state.park_seq.reset)
     app.state.decision_hook = None  # seams for the fault registry of Task 16 (None = no fault armed)
     app.state.lookup_hook = None
+    app.state.statement_lag_hook = None  # (payment_ref, statement_ref) -> True: answer 404 (STATEMENT_LAG)
     install_error_handlers(app)
 
     @app.get("/health")
@@ -57,4 +59,5 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
     app.include_router(control_router)
     app.include_router(payments_router)
     app.include_router(refs_router)
+    app.include_router(statements_router)
     return app
