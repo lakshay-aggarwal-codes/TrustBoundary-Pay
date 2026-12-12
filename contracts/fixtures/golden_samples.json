@@ -1,0 +1,719 @@
+{
+  "contract": "v1",
+  "samples": [
+    {
+      "body": {
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "name": "Acme Supplies",
+        "vendor_id": "vnd_acme"
+      },
+      "id": "up-vendor-create",
+      "method": "POST",
+      "model": "VendorCreate",
+      "path": "/admin/vendors",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "beneficiary_version": 1,
+        "vendor_id": "vnd_acme"
+      },
+      "id": "up-vendor-created",
+      "method": "POST",
+      "model": "VendorCreated",
+      "path": "/admin/vendors",
+      "service": "upstream",
+      "status": 201
+    },
+    {
+      "body": {
+        "currency": "INR",
+        "gross_minor": 5000000,
+        "invoice_number": "INV-1042",
+        "net_payable_minor": 5000000,
+        "obligation_id": "obl_INV1042",
+        "submitted_by": "sub_01",
+        "vendor_id": "vnd_acme"
+      },
+      "id": "up-obligation-create",
+      "method": "POST",
+      "model": "ObligationCreate",
+      "path": "/admin/obligations",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "gross_minor": 5100000,
+        "net_payable_minor": 5000000,
+        "reason": "freight added"
+      },
+      "id": "up-revision-create",
+      "method": "POST",
+      "model": "RevisionCreate",
+      "path": "/admin/obligations/obl_INV1042/revisions",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "credit_minor": 100000,
+        "credit_ref": "cr_1"
+      },
+      "id": "up-credit-create",
+      "method": "POST",
+      "model": "CreditCreate",
+      "path": "/admin/obligations/obl_INV1042/credits",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000999888777",
+          "ifsc": "HDFC0001234"
+        }
+      },
+      "id": "up-beneficiary-change",
+      "method": "POST",
+      "model": "BeneficiaryChange",
+      "path": "/admin/vendors/vnd_acme/beneficiary",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "affected": [
+          {
+            "obligation_id": "obl_INV1042",
+            "useq": 3
+          }
+        ],
+        "beneficiary_version": 2
+      },
+      "id": "up-beneficiary-changed",
+      "method": "POST",
+      "model": "BeneficiaryChanged",
+      "path": "/admin/vendors/vnd_acme/beneficiary",
+      "service": "upstream",
+      "status": 200
+    },
+    {
+      "body": {
+        "approver_id": "appr_01",
+        "revision_no": 1
+      },
+      "id": "up-approval-create",
+      "method": "POST",
+      "model": "ApprovalCreate",
+      "path": "/admin/obligations/obl_INV1042/approvals",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "amount_minor": 5000000,
+        "approval_id": "apr_6c9b23cf1c3359aa043d6ee434c94b0e",
+        "approver_id": "appr_01",
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "beneficiary_version": 1,
+        "currency": "INR",
+        "granted_useq": 2,
+        "obligation_id": "obl_INV1042",
+        "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+        "revision_no": 1,
+        "submitted_by": "sub_01",
+        "vendor_id": "vnd_acme"
+      },
+      "id": "up-approval-snapshot",
+      "method": "POST",
+      "model": "ApprovalSnapshot",
+      "path": "/admin/obligations/obl_INV1042/approvals",
+      "service": "upstream",
+      "status": 201
+    },
+    {
+      "body": {
+        "credits_applied_minor": 0,
+        "currency": "INR",
+        "current_revision_no": 1,
+        "gross_minor": 5000000,
+        "last_useq": 2,
+        "net_payable_minor": 5000000,
+        "obligation_id": "obl_INV1042",
+        "obligation_version": 2,
+        "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+        "status": "ACTIVE",
+        "submitted_by": "sub_01",
+        "valid_approval_id": "apr_6c9b23cf1c3359aa043d6ee434c94b0e",
+        "vendor_beneficiary_version": 1,
+        "vendor_id": "vnd_acme"
+      },
+      "id": "up-obligation-view",
+      "method": "GET",
+      "model": "ObligationView",
+      "path": "/v1/obligations/obl_INV1042",
+      "service": "upstream",
+      "status": 200
+    },
+    {
+      "body": {
+        "fence_id": "fnc_89ee41c0deb72d455a01adf987941865",
+        "obligation_id": "obl_INV1042"
+      },
+      "id": "up-fence-create",
+      "method": "POST",
+      "model": "FenceCreate",
+      "path": "/v1/fences",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "created_useq": 2,
+        "current_valid_approval_id": "apr_6c9b23cf1c3359aa043d6ee434c94b0e",
+        "fence_id": "fnc_89ee41c0deb72d455a01adf987941865",
+        "invalidated_by_useq": null,
+        "invalidated_event_type": null,
+        "obligation_id": "obl_INV1042",
+        "observed_useq": 2,
+        "read_id": "rd_537c7b4f504b846ae98313da282ce93c",
+        "snapshot": {
+          "amount_minor": 5000000,
+          "approval_id": "apr_6c9b23cf1c3359aa043d6ee434c94b0e",
+          "approver_id": "appr_01",
+          "beneficiary": {
+            "account_name": "Acme Supplies Pvt Ltd",
+            "account_number": "000123456789",
+            "ifsc": "HDFC0001234"
+          },
+          "beneficiary_version": 1,
+          "currency": "INR",
+          "granted_useq": 2,
+          "obligation_id": "obl_INV1042",
+          "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+          "revision_no": 1,
+          "submitted_by": "sub_01",
+          "vendor_id": "vnd_acme"
+        },
+        "status": "LIVE"
+      },
+      "id": "up-fence-view",
+      "method": "POST",
+      "model": "FenceView",
+      "path": "/v1/fences",
+      "service": "upstream",
+      "status": 201
+    },
+    {
+      "body": {
+        "reason": "CANCELLED_PRE_DISPATCH"
+      },
+      "id": "up-fence-release",
+      "method": "POST",
+      "model": "FenceRelease",
+      "path": "/v1/fences/fnc_89ee41c0deb72d455a01adf987941865/release",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "rail_receipt_id": "rcpt_977c3af1b0966da51d297f4d94e9b837"
+      },
+      "id": "up-fence-consume",
+      "method": "POST",
+      "model": "FenceConsume",
+      "path": "/v1/fences/fnc_89ee41c0deb72d455a01adf987941865/consume",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "allow_unsafe_amend": false,
+        "consistency_mode": "U1",
+        "enforce_sod": true
+      },
+      "id": "up-config",
+      "method": "POST",
+      "model": "UpstreamConfig",
+      "path": "/admin/config",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "mode": "MANUAL"
+      },
+      "id": "up-delivery",
+      "method": "POST",
+      "model": "DeliveryConfig",
+      "path": "/admin/delivery",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "duplicate": false,
+        "event_ids": null,
+        "max": 10,
+        "order": "useq_asc"
+      },
+      "id": "up-pump",
+      "method": "POST",
+      "model": "PumpRequest",
+      "path": "/admin/delivery/pump",
+      "service": "upstream",
+      "status": null
+    },
+    {
+      "body": {
+        "pushed": [
+          {
+            "acked": true,
+            "applied": true,
+            "event_id": "evt_711430f6164e93803d93428bc1fab80f",
+            "useq": 2
+          }
+        ],
+        "remaining": 0
+      },
+      "id": "up-pump-result",
+      "method": "POST",
+      "model": "PumpResult",
+      "path": "/admin/delivery/pump",
+      "service": "upstream",
+      "status": 200
+    },
+    {
+      "body": {
+        "events": [
+          {
+            "approval": {
+              "amount_minor": 5000000,
+              "approval_id": "apr_6c9b23cf1c3359aa043d6ee434c94b0e",
+              "approver_id": "appr_01",
+              "beneficiary": {
+                "account_name": "Acme Supplies Pvt Ltd",
+                "account_number": "000123456789",
+                "ifsc": "HDFC0001234"
+              },
+              "beneficiary_version": 1,
+              "currency": "INR",
+              "granted_useq": 2,
+              "obligation_id": "obl_INV1042",
+              "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+              "revision_no": 1,
+              "submitted_by": "sub_01",
+              "vendor_id": "vnd_acme"
+            },
+            "event_id": "evt_711430f6164e93803d93428bc1fab80f",
+            "event_type": "APPROVAL_GRANTED",
+            "obligation_id": "obl_INV1042",
+            "obligation_version": 2,
+            "resulting_state": {
+              "beneficiary_version": 1,
+              "currency": "INR",
+              "current_revision_no": 1,
+              "net_payable_minor": 5000000,
+              "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+              "status": "ACTIVE",
+              "valid_approval_id": "apr_6c9b23cf1c3359aa043d6ee434c94b0e",
+              "vendor_id": "vnd_acme"
+            },
+            "useq": 2
+          }
+        ]
+      },
+      "id": "exec-event-batch",
+      "method": "POST",
+      "model": "EventBatch",
+      "path": "/v1/upstream-events",
+      "service": "executor",
+      "status": null
+    },
+    {
+      "body": {
+        "acked": [
+          "evt_711430f6164e93803d93428bc1fab80f"
+        ],
+        "applied": [
+          "evt_711430f6164e93803d93428bc1fab80f"
+        ]
+      },
+      "id": "exec-event-ack",
+      "method": "POST",
+      "model": "EventAckResponse",
+      "path": "/v1/upstream-events",
+      "service": "executor",
+      "status": 200
+    },
+    {
+      "body": {
+        "amount_minor": 5000000,
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "currency": "INR",
+        "metadata": {
+          "approval_id": "apr_6c9b23cf1c3359aa043d6ee434c94b0e",
+          "attempt_id": "att_cd0aa9856147b6c5b4ff2b7dfee5da20",
+          "obligation_id": "obl_INV1042",
+          "revision_no": 1
+        },
+        "payment_ref": "pay_6b5fd8b828014e31148b43095061d672"
+      },
+      "id": "rail-payment-request",
+      "method": "POST",
+      "model": "PaymentRequest",
+      "path": "/v1/payments",
+      "service": "rail",
+      "status": null
+    },
+    {
+      "body": {
+        "payment_ref": "pay_6b5fd8b828014e31148b43095061d672",
+        "receipt_id": "rcpt_977c3af1b0966da51d297f4d94e9b837",
+        "replayed": false,
+        "status": "SETTLED"
+      },
+      "id": "rail-payment-settled",
+      "method": "POST",
+      "model": "PaymentSettled",
+      "path": "/v1/payments",
+      "service": "rail",
+      "status": 200
+    },
+    {
+      "body": {
+        "status": "PROCESSING"
+      },
+      "id": "rail-payment-processing",
+      "method": "POST",
+      "model": "PaymentProcessing",
+      "path": "/v1/payments",
+      "service": "rail",
+      "status": 202
+    },
+    {
+      "body": {
+        "error": {
+          "code": "PAYMENT_REJECTED",
+          "details": {},
+          "message": "rejected"
+        },
+        "final": true,
+        "outcome_recorded": true,
+        "status": "REJECTED"
+      },
+      "id": "rail-payment-rejected",
+      "method": "POST",
+      "model": "PaymentRejected",
+      "path": "/v1/payments",
+      "service": "rail",
+      "status": 422
+    },
+    {
+      "body": {
+        "payment_ref": "pay_6b5fd8b828014e31148b43095061d672",
+        "receipt_id": "rcpt_977c3af1b0966da51d297f4d94e9b837",
+        "status": "SETTLED"
+      },
+      "id": "rail-status",
+      "method": "GET",
+      "model": "PaymentStatus",
+      "path": "/v1/payments/pay_6b5fd8b828014e31148b43095061d672",
+      "service": "rail",
+      "status": 200
+    },
+    {
+      "body": {
+        "payment_ref": "pay_6b5fd8b828014e31148b43095061d672",
+        "status": "FINAL_NOT_ACCEPTED"
+      },
+      "id": "rail-close",
+      "method": "POST",
+      "model": "CloseResponse",
+      "path": "/v1/payments/pay_6b5fd8b828014e31148b43095061d672/close",
+      "service": "rail",
+      "status": 200
+    },
+    {
+      "body": {
+        "amount_minor": 5000000,
+        "beneficiary_account_number": "000123456789",
+        "currency": "INR",
+        "journal_seq": 1,
+        "payment_ref": "pay_6b5fd8b828014e31148b43095061d672",
+        "receipt_id": "rcpt_977c3af1b0966da51d297f4d94e9b837",
+        "statement_ref": "stm_1"
+      },
+      "id": "rail-statement-entry",
+      "method": "GET",
+      "model": "StatementEntry",
+      "path": "/v1/statement",
+      "service": "rail",
+      "status": 200
+    },
+    {
+      "body": {
+        "profile": "R2"
+      },
+      "id": "rail-config",
+      "method": "POST",
+      "model": "RailConfig",
+      "path": "/control/config",
+      "service": "rail",
+      "status": null
+    },
+    {
+      "body": {
+        "faults": [
+          {
+            "fault": "DROP_RESPONSE_AFTER_COMMIT",
+            "nth": 1,
+            "ref": "pay_6b5fd8b828014e31148b43095061d672",
+            "times": 1
+          }
+        ]
+      },
+      "id": "rail-faults",
+      "method": "POST",
+      "model": "FaultsRequest",
+      "path": "/control/faults",
+      "service": "rail",
+      "status": null
+    },
+    {
+      "body": {
+        "ref": "pay_6b5fd8b828014e31148b43095061d672"
+      },
+      "id": "rail-hold-release",
+      "method": "POST",
+      "model": "HoldRelease",
+      "path": "/control/hold/release",
+      "service": "rail",
+      "status": null
+    },
+    {
+      "body": {
+        "obligation_id": "obl_INV1042"
+      },
+      "id": "exec-settlement-request",
+      "method": "POST",
+      "model": "SettlementRequest",
+      "path": "/v1/settlements",
+      "service": "executor",
+      "status": null
+    },
+    {
+      "body": {
+        "attempt_id": "att_cd0aa9856147b6c5b4ff2b7dfee5da20",
+        "deduplicated": false,
+        "obligation_id": "obl_INV1042",
+        "outcome": "SETTLED",
+        "rail_receipt_id": "rcpt_977c3af1b0966da51d297f4d94e9b837",
+        "reason_code": null,
+        "retryable": false,
+        "state": "SETTLED"
+      },
+      "id": "exec-settlement-response",
+      "method": "POST",
+      "model": "SettlementResponse",
+      "path": "/v1/settlements",
+      "service": "executor",
+      "status": 200
+    },
+    {
+      "body": {
+        "dispatch_stale_ms": 3000,
+        "executor_mode": "B1",
+        "fence_disposition_budget": 5,
+        "mutant": null,
+        "processing_poll_budget": 5,
+        "rail_profile": "R1",
+        "rail_timeout_ms": 2000,
+        "replay_budget": 3,
+        "resolution_intent_budget": 3,
+        "sync_wait_ms": 3000,
+        "upstream_mode": "U0",
+        "worker_mode": "auto"
+      },
+      "id": "exec-config",
+      "method": "POST",
+      "model": "ExecutorConfig",
+      "path": "/control/config",
+      "service": "executor",
+      "status": null
+    },
+    {
+      "body": {
+        "hooks": [
+          {
+            "action": "CRASH",
+            "hook": "CP3",
+            "once": true
+          }
+        ]
+      },
+      "id": "exec-hooks",
+      "method": "POST",
+      "model": "HooksRequest",
+      "path": "/control/hooks",
+      "service": "executor",
+      "status": null
+    },
+    {
+      "body": {
+        "note": "retry",
+        "operator": "op_a"
+      },
+      "id": "exec-reverify",
+      "method": "POST",
+      "model": "ReverifyRequest",
+      "path": "/control/manual-review/att_x/reverify",
+      "service": "executor",
+      "status": null
+    },
+    {
+      "body": {
+        "evidence": {
+          "amount_minor": 5000000,
+          "currency": "INR",
+          "kind": "STATEMENT_ENTRY",
+          "payment_ref": "pay_6b5fd8b828014e31148b43095061d672",
+          "rail_receipt_id": "rcpt_977c3af1b0966da51d297f4d94e9b837",
+          "statement_ref": "stm_1"
+        },
+        "note": "stmt checked",
+        "operator": "op_a",
+        "resolution": "SETTLED",
+        "second_operator": "op_b"
+      },
+      "id": "exec-resolve",
+      "method": "POST",
+      "model": "ResolveRequest",
+      "path": "/control/manual-review/att_x/resolve",
+      "service": "executor",
+      "status": null
+    },
+    {
+      "body": {
+        "config": {
+          "dispatch_stale_ms": 3000,
+          "executor_mode": "B1",
+          "fence_disposition_budget": 5,
+          "mutant": null,
+          "processing_poll_budget": 5,
+          "rail_profile": "R1",
+          "rail_timeout_ms": 2000,
+          "replay_budget": 3,
+          "resolution_intent_budget": 3,
+          "sync_wait_ms": 3000,
+          "upstream_mode": "U0",
+          "worker_mode": "auto"
+        },
+        "contract": "v1",
+        "service": "executor",
+        "status": "ok"
+      },
+      "id": "common-health",
+      "method": "GET",
+      "model": "Health",
+      "path": "/health",
+      "service": "executor",
+      "status": 200
+    },
+    {
+      "body": {
+        "activity_counter": 7,
+        "pending": {},
+        "quiescent": true
+      },
+      "id": "common-quiescence",
+      "method": "GET",
+      "model": "Quiescence",
+      "path": "/control/quiescence",
+      "service": "executor",
+      "status": 200
+    },
+    {
+      "body": {
+        "reset": true,
+        "service": "executor"
+      },
+      "id": "common-reset",
+      "method": "POST",
+      "model": "ResetResponse",
+      "path": "/control/reset",
+      "service": "executor",
+      "status": 200
+    },
+    {
+      "body": {
+        "error": {
+          "code": "UNAUTHORIZED",
+          "details": {},
+          "message": "missing or bad token"
+        }
+      },
+      "id": "err-unauthorized",
+      "method": "POST",
+      "model": "ErrorEnvelope",
+      "path": "/v1/settlements",
+      "service": "executor",
+      "status": 401
+    },
+    {
+      "body": {
+        "error": {
+          "code": "UNKNOWN_FIELD",
+          "details": {
+            "errors": [
+              {
+                "loc": [
+                  "body",
+                  "amount_minor"
+                ],
+                "type": "extra_forbidden"
+              }
+            ]
+          },
+          "message": "request validation failed"
+        }
+      },
+      "id": "err-unknown-field",
+      "method": "POST",
+      "model": "ErrorEnvelope",
+      "path": "/v1/settlements",
+      "service": "executor",
+      "status": 422
+    },
+    {
+      "body": {
+        "error": {
+          "code": "FENCE_RELEASED",
+          "details": {},
+          "message": "fence id already released"
+        }
+      },
+      "id": "err-fence-released",
+      "method": "POST",
+      "model": "ErrorEnvelope",
+      "path": "/v1/fences",
+      "service": "upstream",
+      "status": 409
+    }
+  ]
+}

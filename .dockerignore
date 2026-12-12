@@ -1,0 +1,13 @@
+.git
+.venv
+.env
+artifacts
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+08_RC4_REGISTRIES.md
+09_BUILDER_REVIEW_NOTES.md
+proposal_package
+diffs

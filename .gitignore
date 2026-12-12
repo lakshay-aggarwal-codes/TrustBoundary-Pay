@@ -37,3 +37,6 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Run artifacts (Architecture-v1 section 11.1; never committed)
+artifacts/
