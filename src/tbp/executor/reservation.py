@@ -5,7 +5,6 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import AttemptState, UpstreamMode
-from tbp.contracts.errors import ContractError
 from tbp.contracts.models import SettlementResponse
 from tbp.executor import state
 from tbp.executor.settlements import Admitted, to_response
@@ -14,9 +13,7 @@ from tbp.executor.tables import Outbox
 
 def reserve(session: Session, admitted: Admitted) -> SettlementResponse:
     approval = admitted.approval
-    if admitted.config.upstream_mode is not UpstreamMode.U0 or approval is None:
-        # U1 needs the upstream fence client; refuse rather than reserve without a fence
-        raise ContractError("RESERVATION_UNSUPPORTED", "U1 reservation is not built yet", status=501)
+    assert approval is not None and admitted.config.upstream_mode is UpstreamMode.U0  # U1: reservation_u1
     attempt = state.create_attempt(
         session,
         admitted.config,

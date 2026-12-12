@@ -15,8 +15,10 @@ from tbp.contracts.models import Health
 from tbp.executor import db, reservation
 from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
+from tbp.executor.events import router as events_router
 from tbp.executor.rail_client import HttpRail, Rail
 from tbp.executor.settlements import router as settlements_router
+from tbp.executor.upstream_client import HttpUpstream, Upstream
 from tbp.executor.worker import Worker
 
 
@@ -25,6 +27,7 @@ def create_app(
     engine: Engine | None = None,
     tokens: Tokens | None = None,
     rail: Rail | None = None,
+    upstream: Upstream | None = None,
     start_worker: bool = False,
 ) -> FastAPI:
     """Nothing connects until startup: the lifespan builds the engine if none was given, applies
@@ -38,7 +41,9 @@ def create_app(
         db.apply_schema(app.state.engine)
         app.state.config = db.load_config(app.state.engine)
         client = rail if rail is not None else HttpRail()
-        app.state.worker = Worker(app.state.engine, client, lambda: app.state.config)
+        fence_client = upstream if upstream is not None else HttpUpstream()
+        app.state.upstream = fence_client
+        app.state.worker = Worker(app.state.engine, client, lambda: app.state.config, fence_client)
         if start_worker:
             app.state.worker.start()
         try:
@@ -47,6 +52,8 @@ def create_app(
             app.state.worker.stop()
             if rail is None and isinstance(client, HttpRail):
                 client.close()
+            if upstream is None and isinstance(fence_client, HttpUpstream):
+                fence_client.close()
             if owned:
                 app.state.engine.dispose()
                 app.state.engine = None
@@ -65,4 +72,5 @@ def create_app(
 
     app.include_router(control_router)
     app.include_router(settlements_router)
+    app.include_router(events_router)
     return app

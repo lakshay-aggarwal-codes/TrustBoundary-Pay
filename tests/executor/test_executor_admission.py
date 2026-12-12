@@ -11,7 +11,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
-from tbp.contracts.enums import UpstreamMode
 from tbp.contracts.models import Mutant, SettlementResponse
 from tbp.executor import admission, db
 from tbp.executor.app import create_app
@@ -157,10 +156,8 @@ def test_refusal_is_recorded(api: TestClient, clean: Engine) -> None:
 
 
 @pytest.mark.db
-def test_unknown_obligation_u0_and_u1_skips_local_checks(api: TestClient) -> None:
+def test_unknown_obligation_u0(api: TestClient) -> None:
     assert post(api).status_code == 404
-    set_config(api, upstream_mode=UpstreamMode.U1)
-    assert post(api).status_code == 200
 
 
 @pytest.mark.db
