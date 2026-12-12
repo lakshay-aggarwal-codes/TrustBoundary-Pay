@@ -61,6 +61,8 @@ def create_payment(body: PaymentRequest, request: Request) -> Any:
         return PaymentSettled(
             payment_ref=body.payment_ref, status="SETTLED", receipt_id=receipt_id, replayed=False
         ).model_dump()
-    # decision_hook: seam for the fault registry of Task 16 (None = always accept)
-    result = atomic_step(engine, body, profile, getattr(request.app.state, "decision_hook", None))
+    # decision_hook: seam for the fault registry of Task 16 (None = accept)
+    result = atomic_step(
+        engine, body, profile, request.app.state.decision_hook, request.app.state.park_seq.next
+    )
     return JSONResponse(status_code=result.status, content=result.body)
