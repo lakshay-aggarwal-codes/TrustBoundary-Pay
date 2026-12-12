@@ -1,0 +1,61 @@
+"""Rail component-test fixtures. DB tests are marked ``db`` and skip (never pass) without PostgreSQL."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
+from sqlalchemy.exc import OperationalError
+
+from tbp.contracts.testing import pg_dsn
+from tbp.rail import db
+from tbp.rail.app import create_app
+from tbp.rail.auth import Tokens
+
+TOKENS = Tokens(api="test-api-token", control="test-control-token")
+API = {"Authorization": f"Bearer {TOKENS.api}"}
+CONTROL = {"Authorization": f"Bearer {TOKENS.control}"}
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers", "db: needs PostgreSQL (rail_db as tbp_rail; see tbp.contracts.testing)"
+    )
+
+
+@pytest.fixture
+def client() -> Iterator[TestClient]:
+    """App without a database: lifespan is not run, so nothing connects. Auth and validation only."""
+    yield TestClient(create_app(tokens=TOKENS))
+
+
+@pytest.fixture(scope="session")
+def engine() -> Iterator[Engine]:
+    try:
+        dsn = pg_dsn("tbp_rail")
+    except KeyError:
+        pytest.skip("TBP_RAIL_DB_PASSWORD not set: no PostgreSQL for DB tests")
+    eng = db.make_engine(dsn)
+    try:
+        with eng.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except OperationalError as exc:
+        eng.dispose()
+        pytest.skip(f"PostgreSQL unreachable: {exc.__class__.__name__}")
+    db.apply_schema(eng)
+    yield eng
+    eng.dispose()
+
+
+@pytest.fixture
+def clean(engine: Engine) -> Engine:
+    db.reset_db(engine)
+    return engine
+
+
+@pytest.fixture
+def db_client(clean: Engine) -> Iterator[TestClient]:
+    with TestClient(create_app(engine=clean, tokens=TOKENS)) as c:
+        yield c
