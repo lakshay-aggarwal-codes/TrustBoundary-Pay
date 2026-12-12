@@ -15,6 +15,8 @@ from tbp.contracts.models import Health
 from tbp.executor import db
 from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
+from tbp.executor.settlements import reservation_not_implemented
+from tbp.executor.settlements import router as settlements_router
 
 
 def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) -> FastAPI:
@@ -39,6 +41,7 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
     app.state.engine = engine
     app.state.tokens = tokens if tokens is not None else Tokens.from_env()
     app.state.config = db.DEFAULT_CONFIG
+    app.state.reserve = reservation_not_implemented
     install_error_handlers(app)
 
     @app.get("/health")
@@ -47,4 +50,5 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
         return {**base, "config": app.state.config.model_dump(mode="json")}
 
     app.include_router(control_router)
+    app.include_router(settlements_router)
     return app

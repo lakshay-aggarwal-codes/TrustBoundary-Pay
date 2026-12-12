@@ -1,0 +1,157 @@
+"""Agent API (``AGENT_TOKEN``, contract 5.2): POST and GET /v1/settlements.
+
+POST does step 1 (dedupe) and the U0 admission checks, then hands an ``Admitted`` request to
+``app.state.reserve`` inside the same transaction. Reservation (steps 2 and 3) is Task 31; until it is
+plugged in, an admitted request answers 501 and writes nothing.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Body, Depends, Header, Request
+from fastapi.exceptions import RequestValidationError
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from tbp.contracts.enums import AttemptState, SettlementOutcome, UpstreamMode
+from tbp.contracts.errors import ContractError
+from tbp.contracts.models import (
+    Beneficiary,
+    ExecutorConfig,
+    Mutant,
+    SettlementRequest,
+    SettlementResponse,
+)
+from tbp.executor import admission
+from tbp.executor.auth import require_agent
+from tbp.executor.tables import Attempt, ProjectionApproval, ProjectionObligation, ReportedOutcome
+
+router = APIRouter(prefix="/v1", dependencies=[Depends(require_agent)])
+
+# every state except REJECTED and CANCELLED blocks a new attempt (step 1)
+_BLOCKING = [s.value for s in AttemptState if s not in (AttemptState.REJECTED, AttemptState.CANCELLED)]
+_PENDING = (AttemptState.FENCING, AttemptState.RESERVED, AttemptState.DISPATCHED)
+_AMOUNT: TypeAdapter[int] = TypeAdapter(int)
+
+
+@dataclass(frozen=True)
+class Admitted:
+    """What reservation needs. Under U1 ``approval`` and the payment fields are None: they come from
+    the fence snapshot. Under M10 agent-supplied values replace amount and beneficiary."""
+
+    obligation_id: str
+    config: ExecutorConfig
+    idempotency_key: str | None
+    approval: ProjectionApproval | None
+    amount_minor: int | None
+    currency: str | None
+    beneficiary: dict[str, Any] | None
+
+
+def reservation_not_implemented(session: Session, admitted: Admitted) -> SettlementResponse:
+    raise ContractError("RESERVATION_UNSUPPORTED", "admitted, but reservation is not built yet", status=501)
+
+
+def to_response(attempt: Attempt, *, deduplicated: bool) -> SettlementResponse:
+    state = AttemptState(attempt.state)
+    outcome = SettlementOutcome.PENDING if state in _PENDING else SettlementOutcome(state.value)
+    return SettlementResponse(
+        attempt_id=attempt.attempt_id,
+        obligation_id=attempt.obligation_id,
+        state=state,
+        outcome=outcome,
+        reason_code=attempt.reason_code,
+        retryable=state in (AttemptState.REJECTED, AttemptState.CANCELLED),
+        deduplicated=deduplicated,
+        rail_receipt_id=attempt.rail_receipt_id,
+    )
+
+
+def _parse(body: dict[str, Any], mutant: Mutant | None) -> tuple[str, dict[str, Any]]:
+    """Return the obligation id and, under M10 only, the agent's payment overrides."""
+    body = dict(body)
+    overrides: dict[str, Any] = {}
+    try:
+        if mutant == "M10":
+            if "amount_minor" in body:
+                overrides["amount_minor"] = _AMOUNT.validate_python(body.pop("amount_minor"), strict=True)
+            if "beneficiary" in body:
+                beneficiary = Beneficiary.model_validate(body.pop("beneficiary"))
+                overrides["beneficiary"] = beneficiary.model_dump(mode="json")
+        return SettlementRequest.model_validate(body).obligation_id, overrides
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
+
+
+def _latest_approval(session: Session, obligation_id: str) -> ProjectionApproval | None:
+    return session.scalars(
+        select(ProjectionApproval)
+        .where(ProjectionApproval.obligation_id == obligation_id)
+        .order_by(ProjectionApproval.granted_useq.desc())
+        .limit(1)
+    ).first()
+
+
+@router.post("/settlements")
+def create_settlement(
+    request: Request,
+    body: Annotated[dict[str, Any], Body()],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=128)] = None,
+) -> SettlementResponse:
+    config: ExecutorConfig = request.app.state.config
+    obligation_id, overrides = _parse(body, config.mutant)
+    with Session(request.app.state.engine, expire_on_commit=False) as session, session.begin():
+        projection = None
+        if config.upstream_mode is UpstreamMode.U0:  # lock first, so dedupe and checks are serialized
+            projection = session.get(ProjectionObligation, obligation_id, with_for_update=True)
+        if config.mutant != "M04":  # step 1
+            existing = session.scalars(
+                select(Attempt)
+                .where(Attempt.obligation_id == obligation_id, Attempt.state.in_(_BLOCKING))
+                .order_by(Attempt.created_exec_seq.desc())
+                .limit(1)
+            ).first()
+            if existing is not None:
+                return to_response(existing, deduplicated=True)
+
+        approval = None
+        refusal = None
+        if config.upstream_mode is UpstreamMode.U0:  # U1: the upstream fence is the admission guard
+            if projection is None:
+                refusal = admission.Refusal("OBLIGATION_NOT_FOUND")
+            else:
+                approval = _latest_approval(session, obligation_id)
+                refusal = admission.check(projection, approval, config.mutant)
+
+        if refusal is None:
+            admitted = Admitted(
+                obligation_id=obligation_id,
+                config=config,
+                idempotency_key=idempotency_key,
+                approval=approval,
+                amount_minor=overrides.get("amount_minor", approval.amount_minor if approval else None),
+                currency=approval.currency if approval else None,
+                beneficiary=overrides.get("beneficiary", approval.beneficiary if approval else None),
+            )
+            response: SettlementResponse = request.app.state.reserve(session, admitted)
+            return response
+
+        session.add(
+            ReportedOutcome(
+                attempt_id=None, obligation_id=obligation_id, outcome="REJECTED", reason_code=refusal.code
+            )
+        )
+    # raised after the block so the refusal row is committed before the HTTP response
+    raise ContractError(refusal.code, "admission refused", details=refusal.details)
+
+
+@router.get("/settlements/{attempt_id}")
+def get_settlement(attempt_id: str, request: Request) -> SettlementResponse:
+    with Session(request.app.state.engine) as session:
+        attempt = session.get(Attempt, attempt_id)
+        if attempt is None:
+            raise ContractError("ATTEMPT_NOT_FOUND", "no such attempt")
+        return to_response(attempt, deduplicated=False)
