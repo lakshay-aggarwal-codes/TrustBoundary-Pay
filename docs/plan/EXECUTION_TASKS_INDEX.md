@@ -33,7 +33,7 @@ Ask an agent: **"Do Task NN."** One task per window. Each task file is `docs/pla
 | 27 | Evaluator: I8, MR, R1 rail-contract, meta findings | Evaluator | Task 26 | `task/27-e-i8mr` | not started |
 | 28 | Evaluator: pass rule, metrics, report, collect | Evaluator | Task 27 | `task/28-e-report` | not started |
 | 29 | Executor: app, config, schema | Executor | Task 08, Task 06 | `task/29-x-skel` | accepted; Docker steps UNVERIFIED |
-| 30 | Executor: /settle and admission checks | Executor | Task 29 | `task/30-x-admit` | not started |
+| 30 | Executor: /settle and admission checks | Executor | Task 29 | `task/30-x-admit` | accepted; Docker steps UNVERIFIED |
 | 31 | Executor: state machine and constraints | Executor | Task 30 | `task/31-x-state` | not started |
 | 32 | Executor: dispatch, worker modes, rail rules | Executor | Task 31 | `task/32-x-dispatch` | not started |
 | 33 | Executor: U1 fence disposition and event ingest | Executor | Task 32 | `task/33-x-fence` | not started |
