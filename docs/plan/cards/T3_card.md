@@ -1,0 +1,18 @@
+### T3 — Independent evaluator
+**Owner:** Evaluator | **Priority:** P0 | **Dependency:** T0 shared schemas; start immediately with golden fixtures.
+
+**Allowed paths:** `src/tbp/evaluator/**`, `tests/evaluator/**`, `handoff/T3.md` only.  
+**Prompt:**
+
+> Implement T3 only, matching frozen contract §§7–12. Build the evidence-bundle collector, independent I1–I8 invariant engine, all finding codes and attribution, quiescence checks, manual-review/INV-X checks, I7 deterministic reason classification, OI-1 causal-row cardinality and merged EVIDENCE_INCONSISTENT logic, metrics and results JSON/Markdown generation. Start with hand-built clean/dirty fixtures; do not wait for executor implementation. Read canonical upstream and rail evidence plus structured executor views. Never import executor decision logic or trust executor application logs. Keep evaluator evidence access read-only. Add fixture tests for all finding families and edge cases. Run `make test C=evaluator`. Deliver `handoff/T3.md` and list any fixture/contract ambiguities without modifying the contract.
+>
+> Explicit requirements: (1) Produce all 19 defective FIXTURE bundles under `tests/evaluator/fixtures/`, with expected findings taken from `08_RC4_REGISTRIES.md` and never invented. Exact scenario IDs: OBS-04, OBS-05, OBS-06, OBS-07; MRV-05, MRV-12, MRV-13, MRV-14, MRV-17, MRV-22, MRV-28, MRV-29, MRV-30, MRV-31, MRV-32; RJ-05, RJ-08, RJ-12; IS-07. (2) T0 owns the canonical CLEAN fixtures under `contracts/fixtures/`; read them, do not duplicate or recreate them and do not edit `contracts/fixtures/`; a needed new shared sample goes to the Lead through your handoff. (3) Re-implement `request_fingerprint` and `correlation_id` independently according to contract §2 and §11.2 (CORRELATION_UNSTABLE and fingerprint rules); do not import executor implementation code, or `tbp.upstream` or `tbp.rail`, to calculate them (contract §11.1 import-scan test). (4) Implement the evaluator `collect` and `report` capabilities and their CLI commands, including `python -m tbp.evaluator report`, so that `make eval` (`python -m tbp.adversary run-all`, then `python -m tbp.evaluator report`) can call it; the exact `collect` command form follows the final approved Architecture-v1. (5) Use the read-only evaluator access (`tbp_eval_ro`, schema `evidence`, contract §1 and §10.1) and the final approved Architecture-v1. (6) T3 builds the reporting capability; the Lead/T7 runs campaigns and owns `results/**`, and T3 does not write `results/**`.
+>
+> The canonical location of `08_RC4_REGISTRIES.md` is subject to UD-5. Do not invent a path and do not duplicate the registry: the Lead records the exact existing location in `handoff/T0.md` before T3 begins.
+>
+> **Common requirements (T1–T5).** Besides the contract sections named in your task, contract §0 (error envelope, `extra="forbid"`, tokens and their holders, INR and timestamps), §1 (health, reset, quiescence, persisted configuration, `schema.sql`, roles and the `evidence` GRANT), §2 (identities and canonical derivations) and §14 (agent and handoff rules) apply.
+>
+> Implement every endpoint required by the contract sections relevant to your component. Name any endpoint or requirement you did not implement in your handoff.
+>
+> Before implementation begins, the final approved Architecture-v1 must be attached to this prompt. Precedence is: frozen contract (including any valid versioned amendment), approved Architecture-v1, then Roadmap task instructions. Do not resolve a conflict by silently changing contract semantics. Record it in `CONTRACT_ISSUES` and escalate it to the Lead.
+
