@@ -35,7 +35,7 @@ Ask an agent: **"Do Task NN."** One task per window. Each task file is `docs/pla
 | 29 | Executor: app, config, schema | Executor | Task 08, Task 06 | `task/29-x-skel` | accepted; Docker steps UNVERIFIED |
 | 30 | Executor: /settle and admission checks | Executor | Task 29 | `task/30-x-admit` | accepted; Docker steps UNVERIFIED |
 | 31 | Executor: state machine and constraints | Executor | Task 30 | `task/31-x-state` | accepted; Docker steps UNVERIFIED |
-| 32 | Executor: dispatch, worker modes, rail rules | Executor | Task 31 | `task/32-x-dispatch` | not started |
+| 32 | Executor: dispatch, worker modes, rail rules | Executor | Task 31 | `task/32-x-dispatch` | accepted; Docker steps UNVERIFIED |
 | 33 | Executor: U1 fence disposition and event ingest | Executor | Task 32 | `task/33-x-fence` | not started |
 | 34 | Executor: recovery decision tables and reconciler | Executor | Task 33 | `task/34-x-recover` | not started |
 | 35 | Executor: manual review resolution | Executor | Task 34 | `task/35-x-manual` | not started |
