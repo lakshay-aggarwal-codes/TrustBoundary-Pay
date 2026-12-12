@@ -87,6 +87,9 @@ def test_validation_errors_do_not_echo_input(client: TestClient) -> None:
     assert "SECRET-VALUE" not in resp.text
 
 
-def test_r1_and_r2_are_not_implemented_yet_and_say_so(client: TestClient) -> None:
-    """The default profile is R1 and no DB is attached: the answer is decided before any database use."""
-    err(client.post("/v1/payments", headers=API, json=payment_body()), 501, "PROFILE_NOT_IMPLEMENTED")
+def test_valid_body_without_a_database_is_a_500_envelope(client: TestClient) -> None:
+    """Decided after validation: the default profile is R1 and no engine is attached (lifespan not run)."""
+    resp = TestClient(client.app, raise_server_exceptions=False).post(
+        "/v1/payments", headers=API, json=payment_body()
+    )
+    err(resp, 500, "INTERNAL_ERROR")
