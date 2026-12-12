@@ -13,7 +13,7 @@ from upstream_helpers import ADMIN, EXECUTOR, bearer, count
 
 from tbp.upstream import db as dbmod
 from tbp.upstream import tables
-from tbp.upstream.db import DEFAULT_CONFIG, GLOBAL_LOCK, reset_db
+from tbp.upstream.db import GLOBAL_LOCK, STORED_DEFAULT, reset_db
 from tbp.upstream.tables import DOMAIN_TABLES
 
 pytestmark = pytest.mark.db
@@ -44,7 +44,7 @@ def test_reset_clears_everything_and_restarts_useq(
         assert (
             conn.execute(sa.text("SELECT committed_useq FROM useq_watermark WHERE id = 1")).scalar_one() == 0
         )
-        assert conn.execute(sa.text("SELECT value FROM config WHERE id = 1")).scalar_one() == DEFAULT_CONFIG
+        assert conn.execute(sa.text("SELECT value FROM config WHERE id = 1")).scalar_one() == STORED_DEFAULT
         assert conn.execute(sa.text("SELECT nextval('useq_seq')")).scalar_one() == 1
 
 

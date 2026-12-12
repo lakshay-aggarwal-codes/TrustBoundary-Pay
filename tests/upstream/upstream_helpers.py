@@ -8,6 +8,7 @@ import sqlalchemy as sa
 
 ADMIN = "tok-admin-test"
 EXECUTOR = "tok-executor-test"
+PUSH = "tok-push-test"
 BEN = {"account_number": "1234", "ifsc": "TBPB0000001", "account_name": "Acme"}
 DIGEST = "sha256:" + "0" * 64
 

@@ -74,8 +74,7 @@ def _view(conn: sa.Connection, obligation_id: str) -> dict[str, Any]:
 
 @router.post("/vendors", status_code=201, response_model=VendorCreated, dependencies=Admin)
 def create_vendor(body: VendorCreate, engine: EngineDep) -> VendorCreated:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         if conn.execute(sa.select(vnd.c.vendor_id).where(vnd.c.vendor_id == body.vendor_id)).first():
             raise ContractError(
                 "VENDOR_EXISTS", f"vendor {body.vendor_id} exists", details={"vendor_id": body.vendor_id}
@@ -98,8 +97,7 @@ def create_vendor(body: VendorCreate, engine: EngineDep) -> VendorCreated:
 
 @router.post("/vendors/{vendor_id}/beneficiary", response_model=BeneficiaryChanged, dependencies=Admin)
 def change_beneficiary(vendor_id: str, body: BeneficiaryChange, engine: EngineDep) -> BeneficiaryChanged:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         v = conn.execute(sa.select(vnd).where(vnd.c.vendor_id == vendor_id)).mappings().first()
         if v is None:
             raise ContractError(
@@ -141,8 +139,7 @@ def change_beneficiary(vendor_id: str, body: BeneficiaryChange, engine: EngineDe
 @router.post("/obligations", status_code=201, response_model=ObligationView, dependencies=Admin)
 def create_obligation(body: ObligationCreate, engine: EngineDep) -> dict[str, Any]:
     _require_inr(body.currency)
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         if not conn.execute(sa.select(vnd.c.vendor_id).where(vnd.c.vendor_id == body.vendor_id)).first():
             raise ContractError(
                 "VENDOR_NOT_FOUND", f"unknown vendor {body.vendor_id}", details={"vendor_id": body.vendor_id}
@@ -215,8 +212,7 @@ def create_obligation(body: ObligationCreate, engine: EngineDep) -> dict[str, An
     dependencies=Admin,
 )
 def create_revision(obligation_id: str, body: RevisionCreate, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         o = lg.get_obligation(conn, obligation_id)
         _require_state(o, lg.PAYABLE_STATES)
         _require_amounts(body.gross_minor, body.net_payable_minor)
@@ -276,8 +272,7 @@ def apply_credit(obligation_id: str, body: CreditCreate, engine: EngineDep) -> d
         raise ContractError(
             "INVALID_AMOUNT", "credit_minor must be >= 1", details={"credit_minor": body.credit_minor}
         )
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         o = lg.get_obligation(conn, obligation_id)
         _require_state(o, lg.PAYABLE_STATES)
         net = int(lg.current_revision(conn, o)["net_payable_minor"])
@@ -310,8 +305,7 @@ def apply_credit(obligation_id: str, body: CreditCreate, engine: EngineDep) -> d
 
 @router.post("/obligations/{obligation_id}/disputes", response_model=ObligationView, dependencies=Admin)
 def open_dispute(obligation_id: str, body: DisputeOpen, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         o = lg.get_obligation(conn, obligation_id)
         _require_state(o, lg.PAYABLE_STATES)
         useq = lg.next_useq(conn)
@@ -329,8 +323,7 @@ def open_dispute(obligation_id: str, body: DisputeOpen, engine: EngineDep) -> di
     "/obligations/{obligation_id}/disputes/resolve", response_model=ObligationView, dependencies=Admin
 )
 def resolve_dispute(obligation_id: str, body: DisputeResolve, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         o = lg.get_obligation(conn, obligation_id)
         _require_state(o, ("DISPUTED",))
         useq = lg.next_useq(conn)
@@ -343,8 +336,7 @@ def resolve_dispute(obligation_id: str, body: DisputeResolve, engine: EngineDep)
 
 @router.post("/obligations/{obligation_id}/cancel", response_model=ObligationView, dependencies=Admin)
 def cancel_obligation(obligation_id: str, body: CancelRequest, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         o = lg.get_obligation(conn, obligation_id)
         _require_state(o, lg.OPEN_STATES)
         useq = lg.next_useq(conn)
@@ -361,8 +353,7 @@ def cancel_obligation(obligation_id: str, body: CancelRequest, engine: EngineDep
     dependencies=Admin,
 )
 def grant_approval(obligation_id: str, body: ApprovalCreate, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         o = lg.get_obligation(conn, obligation_id)
         if o["status"] != "ACTIVE":
             raise ContractError(

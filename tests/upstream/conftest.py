@@ -13,12 +13,13 @@ import os
 import uuid
 from collections.abc import Callable, Iterator
 
+import httpx
 import pytest
 import sqlalchemy as sa
 from fastapi import Depends
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict
-from upstream_helpers import ADMIN, BEN, DIGEST, EXECUTOR
+from upstream_helpers import ADMIN, BEN, DIGEST, EXECUTOR, PUSH
 
 from tbp.contracts.testing import pg_dsn
 from tbp.upstream.app import create_app
@@ -33,9 +34,16 @@ def pytest_configure(config: pytest.Config) -> None:
     )
 
 
+def refuse(request: httpx.Request) -> httpx.Response:
+    """Executor stand-in that is never reachable: held-back events stay pending in the older tests."""
+    raise httpx.ConnectError("executor not reachable in this test", request=request)
+
+
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(admin_token=ADMIN, executor_token=EXECUTOR)
+    return Settings(
+        admin_token=ADMIN, executor_token=EXECUTOR, push_token=PUSH, executor_url="http://executor.invalid"
+    )
 
 
 class _Body(BaseModel):
@@ -111,7 +119,8 @@ def db(fresh: sa.Engine) -> sa.Engine:
 
 @pytest.fixture
 def client(db: sa.Engine, settings: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(engine=db, settings=settings)) as c:
+    app = create_app(engine=db, settings=settings, push_transport=httpx.MockTransport(refuse))
+    with TestClient(app) as c:
         yield c
 
 
