@@ -130,24 +130,13 @@ def test_auth_failures_write_nothing(r0: TestClient, clean: Engine) -> None:
     assert rows(clean, "SELECT count(*) AS n FROM journal")[0]["n"] == 0
 
 
-@pytest.mark.parametrize("profile", ["R1", "R2"])
-def test_r1_and_r2_debit_nothing_until_their_tasks_exist(
-    db_client: TestClient, clean: Engine, profile: str
-) -> None:
-    assert db_client.post("/control/config", headers=CONTROL, json={"profile": profile}).status_code == 200
-    resp = db_client.post("/v1/payments", headers=API, json=payment_body("pay_r"))
-    assert resp.status_code == 501
-    assert resp.json()["error"]["code"] == "PROFILE_NOT_IMPLEMENTED"
-    assert rows(clean, "SELECT count(*) AS n FROM journal")[0]["n"] == 0
-    assert rows(clean, "SELECT count(*) AS n FROM ref_outcomes")[0]["n"] == 0
-
-
 def test_profile_switch_takes_effect_on_the_next_request(db_client: TestClient, clean: Engine) -> None:
     db_client.post("/control/config", headers=CONTROL, json={"profile": "R0"})
     assert db_client.post("/v1/payments", headers=API, json=payment_body("pay_s")).status_code == 200
-    db_client.post("/control/config", headers=CONTROL, json={"profile": "R2"})
-    assert db_client.post("/v1/payments", headers=API, json=payment_body("pay_s")).status_code == 501
-    assert rows(clean, "SELECT count(*) AS n FROM journal")[0]["n"] == 1
+    assert rows(clean, "SELECT count(*) AS n FROM ref_outcomes")[0]["n"] == 0  # R0 keeps no record
+    db_client.post("/control/config", headers=CONTROL, json={"profile": "R1"})
+    assert db_client.post("/v1/payments", headers=API, json=payment_body("pay_t")).status_code == 200
+    assert [r["payment_ref"] for r in rows(clean, "SELECT payment_ref FROM ref_outcomes")] == ["pay_t"]
 
 
 def test_reset_clears_the_journal_and_restarts_the_sequence(r0: TestClient, clean: Engine) -> None:
