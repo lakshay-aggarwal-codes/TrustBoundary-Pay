@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import OperationalError
 
+from tbp.contracts.digest import payload_hash
 from tbp.contracts.testing import pg_dsn
 from tbp.rail import db
 from tbp.rail.app import create_app
@@ -77,3 +79,42 @@ def payment_body(ref: str = "pay_0001", amount_minor: int = 5000000, **over: obj
     }
     body.update(over)
     return body
+
+
+class Hook:
+    """Stand-in for the Task 16 fault registry at step 3 of POST: answers the decision and counts calls."""
+
+    def __init__(self, verdict: str = "ACCEPT") -> None:
+        self.verdict = verdict
+        self.calls = 0
+
+    def __call__(self, body: object) -> str:
+        self.calls += 1
+        return self.verdict
+
+
+class LookupHook:
+    """Stand-in for fault LOOKUP_UNKNOWN: True makes ``GET /v1/payments/{ref}`` answer UNKNOWN."""
+
+    def __init__(self, unknown: bool = True) -> None:
+        self.unknown = unknown
+        self.calls: list[str] = []
+
+    def __call__(self, ref: str) -> bool:
+        self.calls.append(ref)
+        return self.unknown
+
+
+def rows(engine: Engine, sql: str) -> list[dict[str, Any]]:
+    with engine.connect() as c:
+        return [dict(r) for r in c.execute(text(sql)).mappings().all()]
+
+
+def count(engine: Engine, table: str) -> int:
+    return int(rows(engine, f"SELECT count(*) AS n FROM {table}")[0]["n"])
+
+
+def hash_of(body: dict[str, Any]) -> str:
+    return payload_hash(
+        amount_minor=body["amount_minor"], currency=body["currency"], beneficiary=body["beneficiary"]
+    )

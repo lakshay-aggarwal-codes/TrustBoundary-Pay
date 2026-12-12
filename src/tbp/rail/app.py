@@ -16,7 +16,9 @@ from tbp.contracts.models import Health
 from tbp.rail import db
 from tbp.rail.auth import Tokens
 from tbp.rail.control import router as control_router
+from tbp.rail.parkseq import ParkSeq
 from tbp.rail.payments import router as payments_router
+from tbp.rail.refs import router as refs_router
 
 
 def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) -> FastAPI:
@@ -42,6 +44,10 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
     app.state.tokens = tokens if tokens is not None else Tokens.from_env()
     app.state.profile = RailProfile(db.DEFAULT_CONFIG["profile"])
     app.state.reset_hooks: list[Callable[[], Any]] = []
+    app.state.park_seq = ParkSeq()  # numbers PROCESSING markers (Task 14) and held requests (Task 16)
+    app.state.reset_hooks.append(app.state.park_seq.reset)
+    app.state.decision_hook = None  # seams for the fault registry of Task 16 (None = no fault armed)
+    app.state.lookup_hook = None
     install_error_handlers(app)
 
     @app.get("/health")
@@ -50,4 +56,5 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
 
     app.include_router(control_router)
     app.include_router(payments_router)
+    app.include_router(refs_router)
     return app
