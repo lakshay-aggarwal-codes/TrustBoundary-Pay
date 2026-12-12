@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from test_executor_admission import OBL, approval, post, projection, seed
 
 from tbp.contracts.enums import AttemptState as S
-from tbp.contracts.enums import RailProfile, UpstreamMode
+from tbp.contracts.enums import RailProfile
 from tbp.contracts.errors import ContractError
 from tbp.executor import db, state
 from tbp.executor.app import create_app
@@ -135,12 +135,3 @@ def test_post_reserves_once(clean: Engine) -> None:
     hex32 = attempt.attempt_id.removeprefix("att_")
     assert (attempt.payment_ref, attempt.fence_id, attempt.amount_minor) == (f"pay_{hex32}", None, 5000)
     assert outbox.attempt_id == attempt.attempt_id and event.event_kind == "RESERVED"
-
-
-@pytest.mark.db
-def test_u1_answers_501_and_writes_nothing(clean: Engine) -> None:
-    with TestClient(create_app(engine=clean, tokens=TOKENS)) as client:
-        client.app.state.config = CONFIG.model_copy(update={"upstream_mode": UpstreamMode.U1})  # type: ignore[attr-defined]
-        assert post(client).status_code == 501
-    with Session(clean) as session:
-        assert session.scalars(select(Attempt)).all() == []

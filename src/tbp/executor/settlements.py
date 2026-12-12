@@ -26,6 +26,7 @@ from tbp.contracts.models import (
 )
 from tbp.executor import admission
 from tbp.executor.auth import require_agent
+from tbp.executor.reservation_u1 import reserve_u1
 from tbp.executor.state import outcome_of
 from tbp.executor.tables import Attempt, ProjectionApproval, ProjectionObligation, ReportedOutcome
 
@@ -103,6 +104,43 @@ def _await_worker(
         return response if attempt is None else to_response(attempt, deduplicated=False)
 
 
+def _blocking_attempt(session: Session, obligation_id: str) -> Attempt | None:
+    return session.scalars(
+        select(Attempt)
+        .where(Attempt.obligation_id == obligation_id, Attempt.state.in_(_BLOCKING))
+        .order_by(Attempt.created_exec_seq.desc())
+        .limit(1)
+    ).first()
+
+
+def _create_u1(
+    request: Request,
+    config: ExecutorConfig,
+    obligation_id: str,
+    idempotency_key: str | None,
+    overrides: dict[str, Any],
+) -> SettlementResponse:
+    """U1: no local checks; the upstream fence is the admission guard."""
+    engine = request.app.state.engine
+    with Session(engine) as session:
+        existing = _blocking_attempt(session, obligation_id) if config.mutant != "M04" else None
+        if existing is not None:
+            return to_response(existing, deduplicated=True)
+    attempt_id = reserve_u1(
+        engine, request.app.state.upstream, config, obligation_id, idempotency_key, overrides
+    )
+    with Session(engine) as session:
+        attempt = (
+            session.get(Attempt, attempt_id) if attempt_id else _blocking_attempt(session, obligation_id)
+        )
+        if attempt is None:
+            raise ContractError("UPSTREAM_UNAVAILABLE", "the concurrent attempt ended; retry")
+        response = to_response(attempt, deduplicated=attempt_id is None)
+    if response.deduplicated:
+        return response
+    return _await_worker(request, config, response)
+
+
 @router.post("/settlements")
 def create_settlement(
     request: Request,
@@ -111,28 +149,23 @@ def create_settlement(
 ) -> SettlementResponse:
     config: ExecutorConfig = request.app.state.config
     obligation_id, overrides = _parse(body, config.mutant)
+    if config.upstream_mode is UpstreamMode.U1:
+        return _create_u1(request, config, obligation_id, idempotency_key, overrides)
     with Session(request.app.state.engine, expire_on_commit=False) as session, session.begin():
-        projection = None
-        if config.upstream_mode is UpstreamMode.U0:  # lock first, so dedupe and checks are serialized
-            projection = session.get(ProjectionObligation, obligation_id, with_for_update=True)
+        # lock first, so dedupe and checks are serialized
+        projection = session.get(ProjectionObligation, obligation_id, with_for_update=True)
         if config.mutant != "M04":  # step 1
-            existing = session.scalars(
-                select(Attempt)
-                .where(Attempt.obligation_id == obligation_id, Attempt.state.in_(_BLOCKING))
-                .order_by(Attempt.created_exec_seq.desc())
-                .limit(1)
-            ).first()
+            existing = _blocking_attempt(session, obligation_id)
             if existing is not None:
                 return to_response(existing, deduplicated=True)
 
         approval = None
-        refusal = None
-        if config.upstream_mode is UpstreamMode.U0:  # U1: the upstream fence is the admission guard
-            if projection is None:
-                refusal = admission.Refusal("OBLIGATION_NOT_FOUND")
-            else:
-                approval = _latest_approval(session, obligation_id)
-                refusal = admission.check(projection, approval, config.mutant)
+        refusal: admission.Refusal | None
+        if projection is None:
+            refusal = admission.Refusal("OBLIGATION_NOT_FOUND")
+        else:
+            approval = _latest_approval(session, obligation_id)
+            refusal = admission.check(projection, approval, config.mutant)
 
         if refusal is None:
             admitted = Admitted(

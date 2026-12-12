@@ -13,11 +13,12 @@ from sqlalchemy import Engine, func, select, update
 from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import AttemptState as S
-from tbp.contracts.enums import RailProfile, UpstreamMode, WorkerMode
+from tbp.contracts.enums import RailProfile, WorkerMode
 from tbp.contracts.models import ExecutorConfig, PaymentRequest
-from tbp.executor import admission, state
+from tbp.executor import admission, fences, state
 from tbp.executor.rail_client import Rail, RailAnswer
 from tbp.executor.tables import Attempt, Outbox, ProjectionObligation
+from tbp.executor.upstream_client import Upstream
 
 log = logging.getLogger(__name__)
 _IDLE_S = 0.1
@@ -69,10 +70,13 @@ def classify(answer: RailAnswer, payment_ref: str, config: ExecutorConfig) -> Ve
 
 
 class Worker:
-    def __init__(self, engine: Engine, rail: Rail, config: Callable[[], ExecutorConfig]) -> None:
+    def __init__(
+        self, engine: Engine, rail: Rail, config: Callable[[], ExecutorConfig], upstream: Upstream
+    ) -> None:
         self.engine = engine
         self.rail = rail
         self.config = config
+        self.upstream = upstream
         self.running = False
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -130,11 +134,16 @@ class Worker:
             claimed += 1
             if request is not None:
                 self._send(attempt_id, request, config)
+            # commit, then effect: any *_PENDING disposition is completed by this thread
+            fences.complete(self.engine, self.upstream, attempt_id, config)
             processed += 1
         return {"claimed": claimed, "processed": processed}
 
     def _claim(self, attempt_id: str, config: ExecutorConfig) -> tuple[bool, PaymentRequest | None]:
         """Revalidate and commit the dispatch marker (or the cancellation). Nothing is sent here."""
+        verdict, observation = self._read_fence(attempt_id, config)
+        if verdict == fences.UNREADABLE:
+            return False, None
         with Session(self.engine) as session, session.begin():
             obligation_id = session.scalar(
                 select(Attempt.obligation_id).where(Attempt.attempt_id == attempt_id)
@@ -144,12 +153,19 @@ class Worker:
             attempt = session.get(Attempt, attempt_id, with_for_update=True)
             if attempt is None or attempt.state != S.RESERVED.value:
                 return False, None
-            # a U1 attempt needs a fence read, not built yet: unreadable, so never dispatch
-            if attempt.fence_id is not None or config.upstream_mode is not UpstreamMode.U0:
-                return False, None
-            if projection is None:
-                return False, None
-            failed = admission.known_invalidation(projection, attempt, config.mutant)
+            detail: dict[str, Any] = {}
+            if attempt.fence_id is None:  # U0: the current projection
+                if projection is None:
+                    return False, None
+                failed = admission.known_invalidation(projection, attempt, config.mutant)
+                detail["fence_observation"] = None
+            else:  # U1: the read made just above
+                if verdict is None:
+                    return False, None
+                failed = "FENCE" if verdict == fences.INVALIDATED else None
+                detail["known_invalidation"] = verdict
+                if config.mutant != "M12":
+                    detail["fence_observation"] = observation
             if failed is not None:
                 state.transition(
                     session,
@@ -158,7 +174,7 @@ class Worker:
                     S.CANCELLED,
                     event_kind="CANCELLED_PRE_DISPATCH",
                     reason_code="INVALIDATED_BEFORE_DISPATCH",
-                    detail={"failed_check": failed, "fence_observation": None},
+                    detail={**detail, "failed_check": failed},
                 )
                 self._close_outbox(session, attempt_id)
                 return True, None
@@ -168,7 +184,7 @@ class Worker:
                 attempt,
                 S.DISPATCHED,
                 event_kind="DISPATCH_MARKER",
-                detail={"fence_observation": None},
+                detail=detail,
             )
             session.execute(
                 update(Outbox).where(Outbox.attempt_id == attempt_id).values(claimed_at=func.now())
@@ -188,6 +204,17 @@ class Worker:
                 }
             )
         return True, request
+
+    def _read_fence(
+        self, attempt_id: str, config: ExecutorConfig
+    ) -> tuple[str | None, dict[str, Any] | None]:
+        """Observe before marking, outside any transaction. (None, None) for a U0 attempt."""
+        with Session(self.engine) as session:
+            attempt = session.get(Attempt, attempt_id)
+            if attempt is None or attempt.fence_id is None:
+                return None, None
+            fence_id, approval_id = attempt.fence_id, attempt.approval_id
+        return fences.observe(self.upstream, fence_id, approval_id, config.rail_timeout_ms / 1000)
 
     def _send(self, attempt_id: str, request: PaymentRequest, config: ExecutorConfig) -> None:
         try:

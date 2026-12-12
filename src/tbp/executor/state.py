@@ -181,3 +181,29 @@ def transition(
     attempt.updated_exec_seq = exec_seq
     session.flush()
     _record(session, attempt, exec_seq, from_state, event_kind, detail)
+
+
+def finish_disposition(
+    session: Session, attempt_id: str, pending: str, done: str | None, upstream_status: str | None
+) -> None:
+    """Completion row of 5.5.1: the state does not change. ``done`` None counts one failed call."""
+    attempt = session.get(Attempt, attempt_id, with_for_update=True)
+    if attempt is None or attempt.fence_disposition != pending:
+        return  # another completer already finished it
+    if done is None:
+        attempt.fence_disposition_tries += 1
+        return
+    exec_seq = session.execute(select(_EXEC_SEQ.next_value())).scalar_one()
+    attempt.fence_disposition = done
+    attempt.updated_exec_seq = exec_seq
+    session.add(
+        AttemptEvent(
+            exec_seq=exec_seq,
+            attempt_id=attempt_id,
+            from_state=attempt.state,
+            to_state=attempt.state,
+            event_kind="FENCE_DISPOSITION",
+            detail={"disposition": done, "upstream_status": upstream_status},
+        )
+    )
+    session.flush()
