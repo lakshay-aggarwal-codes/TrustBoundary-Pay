@@ -53,3 +53,8 @@ addopts = "-q -ra --strict-markers"
 markers = [
     "pg: needs the compose PostgreSQL (TBP_PG_HOST, TBP_PG_PORT, TBP_PG_PASSWORD)",
 ]
+
+[tool.setuptools.package-data]
+"tbp.rail" = ["schema.sql"]
+"tbp.upstream" = ["schema.sql"]
+"tbp.executor" = ["schema.sql"]
