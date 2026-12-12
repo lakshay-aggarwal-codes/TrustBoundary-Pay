@@ -22,7 +22,7 @@ Ask an agent: **"Do Task NN."** One task per window. Each task file is `docs/pla
 | 16 | Rail: fault injection and control endpoints | Rail | Task 15 | `task/16-r-faults` | not started |
 | 17 | Rail: evidence views and concurrency tests | Rail | Task 16 | `task/17-r-views` | not started |
 | 18 | Upstream: app, auth, schema | Upstream | Task 08, Task 05 | `task/18-u-skel` | accepted; Docker steps UNVERIFIED |
-| 19 | Upstream: admin API | Upstream | Task 18 | `task/19-u-admin` | not started |
+| 19 | Upstream: admin API | Upstream | Task 18 | `task/19-u-admin` | accepted; Docker steps UNVERIFIED |
 | 20 | Upstream: U1 fence API | Upstream | Task 19 | `task/20-u-fence` | not started |
 | 21 | Upstream: control API and event delivery | Upstream | Task 20 | `task/21-u-events` | not started |
 | 22 | Upstream: evidence views and close-out | Upstream | Task 21 | `task/22-u-views` | not started |
