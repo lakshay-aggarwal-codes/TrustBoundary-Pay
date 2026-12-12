@@ -93,6 +93,13 @@ def test_settings_reject_empty_or_equal_tokens() -> None:
 def test_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UPSTREAM_ADMIN_TOKEN", "a1")
     monkeypatch.setenv("UPSTREAM_EXECUTOR_TOKEN", "e1")
+    monkeypatch.setenv("UPSTREAM_PUSH_TOKEN", "p1")
+    monkeypatch.setenv("TBP_EXECUTOR_URL", "http://x:1")
+    assert Settings.from_env() == Settings(
+        admin_token="a1", executor_token="e1", push_token="p1", executor_url="http://x:1"
+    )
+    monkeypatch.delenv("UPSTREAM_PUSH_TOKEN")
+    monkeypatch.delenv("TBP_EXECUTOR_URL")
     assert Settings.from_env() == Settings(admin_token="a1", executor_token="e1")
     monkeypatch.delenv("UPSTREAM_EXECUTOR_TOKEN")
     with pytest.raises(ValueError, match="non-empty"):

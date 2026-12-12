@@ -9,15 +9,17 @@ the event) and ``approval`` (the full snapshot on APPROVAL_GRANTED, else null).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy import Connection
+from sqlalchemy import Connection, Engine
 
 from tbp.contracts.errors import ContractError
 
 from .db import GLOBAL_LOCK
+from .delivery import for_engine
 from .tables import approval_invalidations as inv
 from .tables import event_queue, events, fences, useq_watermark
 from .tables import obligations as ob
@@ -30,6 +32,20 @@ OPEN_STATES = ("ACTIVE", "NEEDS_REVISION", "DISPUTED")  # cancel and beneficiary
 
 def lock(conn: Connection) -> None:
     conn.execute(sa.text("SELECT pg_advisory_xact_lock(:k)"), {"k": GLOBAL_LOCK})
+
+
+@contextmanager
+def mutation(engine: Engine) -> Iterator[Connection]:
+    """One mutating transaction: global lock first; after the COMMIT, IMMEDIATE delivery (contract 3.4)
+    of exactly the events this transaction emitted (a failed push never fails the request)."""
+    with engine.begin() as conn:
+        conn.info.pop("tbp_event_ids", None)
+        lock(conn)
+        yield conn
+        emitted: list[str] = list(conn.info.pop("tbp_event_ids", []))
+    delivery = for_engine(engine)
+    if delivery is not None:
+        delivery.after_commit(emitted)
 
 
 def next_useq(conn: Connection) -> int:
@@ -174,3 +190,4 @@ def emit(
         )
     )
     conn.execute(sa.insert(event_queue).values(event_id=f"evt_{useq}"))
+    conn.info.setdefault("tbp_event_ids", []).append(f"evt_{useq}")

@@ -121,8 +121,7 @@ def _answer(engine: Engine, view: dict[str, Any]) -> dict[str, Any]:
 
 @router.post("", status_code=201, response_model=FenceView)
 def create_fence(body: FenceCreate, response: Response, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         existing = _fence(conn, body.fence_id)
         if existing is not None:
             if existing["obligation_id"] != body.obligation_id:
@@ -216,8 +215,7 @@ def read_fence(fence_id: str, engine: EngineDep) -> dict[str, Any]:
 
 @router.post("/{fence_id}/release", response_model=FenceView)
 def release_fence(fence_id: FenceIdPath, body: FenceRelease, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         f = _fence(conn, fence_id)
         if f is None:  # unknown fence_id: tombstone
             observed = lg.next_useq(conn)
@@ -253,8 +251,7 @@ def release_fence(fence_id: FenceIdPath, body: FenceRelease, engine: EngineDep) 
 
 @router.post("/{fence_id}/consume", response_model=FenceView)
 def consume_fence(fence_id: FenceIdPath, body: FenceConsume, engine: EngineDep) -> dict[str, Any]:
-    with engine.begin() as conn:
-        lg.lock(conn)
+    with lg.mutation(engine) as conn:
         f = _fence(conn, fence_id)
         if f is None:
             raise ContractError(

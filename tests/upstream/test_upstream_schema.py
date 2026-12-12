@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from upstream_helpers import count
 
 from tbp.upstream import tables
-from tbp.upstream.db import DEFAULT_CONFIG, apply_schema, load_config
+from tbp.upstream.db import DEFAULT_CONFIG, STORED_DEFAULT, apply_schema, load_config
 
 pytestmark = pytest.mark.db
 
@@ -62,7 +62,7 @@ def test_fresh_schema_is_seeded(db: sa.Engine) -> None:
         assert (
             conn.execute(sa.text("SELECT committed_useq FROM useq_watermark WHERE id = 1")).scalar_one() == 0
         )
-        assert conn.execute(sa.text("SELECT value FROM config WHERE id = 1")).scalar_one() == DEFAULT_CONFIG
+        assert conn.execute(sa.text("SELECT value FROM config WHERE id = 1")).scalar_one() == STORED_DEFAULT
         assert conn.execute(sa.text("SELECT nextval('useq_seq')")).scalar_one() == 1
         for t in tables.DOMAIN_TABLES:
             assert count(conn, t) == 0

@@ -21,6 +21,8 @@ SCHEMA_LOCK = 7002  # serializes concurrent schema application at startup
 DEFAULT_CONFIG: dict[str, Any] = UpstreamConfig(
     consistency_mode=UpstreamMode.U0, enforce_sod=True, allow_unsafe_amend=False
 ).model_dump(mode="json")
+DEFAULT_DELIVERY_MODE = "IMMEDIATE"  # contract-silent default (handoff U-10)
+STORED_DEFAULT: dict[str, Any] = {**DEFAULT_CONFIG, "delivery_mode": DEFAULT_DELIVERY_MODE}
 
 
 def make_engine() -> Engine:
@@ -33,7 +35,7 @@ def _seed(conn: Connection, *, overwrite: bool) -> None:
     action = "DO UPDATE SET value = EXCLUDED.value" if overwrite else "DO NOTHING"
     conn.execute(
         sa.text(f"INSERT INTO config (id, value) VALUES (1, CAST(:v AS jsonb)) ON CONFLICT (id) {action}"),
-        {"v": json.dumps(DEFAULT_CONFIG)},
+        {"v": json.dumps(STORED_DEFAULT)},
     )
     action = "DO UPDATE SET committed_useq = 0" if overwrite else "DO NOTHING"
     conn.execute(
@@ -62,5 +64,11 @@ def reset_db(engine: Engine) -> None:
 
 
 def load_config(conn: Connection) -> UpstreamConfig:
-    value = conn.execute(sa.text("SELECT value FROM config WHERE id = 1")).scalar_one()
+    value = dict(conn.execute(sa.text("SELECT value FROM config WHERE id = 1")).scalar_one())
+    value.pop("delivery_mode", None)
     return UpstreamConfig.model_validate(value)
+
+
+def load_delivery_mode(conn: Connection) -> str:
+    value = conn.execute(sa.text("SELECT value FROM config WHERE id = 1")).scalar_one()
+    return str(value.get("delivery_mode", DEFAULT_DELIVERY_MODE))
