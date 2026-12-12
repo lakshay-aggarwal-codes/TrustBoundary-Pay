@@ -51,7 +51,10 @@ def test_eighteen_fixtures_on_disk() -> None:
 def test_fixture_yields_exactly_its_expected_codes(path: Path) -> None:
     b = load_bundle(path)
     assert codes(check_i4_i6_i7(b)) == [c for c in _expected(b) if c != "NOT_QUIESCENT"]
-    assert codes(evaluate(b)) == _expected(b)  # I1-I3 and quiescence add nothing else
+    from tbp.evaluator.rail import RAIL_CODES
+
+    # I1-I3 and quiescence add nothing else; the RAIL_* codes of task 27 are checked in test_i8mr.py
+    assert [c for c in codes(evaluate(b)) if c not in RAIL_CODES] == _expected(b)
 
 
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.stem)
