@@ -11,7 +11,7 @@ from typing import Any
 
 from tbp.contracts.enums import ObligationStatus
 from tbp.contracts.models import Mutant
-from tbp.executor.tables import ProjectionApproval, ProjectionObligation
+from tbp.executor.tables import Attempt, ProjectionApproval, ProjectionObligation
 
 
 @dataclass(frozen=True)
@@ -86,3 +86,15 @@ def check(
         if refusal is not None:
             return refusal
     return None
+
+
+def known_invalidation(p: ProjectionObligation, bound: Attempt, mutant: Mutant | None) -> str | None:
+    """U0 predicate of contract 5.4: the first of C1..C4, C6' that fails against the attempt binding."""
+    failed = {
+        "C1": p.status != ObligationStatus.ACTIVE.value,
+        "C2": bound.revision_no != p.current_revision_no,
+        "C3": bound.revision_digest != p.revision_digest,
+        "C4": bound.beneficiary_version != p.beneficiary_version,
+        "C6": p.valid_approval_id != bound.approval_id,
+    }
+    return next((name for name, _ in active_guards(mutant) if failed.get(name)), None)

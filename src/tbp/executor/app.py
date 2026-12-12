@@ -15,10 +15,18 @@ from tbp.contracts.models import Health
 from tbp.executor import db, reservation
 from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
+from tbp.executor.rail_client import HttpRail, Rail
 from tbp.executor.settlements import router as settlements_router
+from tbp.executor.worker import Worker
 
 
-def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) -> FastAPI:
+def create_app(
+    *,
+    engine: Engine | None = None,
+    tokens: Tokens | None = None,
+    rail: Rail | None = None,
+    start_worker: bool = False,
+) -> FastAPI:
     """Nothing connects until startup: the lifespan builds the engine if none was given, applies
     ``schema.sql`` and reloads the persisted config."""
 
@@ -29,9 +37,16 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
             app.state.engine = db.make_engine()
         db.apply_schema(app.state.engine)
         app.state.config = db.load_config(app.state.engine)
+        client = rail if rail is not None else HttpRail()
+        app.state.worker = Worker(app.state.engine, client, lambda: app.state.config)
+        if start_worker:
+            app.state.worker.start()
         try:
             yield
         finally:
+            app.state.worker.stop()
+            if rail is None and isinstance(client, HttpRail):
+                client.close()
             if owned:
                 app.state.engine.dispose()
                 app.state.engine = None

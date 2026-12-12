@@ -15,7 +15,7 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tbp.contracts.enums import AttemptState, UpstreamMode
+from tbp.contracts.enums import AttemptState, UpstreamMode, WorkerMode
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import (
     Beneficiary,
@@ -90,6 +90,19 @@ def _latest_approval(session: Session, obligation_id: str) -> ProjectionApproval
     ).first()
 
 
+def _await_worker(
+    request: Request, config: ExecutorConfig, response: SettlementResponse
+) -> SettlementResponse:
+    """Step 4: in auto mode wait up to ``sync_wait_ms``, after the reservation has committed."""
+    worker = getattr(request.app.state, "worker", None)
+    if config.worker_mode is not WorkerMode.AUTO or worker is None or not worker.running:
+        return response
+    worker.wait_for(response.attempt_id, config.sync_wait_ms / 1000)
+    with Session(request.app.state.engine) as session:
+        attempt = session.get(Attempt, response.attempt_id)
+        return response if attempt is None else to_response(attempt, deduplicated=False)
+
+
 @router.post("/settlements")
 def create_settlement(
     request: Request,
@@ -132,15 +145,19 @@ def create_settlement(
                 beneficiary=overrides.get("beneficiary", approval.beneficiary if approval else None),
             )
             response: SettlementResponse = request.app.state.reserve(session, admitted)
-            return response
-
-        session.add(
-            ReportedOutcome(
-                attempt_id=None, obligation_id=obligation_id, outcome="REJECTED", reason_code=refusal.code
+        else:
+            session.add(
+                ReportedOutcome(
+                    attempt_id=None,
+                    obligation_id=obligation_id,
+                    outcome="REJECTED",
+                    reason_code=refusal.code,
+                )
             )
-        )
     # raised after the block so the refusal row is committed before the HTTP response
-    raise ContractError(refusal.code, "admission refused", details=refusal.details)
+    if refusal is not None:
+        raise ContractError(refusal.code, "admission refused", details=refusal.details)
+    return _await_worker(request, config, response)
 
 
 @router.get("/settlements/{attempt_id}")
