@@ -16,6 +16,7 @@ from tbp.contracts.models import Health
 from tbp.rail import db
 from tbp.rail.auth import Tokens
 from tbp.rail.control import router as control_router
+from tbp.rail.payments import router as payments_router
 
 
 def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) -> FastAPI:
@@ -48,4 +49,5 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
         return Health(status="ok", service="rail", contract=CONTRACT_VERSION).model_dump()
 
     app.include_router(control_router)
+    app.include_router(payments_router)
     return app

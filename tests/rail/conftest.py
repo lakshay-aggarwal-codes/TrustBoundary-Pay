@@ -59,3 +59,21 @@ def clean(engine: Engine) -> Engine:
 def db_client(clean: Engine) -> Iterator[TestClient]:
     with TestClient(create_app(engine=clean, tokens=TOKENS)) as c:
         yield c
+
+
+def payment_body(ref: str = "pay_0001", amount_minor: int = 5000000, **over: object) -> dict[str, object]:
+    """A valid ``POST /v1/payments`` body (contract 4.2)."""
+    body: dict[str, object] = {
+        "payment_ref": ref,
+        "amount_minor": amount_minor,
+        "currency": "INR",
+        "beneficiary": {"account_number": "1234", "ifsc": "TBPB0000001", "account_name": "Acme"},
+        "metadata": {
+            "obligation_id": "obl_INV1042",
+            "approval_id": "appr_1",
+            "attempt_id": "att_1",
+            "revision_no": 2,
+        },
+    }
+    body.update(over)
+    return body
