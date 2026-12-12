@@ -13,6 +13,7 @@ from sqlalchemy import Engine
 from tbp.contracts.errors import install_error_handlers
 from tbp.contracts.models import Health, Quiescence, ResetResponse
 
+from .admin import router as admin_router
 from .db import apply_schema, make_engine, reset_db
 from .deps import get_engine, require_admin
 from .settings import Settings
@@ -31,6 +32,7 @@ def create_app(engine: Engine | None = None, settings: Settings | None = None) -
     app.state.engine = eng
     app.state.settings = cfg
     install_error_handlers(app)
+    app.include_router(admin_router)
 
     @app.get("/health", response_model=Health)
     def health() -> Health:
