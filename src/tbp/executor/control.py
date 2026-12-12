@@ -24,6 +24,12 @@ def set_config(config: ExecutorConfig, request: Request) -> dict[str, Any]:
     return config.model_dump(mode="json")
 
 
+@router.post("/worker/run-once")
+def run_once(request: Request) -> dict[str, int]:
+    result: dict[str, int] = request.app.state.worker.run_once()
+    return result
+
+
 @router.post("/reset")
 def reset(request: Request) -> dict[str, Any]:
     db.reset_db(request.app.state.engine)
