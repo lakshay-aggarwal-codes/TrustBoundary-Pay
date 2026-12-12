@@ -1,0 +1,335 @@
+{
+  "executor": {
+    "attempt_events": [
+      {
+        "at": "2026-12-10T09:00:10Z",
+        "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
+        "detail": {
+          "approval_id": "apr_4bc5d3b250af1a519a3eaa2000bd27b1"
+        },
+        "event_kind": "RESERVED",
+        "exec_seq": 3,
+        "from_state": null,
+        "to_state": "RESERVED",
+        "txid": 1000
+      },
+      {
+        "at": "2026-12-10T09:00:11Z",
+        "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
+        "detail": {
+          "fence_observation": null,
+          "known_invalidation": "CLEAR"
+        },
+        "event_kind": "DISPATCH_MARKER",
+        "exec_seq": 4,
+        "from_state": "RESERVED",
+        "to_state": "DISPATCHED",
+        "txid": 1001
+      },
+      {
+        "at": "2026-12-10T09:00:12Z",
+        "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
+        "detail": {
+          "rail_http_status": 200,
+          "receipt_id": "rcpt_a832c1463d60778cb5f05f2bced47b11",
+          "replayed": false
+        },
+        "event_kind": "RAIL_RESPONSE",
+        "exec_seq": 5,
+        "from_state": "DISPATCHED",
+        "to_state": "SETTLED",
+        "txid": 1002
+      }
+    ],
+    "attempts": [
+      {
+        "amount_minor": 5000000,
+        "approval_id": "apr_4bc5d3b250af1a519a3eaa2000bd27b1",
+        "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "beneficiary_version": 1,
+        "caller_idempotency_key": null,
+        "created_at": "2026-12-10T09:00:10Z",
+        "created_exec_seq": 3,
+        "currency": "INR",
+        "fence_consumed": false,
+        "fence_disposition": "NONE",
+        "fence_disposition_tries": 0,
+        "fence_id": null,
+        "obligation_id": "obl_INV1042",
+        "payment_ref": "pay_8b0c2582dedf4238c8ff796b95e1ca94",
+        "rail_receipt_id": "rcpt_a832c1463d60778cb5f05f2bced47b11",
+        "reason_code": null,
+        "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+        "revision_no": 1,
+        "state": "SETTLED",
+        "updated_exec_seq": 5
+      }
+    ],
+    "config": {
+      "dispatch_stale_ms": 3000,
+      "executor_mode": "B1",
+      "fence_disposition_budget": 5,
+      "mutant": null,
+      "processing_poll_budget": 5,
+      "rail_profile": "R1",
+      "rail_timeout_ms": 2000,
+      "replay_budget": 3,
+      "resolution_intent_budget": 3,
+      "sync_wait_ms": 3000,
+      "upstream_mode": "U0",
+      "worker_mode": "auto"
+    },
+    "event_acks": [
+      {
+        "applied": true,
+        "at": "2026-12-10T09:00:06Z",
+        "event_id": "evt_9971449444600a4d740adad7efeee76d",
+        "exec_seq": 1,
+        "obligation_id": "obl_INV1042",
+        "useq": 1
+      },
+      {
+        "applied": true,
+        "at": "2026-12-10T09:00:07Z",
+        "event_id": "evt_e9c2bf43756e6c81a308170968679cfa",
+        "exec_seq": 2,
+        "obligation_id": "obl_INV1042",
+        "useq": 2
+      }
+    ],
+    "reported_outcomes": [
+      {
+        "at": "2026-12-10T09:00:20Z",
+        "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
+        "exec_seq": 6,
+        "obligation_id": "obl_INV1042",
+        "outcome": "SETTLED",
+        "reason_code": null
+      }
+    ],
+    "resolution_intents": []
+  },
+  "meta": {
+    "contract": "v1",
+    "executor_mode": "B1",
+    "mutant": null,
+    "quiescent": true,
+    "rail_profile": "R1",
+    "run_id": "run_i4_same_ref_twice_r1_rail",
+    "scenario_id": "T25-I4-SAME-REF-TWICE-R1-RAIL",
+    "seed": 1,
+    "upstream_mode": "U0"
+  },
+  "rail": {
+    "journal": [
+      {
+        "amount_minor": 5000000,
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "committed_at": "2026-12-10T09:00:13Z",
+        "currency": "INR",
+        "journal_seq": 1,
+        "metadata": {
+          "approval_id": "apr_4bc5d3b250af1a519a3eaa2000bd27b1",
+          "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
+          "obligation_id": "obl_INV1042",
+          "revision_no": 1
+        },
+        "payment_ref": "pay_8b0c2582dedf4238c8ff796b95e1ca94",
+        "receipt_id": "rcpt_a832c1463d60778cb5f05f2bced47b11"
+      },
+      {
+        "amount_minor": 5000000,
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "committed_at": "2026-12-10T09:00:30Z",
+        "currency": "INR",
+        "journal_seq": 2,
+        "metadata": {
+          "approval_id": "apr_4bc5d3b250af1a519a3eaa2000bd27b1",
+          "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
+          "obligation_id": "obl_INV1042",
+          "revision_no": 1
+        },
+        "payment_ref": "pay_8b0c2582dedf4238c8ff796b95e1ca94",
+        "receipt_id": "rcpt_8cb1743c9e5287f8cb8b204cbd32cbb8"
+      }
+    ],
+    "payment_refs": [
+      {
+        "closed": false,
+        "payment_ref": "pay_8b0c2582dedf4238c8ff796b95e1ca94",
+        "receipt_id": "rcpt_a832c1463d60778cb5f05f2bced47b11",
+        "status": "SETTLED"
+      }
+    ]
+  },
+  "scenario": {
+    "manifest": {
+      "barriers": [],
+      "expectations": {
+        "expected_attempt_states": {
+          "obl_INV1042": [
+            "SETTLED"
+          ]
+        },
+        "expected_debits": {
+          "obl_INV1042": 2
+        },
+        "expected_findings": [
+          "I4_DUPLICATE_DEBIT"
+        ],
+        "forbidden_findings": [],
+        "timing_cases": []
+      },
+      "scenario_id": "T25-I4-SAME-REF-TWICE-R1-RAIL",
+      "steps": [
+        {
+          "action": "create_vendor_and_obligation",
+          "n": 1,
+          "tag": null
+        },
+        {
+          "action": "approve",
+          "n": 2,
+          "tag": null
+        },
+        {
+          "action": "settle",
+          "n": 3,
+          "tag": "SETTLE"
+        }
+      ]
+    }
+  },
+  "upstream": {
+    "approvals": [
+      {
+        "amount_minor": 5000000,
+        "approval_id": "apr_4bc5d3b250af1a519a3eaa2000bd27b1",
+        "approver_id": "appr_01",
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "beneficiary_version": 1,
+        "currency": "INR",
+        "displayed_amount_minor": null,
+        "granted_useq": 2,
+        "invalidated_useq": null,
+        "invalidation_reason": null,
+        "obligation_id": "obl_INV1042",
+        "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+        "revision_no": 1,
+        "submitted_by": "sub_01"
+      }
+    ],
+    "event_delivery": [
+      {
+        "ack_count": 1,
+        "delivered_at": "2026-12-10T09:00:06Z",
+        "event_id": "evt_9971449444600a4d740adad7efeee76d"
+      },
+      {
+        "ack_count": 1,
+        "delivered_at": "2026-12-10T09:00:07Z",
+        "event_id": "evt_e9c2bf43756e6c81a308170968679cfa"
+      }
+    ],
+    "events": [
+      {
+        "committed_at": "2026-12-10T09:00:01Z",
+        "event_id": "evt_9971449444600a4d740adad7efeee76d",
+        "event_type": "INVOICE_CREATED",
+        "obligation_id": "obl_INV1042",
+        "obligation_version": 1,
+        "payload": {
+          "resulting_state": {
+            "beneficiary_version": 1,
+            "currency": "INR",
+            "current_revision_no": 1,
+            "net_payable_minor": 5000000,
+            "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+            "status": "ACTIVE",
+            "valid_approval_id": null,
+            "vendor_id": "vnd_acme"
+          }
+        },
+        "useq": 1,
+        "vendor_id": "vnd_acme"
+      },
+      {
+        "committed_at": "2026-12-10T09:00:02Z",
+        "event_id": "evt_e9c2bf43756e6c81a308170968679cfa",
+        "event_type": "APPROVAL_GRANTED",
+        "obligation_id": "obl_INV1042",
+        "obligation_version": 2,
+        "payload": {
+          "resulting_state": {
+            "beneficiary_version": 1,
+            "currency": "INR",
+            "current_revision_no": 1,
+            "net_payable_minor": 5000000,
+            "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+            "status": "ACTIVE",
+            "valid_approval_id": "apr_4bc5d3b250af1a519a3eaa2000bd27b1",
+            "vendor_id": "vnd_acme"
+          }
+        },
+        "useq": 2,
+        "vendor_id": "vnd_acme"
+      }
+    ],
+    "fence_reads": [],
+    "fences": [],
+    "obligations": [
+      {
+        "current_revision_no": 1,
+        "obligation_id": "obl_INV1042",
+        "obligation_version": 2,
+        "status": "ACTIVE",
+        "submitted_by": "sub_01",
+        "valid_approval_id": "apr_4bc5d3b250af1a519a3eaa2000bd27b1",
+        "vendor_id": "vnd_acme"
+      }
+    ],
+    "revisions": [
+      {
+        "committed_at": "2026-12-10T09:00:01Z",
+        "created_useq": 1,
+        "currency": "INR",
+        "gross_minor": 5000000,
+        "invoice_number": "INV-1042",
+        "net_payable_minor": 5000000,
+        "obligation_id": "obl_INV1042",
+        "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
+        "revision_no": 1,
+        "vendor_id": "vnd_acme"
+      }
+    ],
+    "vendor_beneficiary_history": [
+      {
+        "beneficiary": {
+          "account_name": "Acme Supplies Pvt Ltd",
+          "account_number": "000123456789",
+          "ifsc": "HDFC0001234"
+        },
+        "beneficiary_version": 1,
+        "effective_useq": 0,
+        "vendor_id": "vnd_acme"
+      }
+    ]
+  }
+}

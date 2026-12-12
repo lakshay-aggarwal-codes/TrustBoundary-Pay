@@ -31,8 +31,8 @@ from tbp.contracts.models import (
     EventRow,
     EvidenceBundle,
     Finding,
-    JournalRow,
 )
+from tbp.evaluator.mapping import map_debit as _map_attempt
 
 I1_UNAPPROVED_DEBIT = "I1_UNAPPROVED_DEBIT"
 I1_STALE_REVISION = "I1_STALE_REVISION"
@@ -57,18 +57,6 @@ CODE_ORDER = (
 )
 I123_CODES = frozenset(CODE_ORDER)
 _METADATA_KEYS = ("obligation_id", "approval_id", "attempt_id", "revision_no")
-
-
-def _map_attempt(j: JournalRow, by_ref: dict[str, list[AttemptRow]]) -> AttemptRow | None:
-    cands = by_ref.get(j.payment_ref, [])
-    if not cands:
-        return None
-    for key, field in (("attempt_id", "attempt_id"), ("obligation_id", "obligation_id")):
-        want = j.metadata.get(key)
-        hit = [a for a in cands if getattr(a, field) == want]
-        if want is not None and hit:
-            return hit[0]
-    return cands[0]
 
 
 def _current_revision_at(events: Sequence[EventRow], when: object) -> int | None:
