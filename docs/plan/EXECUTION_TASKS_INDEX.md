@@ -38,7 +38,7 @@ Ask an agent: **"Do Task NN."** One task per window. Each task file is `docs/pla
 | 32 | Executor: dispatch, worker modes, rail rules | Executor | Task 31 | `task/32-x-dispatch` | accepted; Docker steps UNVERIFIED |
 | 33 | Executor: U1 fence disposition and event ingest | Executor | Task 32 | `task/33-x-fence` | accepted; upstream side UNVERIFIED |
 | 34 | Executor: recovery decision tables and reconciler | Executor | Task 33 | `task/34-x-recover` | accepted; Docker steps UNVERIFIED |
-| 35 | Executor: manual review resolution | Executor | Task 34 | `task/35-x-manual` | not started |
+| 35 | Executor: manual review resolution | Executor | Task 34 | `task/35-x-manual` | accepted; Docker steps UNVERIFIED |
 | 36 | Executor: crash hooks, evidence views, mutants | Executor | Task 35 | `task/36-x-hooks` | not started |
 | 37 | Adversary: AgentClient, runner, run.json | Adversary | Task 04, Task 06, Task 05 | `task/37-a-scaffold` | not started |
 | 38 | Adversary: BEN-01 to BEN-10 | Adversary | Task 37, Task 46 | `task/38-a-benign1` | not started |
