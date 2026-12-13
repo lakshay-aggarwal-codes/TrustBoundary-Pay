@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import json
+import socket
+import threading
+import time
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from typing import Any
 
+import httpx
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import OperationalError
@@ -118,3 +125,70 @@ def hash_of(body: dict[str, Any]) -> str:
     return payload_hash(
         amount_minor=body["amount_minor"], currency=body["currency"], beneficiary=body["beneficiary"]
     )
+
+
+def wait_until(cond: Callable[[], bool], what: str, timeout: float = 10.0) -> None:
+    """Poll a condition (a barrier, never a fixed sleep as synchronization)."""
+    deadline = time.monotonic() + timeout
+    while not cond():
+        assert time.monotonic() < deadline, f"timed out waiting for: {what}"
+        time.sleep(0.01)
+
+
+@dataclass
+class Live:
+    """A real uvicorn server on a free port running the rail app against the test database."""
+
+    app: Any
+    port: int
+    http: httpx.Client
+
+    def api(self, method: str, path: str, **kw: Any) -> httpx.Response:
+        return self.http.request(method, path, headers=API, **kw)
+
+    def ctl(self, method: str, path: str, **kw: Any) -> httpx.Response:
+        return self.http.request(method, path, headers=CONTROL, **kw)
+
+    def parked(self) -> list[dict[str, Any]]:
+        return list(self.ctl("GET", "/control/parked").json()["parked"])
+
+    def wait_parked(self, n: int = 1) -> None:
+        wait_until(lambda: len(self.parked()) >= n, f"{n} parked entries")
+
+    def raw_post(self, body: dict[str, Any]) -> socket.socket:
+        data = json.dumps(body).encode()
+        head = (
+            f"POST /v1/payments HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {TOKENS.api}\r\n"
+            f"Content-Type: application/json\r\nContent-Length: {len(data)}\r\nConnection: close\r\n\r\n"
+        )
+        sock = socket.create_connection(("127.0.0.1", self.port), timeout=15)
+        sock.sendall(head.encode() + data)
+        return sock
+
+
+def read_to_eof(sock: socket.socket) -> bytes:
+    chunks: list[bytes] = []
+    while True:
+        try:
+            chunk = sock.recv(65536)
+        except ConnectionResetError:
+            break
+        if not chunk:
+            break
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+@pytest.fixture
+def live(clean: Engine) -> Iterator[Live]:
+    app = create_app(engine=clean, tokens=TOKENS)
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning", lifespan="on"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    wait_until(lambda: server.started, "the live server to start")
+    port = server.servers[0].sockets[0].getsockname()[1]
+    http = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30)
+    yield Live(app, port, http)
+    http.close()
+    server.should_exit = True
+    thread.join(timeout=15)
