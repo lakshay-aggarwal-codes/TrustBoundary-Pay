@@ -15,6 +15,7 @@ from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, WorkerMode
 from tbp.contracts.models import ExecutorConfig
 from tbp.executor import admission, fences, hooks, state
+from tbp.executor.quiescence import ACTIVITY, Busy
 from tbp.executor.rail_client import Rail, RailAnswer
 from tbp.executor.reservation_u1 import _adopt
 from tbp.executor.tables import Attempt, AttemptEvent, ProjectionObligation
@@ -45,6 +46,7 @@ class Reconciler:
         self.config = config
         self.in_flight = in_flight  # attempts a worker or request thread is operating on
         self.intent_pass: Callable[[], tuple[int, int]] = lambda: (0, 0)  # set by the app
+        self.busy = Busy()  # passes in progress (quiescence, contract 10.2 a)
         self._first = True
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -72,7 +74,7 @@ class Reconciler:
         config = self.config()
         if config.mutant == "M06":
             return {"examined": 0, "changed": 0, "disabled": True}
-        with self._lock:
+        with self.busy, self._lock:
             startup, self._first = self._first, False
             with Session(self.engine) as session:
                 open_states = [S.FENCING.value, S.DISPATCHED.value, S.UNKNOWN.value]
@@ -93,6 +95,8 @@ class Reconciler:
             changed += resolved
             examined, completed = self._dispositions(config)
             examined += intents
+            if ids or examined:
+                ACTIVITY.bump()
         return {"examined": len(ids) + examined, "changed": changed + completed}
 
     def _load(self, attempt_id: str) -> Attempt | None:
