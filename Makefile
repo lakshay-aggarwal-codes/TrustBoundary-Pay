@@ -21,14 +21,16 @@ ifeq ($(TBP_RUN),container)
 RUN_ADV := $(COMPOSE) --profile tools run --rm tools python -m tbp.adversary
 RUN_EVAL := $(COMPOSE) --profile tools run --rm evaluator python -m tbp.evaluator
 else
-RUN_ADV := $(PY) -m tbp.adversary
+# Host mode: `python -m tbp.adversary` has no __main__ yet (T5-owned), so RUN_ADV points at the
+# run-all script in scripts/ until T5 adds it. TBP_RUN=container already uses the module form.
+RUN_ADV := $(PY) scripts/adversary_run_all.py
 RUN_EVAL := $(PY) -m tbp.evaluator
 endif
 
-.PHONY: help env up down reset reset-hard lint test-contract test selftest-bootstrap smoke eval crash mutate
+.PHONY: help env up down reset reset-hard lint test-contract test selftest-bootstrap smoke run-all eval crash mutate
 
 help:
-	@echo "targets: env up down reset reset-hard lint test-contract test C=<component> selftest-bootstrap smoke eval crash mutate"
+	@echo "targets: env up down reset reset-hard lint test-contract test C=<component> selftest-bootstrap smoke run-all eval crash mutate"
 	@echo "test components: $(TEST_COMPONENTS)"
 	@echo "TBP_RUN=host (default) runs adversary/evaluator with $(PY); TBP_RUN=container runs them via compose"
 
@@ -75,6 +77,9 @@ selftest-bootstrap:
 smoke:
 	@if [ ! -f scripts/smoke.sh ]; then echo "scripts/smoke.sh does not exist yet (authored in T6)" >&2; exit 2; fi
 	bash scripts/smoke.sh
+
+run-all:
+	$(RUN_ADV) run-all
 
 eval:
 	$(RUN_ADV) run-all
