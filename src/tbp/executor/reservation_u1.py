@@ -23,6 +23,7 @@ def reserve_u1(
     obligation_id: str,
     idempotency_key: str | None,
     overrides: dict[str, Any],
+    in_flight: set[str],
 ) -> str | None:
     """Return the new attempt id, or None when another request holds the active attempt."""
     for pending in fences.pending_releases(engine, obligation_id):  # step 1a
@@ -34,9 +35,26 @@ def reserve_u1(
                 session, config, S.FENCING, obligation_id=obligation_id, idempotency_key=idempotency_key
             )
             attempt_id, fence_id = attempt.attempt_id, str(attempt.fence_id)
+            in_flight.add(attempt_id)  # before the FENCING row is visible
     except IntegrityError:
         return None
 
+    try:
+        return _request_fence(engine, upstream, config, attempt_id, fence_id, obligation_id, overrides)
+    finally:
+        in_flight.discard(attempt_id)
+
+
+def _request_fence(
+    engine: Engine,
+    upstream: Upstream,
+    config: ExecutorConfig,
+    attempt_id: str,
+    fence_id: str,
+    obligation_id: str,
+    overrides: dict[str, Any],
+) -> str:
+    """Call upstream and adopt or cancel the FENCING attempt."""
     timeout_s = config.rail_timeout_ms / 1000
     answer = upstream.create_fence(fence_id, obligation_id, timeout_s)
     if answer.error_code == "FENCE_EXISTS_LIVE" and _release_own_holder(engine, upstream, config, answer):

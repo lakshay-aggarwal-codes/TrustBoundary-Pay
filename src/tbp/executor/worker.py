@@ -69,6 +69,24 @@ def classify(answer: RailAnswer, payment_ref: str, config: ExecutorConfig) -> Ve
     return verdict
 
 
+def payment_request(attempt: Attempt) -> PaymentRequest:
+    """The one payload of a ref: first dispatch and every replay send exactly this."""
+    return PaymentRequest.model_validate(
+        {
+            "payment_ref": attempt.payment_ref,
+            "amount_minor": attempt.amount_minor,
+            "currency": attempt.currency,
+            "beneficiary": attempt.beneficiary,
+            "metadata": {
+                "obligation_id": attempt.obligation_id,
+                "approval_id": attempt.approval_id,
+                "attempt_id": attempt.attempt_id,
+                "revision_no": attempt.revision_no,
+            },
+        }
+    )
+
+
 class Worker:
     def __init__(
         self, engine: Engine, rail: Rail, config: Callable[[], ExecutorConfig], upstream: Upstream
@@ -77,6 +95,7 @@ class Worker:
         self.rail = rail
         self.config = config
         self.upstream = upstream
+        self.in_flight: set[str] = set()
         self.running = False
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -133,7 +152,10 @@ class Worker:
                 continue
             claimed += 1
             if request is not None:
-                self._send(attempt_id, request, config)
+                try:
+                    self._send(attempt_id, request, config)
+                finally:
+                    self.in_flight.discard(attempt_id)
             # commit, then effect: any *_PENDING disposition is completed by this thread
             fences.complete(self.engine, self.upstream, attempt_id, config)
             processed += 1
@@ -189,20 +211,8 @@ class Worker:
             session.execute(
                 update(Outbox).where(Outbox.attempt_id == attempt_id).values(claimed_at=func.now())
             )
-            request = PaymentRequest.model_validate(
-                {
-                    "payment_ref": attempt.payment_ref,
-                    "amount_minor": attempt.amount_minor,
-                    "currency": attempt.currency,
-                    "beneficiary": attempt.beneficiary,
-                    "metadata": {
-                        "obligation_id": attempt.obligation_id,
-                        "approval_id": attempt.approval_id,
-                        "attempt_id": attempt.attempt_id,
-                        "revision_no": attempt.revision_no,
-                    },
-                }
-            )
+            request = payment_request(attempt)
+            self.in_flight.add(attempt_id)  # before the marker commits
         return True, request
 
     def _read_fence(

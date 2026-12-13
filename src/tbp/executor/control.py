@@ -30,6 +30,12 @@ def run_once(request: Request) -> dict[str, int]:
     return result
 
 
+@router.post("/recover")
+def recover(request: Request) -> dict[str, Any]:
+    result: dict[str, Any] = request.app.state.reconciler.recover()
+    return result
+
+
 @router.post("/reset")
 def reset(request: Request) -> dict[str, Any]:
     db.reset_db(request.app.state.engine)
