@@ -127,7 +127,13 @@ def _create_u1(
         if existing is not None:
             return to_response(existing, deduplicated=True)
     attempt_id = reserve_u1(
-        engine, request.app.state.upstream, config, obligation_id, idempotency_key, overrides
+        engine,
+        request.app.state.upstream,
+        config,
+        obligation_id,
+        idempotency_key,
+        overrides,
+        request.app.state.worker.in_flight,
     )
     with Session(engine) as session:
         attempt = (

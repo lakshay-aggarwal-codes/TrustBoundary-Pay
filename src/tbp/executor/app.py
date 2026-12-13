@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from sqlalchemy import Engine
 
 from tbp.contracts import CONTRACT_VERSION
+from tbp.contracts.enums import WorkerMode
 from tbp.contracts.errors import install_error_handlers
 from tbp.contracts.models import Health
 from tbp.executor import db, reservation
@@ -17,6 +18,7 @@ from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
 from tbp.executor.events import router as events_router
 from tbp.executor.rail_client import HttpRail, Rail
+from tbp.executor.recover import Reconciler
 from tbp.executor.settlements import router as settlements_router
 from tbp.executor.upstream_client import HttpUpstream, Upstream
 from tbp.executor.worker import Worker
@@ -44,11 +46,19 @@ def create_app(
         fence_client = upstream if upstream is not None else HttpUpstream()
         app.state.upstream = fence_client
         app.state.worker = Worker(app.state.engine, client, lambda: app.state.config, fence_client)
+        app.state.reconciler = Reconciler(
+            app.state.engine, client, fence_client, lambda: app.state.config, app.state.worker.in_flight
+        )
         if start_worker:
+            # startup pass before serving; skipped in manual mode (M06 makes recover a no-op)
+            if app.state.config.worker_mode is WorkerMode.AUTO:
+                app.state.reconciler.recover()
             app.state.worker.start()
+            app.state.reconciler.start()
         try:
             yield
         finally:
+            app.state.reconciler.stop()
             app.state.worker.stop()
             if rail is None and isinstance(client, HttpRail):
                 client.close()

@@ -207,3 +207,20 @@ def finish_disposition(
         )
     )
     session.flush()
+
+
+def record_recovery(session: Session, attempt: Attempt, detail: dict[str, Any]) -> None:
+    """A ``RECOVERY`` row that changes no state (replay marker, poll result, unreadable check)."""
+    exec_seq = session.execute(select(_EXEC_SEQ.next_value())).scalar_one()
+    attempt.updated_exec_seq = exec_seq
+    session.add(
+        AttemptEvent(
+            exec_seq=exec_seq,
+            attempt_id=attempt.attempt_id,
+            from_state=attempt.state,
+            to_state=attempt.state,
+            event_kind="RECOVERY",
+            detail=detail,
+        )
+    )
+    session.flush()
