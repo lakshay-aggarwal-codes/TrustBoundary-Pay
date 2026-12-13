@@ -87,6 +87,11 @@ class ScenarioDriver:
         data = r.json()
         return data if isinstance(data, dict) else {}
 
+    def request(self, svc: str, method: str, path: str, body: object = None) -> httpx.Response:
+        """One control/admin call to ``svc`` (``upstream``, ``rail`` or ``executor``); the caller reads the
+        status. Unlike ``_call`` it accepts any status (admin creates answer 201)."""
+        return self._http[svc].request(method, path, json=body)
+
     def reset(self) -> None:
         """Consumers first: executor, upstream, rail."""
         for svc in ("executor", "upstream", "rail"):

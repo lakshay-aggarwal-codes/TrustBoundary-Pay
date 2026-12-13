@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from tbp.adversary.runjson import DEFAULT_RUNS_DIR, run_dir_for, write_run_json
 from tbp.contracts.models import (
@@ -42,11 +42,13 @@ class RunnerDriver(Protocol):
 
 @dataclass
 class RunContext:
-    """What a step may use. ``agent`` is attached by scenario tasks; the scaffold leaves it empty."""
+    """What a step may use. ``agent`` is the ``AgentClient`` (``AGENT_TOKEN`` only) and is attached by the
+    process that builds the runner; it is ``None`` for scenarios that never call the executor agent API."""
 
     driver: RunnerDriver
     seed: int
     now: Callable[[], datetime]
+    agent: Any = None
     barriers: list[ManifestBarrier] = field(default_factory=list)
 
     def barrier(self, name: str) -> None:
@@ -84,7 +86,9 @@ class ScenarioRunner:
         clock: Callable[[], float] = time.monotonic,
         wait: Callable[[float], object] | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
+        agent: Any = None,
     ) -> None:
+        self._agent = agent
         self._driver = driver
         self._runs_dir = runs_dir
         self._collect = collect
@@ -125,7 +129,7 @@ class ScenarioRunner:
 
         self._driver.configure(spec.config)
 
-        ctx = RunContext(driver=self._driver, seed=spec.seed, now=self._now)
+        ctx = RunContext(driver=self._driver, seed=spec.seed, now=self._now, agent=self._agent)
         t = self._clock()
         for step in spec.steps:
             step.fn(ctx)
