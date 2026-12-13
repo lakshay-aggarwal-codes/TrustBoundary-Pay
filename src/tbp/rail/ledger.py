@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from sqlalchemy import Connection, Engine, text
@@ -32,8 +32,22 @@ from tbp.contracts.enums import RailProfile
 from tbp.contracts.errors import envelope
 from tbp.contracts.models import PaymentRequest
 
-Decision = Literal["ACCEPT", "REJECT", "PROCESSING"]
-DecisionHook = Callable[[PaymentRequest], Decision]
+Decision = Literal["ACCEPT", "REJECT", "PROCESSING", "ABORT"]
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """The decision of step 3. ABORT answers 503 and records nothing (FAIL_BEFORE_COMMIT); REJECT with
+    ``record=False`` answers the 422 without writing the outcome (OMIT_REJECTION_RECORD, and R0 which has no
+    record)."""
+
+    kind: Decision
+    record: bool = True
+
+
+DecisionHook = Callable[[PaymentRequest], "Decision | Verdict"]
+AfterCommitHook = Callable[[PaymentRequest], bool]  # True: close the connection without a response
+SeedHook = Callable[[str], bool]  # True: ignore the tombstone just found (negative control)
 LookupHook = Callable[[str], bool]  # True: this GET answers UNKNOWN (fault LOOKUP_UNKNOWN)
 
 ISOLATION_SQL = "SET TRANSACTION ISOLATION LEVEL READ COMMITTED"
@@ -58,22 +72,35 @@ class StepResult:
     status: int
     body: dict[str, Any]
     outcome: str
+    drop: bool = False  # DROP_RESPONSE_AFTER_COMMIT: close the connection without a response
 
 
 def _error(status: int, code: str, message: str, outcome: str) -> StepResult:
     return StepResult(status, envelope(code, message), outcome)
 
 
-def _rejected(*, replayed: bool) -> StepResult:
+def _rejected(*, replayed: bool, recorded: bool = True) -> StepResult:
     body: dict[str, Any] = {
         "error": envelope("PAYMENT_REJECTED", "payment rejected")["error"],
         "status": "REJECTED",
         "final": True,
-        "outcome_recorded": True,
+        "outcome_recorded": recorded,
     }
     if replayed:
         body["replayed"] = True
     return StepResult(422, body, "REPLAYED_REJECTED" if replayed else "REJECTED")
+
+
+def _aborted() -> StepResult:
+    return StepResult(
+        503,
+        envelope("RAIL_UNAVAILABLE", "rail unavailable (FAIL_BEFORE_COMMIT), nothing was recorded"),
+        "ABORTED",
+    )
+
+
+def _verdict(raw: Decision | Verdict) -> Verdict:
+    return raw if isinstance(raw, Verdict) else Verdict(raw)
 
 
 def _settled(ref: str, receipt_id: str, *, replayed: bool) -> StepResult:
@@ -87,11 +114,17 @@ def _mismatch() -> StepResult:
     )
 
 
-def _answer_from_record(conn: Connection, ref: str, phash: str, profile: RailProfile) -> StepResult | None:
+def _answer_from_record(
+    conn: Connection, ref: str, phash: str, profile: RailProfile, seed_tombstone: SeedHook | None = None
+) -> StepResult | None:
     """POST step 2. Each read is its own statement, started after the lock, so it takes a fresh snapshot."""
     p = {"ref": ref}
     if profile is RailProfile.R2:
         if conn.execute(text("SELECT 1 FROM ref_tombstones WHERE payment_ref = :ref"), p).first() is not None:
+            if seed_tombstone is not None and seed_tombstone(ref):
+                return (
+                    None  # negative control (4.4): step 3 runs as if the ref were open; the tombstone stays
+                )
             return _error(409, "REF_CLOSED", "payment_ref is closed", "REF_CLOSED")
     rec = conn.execute(
         text("SELECT outcome, payload_hash, receipt_id FROM ref_outcomes WHERE payment_ref = :ref"), p
@@ -147,6 +180,8 @@ def atomic_step(
     profile: RailProfile,
     decide: DecisionHook | None = None,
     next_park_seq: Callable[[], int] | None = None,
+    seed_tombstone: SeedHook | None = None,
+    after_commit: AfterCommitHook | None = None,
 ) -> StepResult:
     """Run steps 1-4 of 4.2 for one ``POST /v1/payments`` under R1 or R2 and return the answer to send."""
     if profile is RailProfile.R0:
@@ -158,12 +193,15 @@ def atomic_step(
     )
     with engine.connect() as conn:  # leaving the block without commit() rolls back and frees the lock
         _lock_ref(conn, ref)
-        answer = _answer_from_record(conn, ref, phash, profile)
+        answer = _answer_from_record(conn, ref, phash, profile, seed_tombstone)
         if answer is not None:
             conn.rollback()  # nothing was written; end the transaction (this releases the lock)
             return answer
-        verdict: Decision = decide(body) if decide is not None else "ACCEPT"
-        if verdict == "PROCESSING":
+        verdict = _verdict(decide(body) if decide is not None else "ACCEPT")
+        if verdict.kind == "ABORT":
+            conn.rollback()
+            return _aborted()
+        if verdict.kind == "PROCESSING":
             if profile is not RailProfile.R2:
                 raise ValueError("the PROCESSING marker exists under R2 only")
             if next_park_seq is None:
@@ -176,16 +214,46 @@ def atomic_step(
                 {"ref": ref, "h": phash, "req": json.dumps(request), "seq": next_park_seq()},
             )
             result = StepResult(202, {"status": "PROCESSING"}, "PROCESSING")
-        elif verdict == "REJECT":
+        elif verdict.kind == "REJECT":
+            result = _rejected(replayed=False, recorded=verdict.record)
+            if not verdict.record:  # OMIT_REJECTION_RECORD: 422 final, no ref_outcomes row, nothing to commit
+                conn.rollback()
+                return result
             _insert_outcome(conn, ref, "REJECTED", phash, None)
-            result = _rejected(replayed=False)
         else:
             receipt_id = new_receipt_id()
             _insert_debit(conn, receipt_id, ref, request)
             _insert_outcome(conn, ref, "SETTLED", phash, receipt_id)
             result = _settled(ref, receipt_id, replayed=False)
         conn.commit()
-        return result
+    if after_commit is not None and after_commit(body):
+        return replace(result, drop=True)
+    return result
+
+
+def r0_step(
+    engine: Engine,
+    body: PaymentRequest,
+    decide: DecisionHook | None = None,
+    after_commit: AfterCommitHook | None = None,
+) -> StepResult:
+    """R0 (4.1): no dedupe, no record, no lock. The decision faults that exist under R0 still apply."""
+    ref = body.payment_ref
+    verdict = _verdict(decide(body) if decide is not None else "ACCEPT")
+    if verdict.kind == "ABORT":
+        return _aborted()
+    if verdict.kind == "REJECT":
+        return _rejected(replayed=False, recorded=False)  # R0 keeps no record
+    if verdict.kind == "PROCESSING":
+        raise ValueError("the PROCESSING marker exists under R2 only")
+    receipt_id = new_receipt_id()
+    with engine.connect() as conn:
+        _insert_debit(conn, receipt_id, ref, body.model_dump(mode="json"))
+        conn.commit()
+    result = _settled(ref, receipt_id, replayed=False)
+    if after_commit is not None and after_commit(body):
+        return replace(result, drop=True)
+    return result
 
 
 # ------------------------------------------------------------------ GET, close, PROCESSING completion (R2)

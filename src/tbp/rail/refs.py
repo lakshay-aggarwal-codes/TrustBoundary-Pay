@@ -35,4 +35,5 @@ def close_payment(ref: str, request: Request) -> Any:
     if request.app.state.profile is not RailProfile.R2:
         raise ContractError("CLOSE_UNSUPPORTED", "POST /v1/payments/{ref}/close exists under R2 only")
     state = close_ref(get_engine(request), ref)
+    request.app.state.activity.bump()  # a tombstone may have been written (quiescence activity_counter)
     return CloseResponse(payment_ref=ref, status=RailPaymentStatus(state.status)).model_dump(mode="json")
