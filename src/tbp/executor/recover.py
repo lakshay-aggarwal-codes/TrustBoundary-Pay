@@ -1,4 +1,4 @@
-"""Recovery decision tables and reconciler (contract 5.6). The intent pass of 5.6.1 is not here."""
+"""Recovery decision tables and reconciler (contract 5.6); the 5.6.1 intent pass is in ``manual``."""
 
 from __future__ import annotations
 
@@ -44,6 +44,7 @@ class Reconciler:
         self.upstream = upstream
         self.config = config
         self.in_flight = in_flight  # attempts a worker or request thread is operating on
+        self.intent_pass: Callable[[], tuple[int, int]] = lambda: (0, 0)  # set by the app
         self._first = True
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -88,7 +89,10 @@ class Reconciler:
                     changed += self._one(attempt_id, config, startup)
                 except Exception:
                     log.exception("recovery of %s failed", attempt_id)
+            intents, resolved = self.intent_pass()
+            changed += resolved
             examined, completed = self._dispositions(config)
+            examined += intents
         return {"examined": len(ids) + examined, "changed": changed + completed}
 
     def _load(self, attempt_id: str) -> Attempt | None:

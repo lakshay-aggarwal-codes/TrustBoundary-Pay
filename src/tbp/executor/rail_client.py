@@ -26,6 +26,7 @@ class Rail(Protocol):
     def pay(self, request: PaymentRequest, timeout_s: float) -> RailAnswer: ...
     def lookup(self, payment_ref: str, timeout_s: float) -> RailAnswer: ...
     def close_ref(self, payment_ref: str, timeout_s: float) -> RailAnswer: ...
+    def statement(self, statement_ref: str, timeout_s: float) -> RailAnswer: ...
 
 
 class HttpRail:
@@ -54,6 +55,9 @@ class HttpRail:
 
     def close_ref(self, payment_ref: str, timeout_s: float) -> RailAnswer:
         return self._call("POST", f"/v1/payments/{payment_ref}/close", timeout_s)
+
+    def statement(self, statement_ref: str, timeout_s: float) -> RailAnswer:
+        return self._call("GET", f"/v1/statement/{statement_ref}", timeout_s)
 
     def close(self) -> None:
         self._client.close()

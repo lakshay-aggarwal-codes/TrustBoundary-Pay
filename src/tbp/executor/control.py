@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request
 
 from tbp.contracts.enums import ExecutorMode
 from tbp.contracts.errors import ContractError
-from tbp.contracts.models import ExecutorConfig
+from tbp.contracts.models import ExecutorConfig, ResolveRequest, ReverifyRequest
 from tbp.executor import db
 from tbp.executor.auth import require_control
 
@@ -33,6 +33,18 @@ def run_once(request: Request) -> dict[str, int]:
 @router.post("/recover")
 def recover(request: Request) -> dict[str, Any]:
     result: dict[str, Any] = request.app.state.reconciler.recover()
+    return result
+
+
+@router.post("/manual-review/{attempt_id}/reverify")
+def reverify(attempt_id: str, body: ReverifyRequest, request: Request) -> dict[str, Any]:
+    result: dict[str, Any] = request.app.state.resolver.reverify(attempt_id, body)
+    return result
+
+
+@router.post("/manual-review/{attempt_id}/resolve")
+def resolve(attempt_id: str, body: ResolveRequest, request: Request) -> dict[str, Any]:
+    result: dict[str, Any] = request.app.state.resolver.resolve(attempt_id, body)
     return result
 
 

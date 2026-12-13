@@ -9,14 +9,14 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import Sequence, select
+from sqlalchemy import Sequence, func, select, update
 from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, SettlementOutcome
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import ExecutorConfig
-from tbp.executor.tables import Attempt, AttemptEvent, ReportedOutcome
+from tbp.executor.tables import Attempt, AttemptEvent, ReportedOutcome, ResolutionIntent
 
 _EXEC_SEQ: Sequence = Sequence("exec_seq")
 PENDING_STATES = (S.FENCING, S.RESERVED, S.DISPATCHED)
@@ -162,6 +162,7 @@ def transition(
     rail_receipt_id: str | None = None,
     fence_disposition: str | None = None,
     grade: str | None = None,
+    correlation_id: str | None = None,
 ) -> None:
     """Lock the attempt, check the change is legal, apply it and record it. On refusal writes nothing."""
     detail = dict(detail or {})
@@ -181,6 +182,8 @@ def transition(
     attempt.updated_exec_seq = exec_seq
     session.flush()
     _record(session, attempt, exec_seq, from_state, event_kind, detail)
+    if from_state is S.MANUAL_REVIEW and config.mutant != "M17":
+        close_intent(session, attempt.attempt_id, correlation_id, detail.get("statement_citation"))
 
 
 def finish_disposition(
@@ -220,6 +223,52 @@ def record_recovery(session: Session, attempt: Attempt, detail: dict[str, Any]) 
             from_state=attempt.state,
             to_state=attempt.state,
             event_kind="RECOVERY",
+            detail=detail,
+        )
+    )
+    session.flush()
+
+
+def close_intent(
+    session: Session, attempt_id: str, correlation_id: str | None, entry: dict[str, Any] | None
+) -> None:
+    """5.5.1 rule 7d: COMMITTED for the attested exit that carries its id, SUPERSEDED for any other."""
+    session.scalars(
+        select(ResolutionIntent)
+        .where(ResolutionIntent.attempt_id == attempt_id, ResolutionIntent.state == "INTENDED")
+        .with_for_update()
+    ).all()
+    query = update(ResolutionIntent).where(
+        ResolutionIntent.attempt_id == attempt_id, ResolutionIntent.state == "INTENDED"
+    )
+    values: dict[str, Any] = {
+        "state": "SUPERSEDED",
+        "closed_txid": func.txid_current(),
+        "updated_exec_seq": _EXEC_SEQ.next_value(),
+    }
+    if correlation_id is not None:
+        query = query.where(ResolutionIntent.correlation_id == correlation_id)
+        values.update(state="COMMITTED", statement_entry=entry)
+    closed = session.execute(query.values(values).returning(ResolutionIntent.correlation_id)).all()
+    if correlation_id is not None and len(closed) != 1:
+        row = session.get(ResolutionIntent, correlation_id)
+        raise ContractError(
+            "RESOLUTION_INTENT_NOT_OPEN",
+            "the intent of this exit is not open",
+            details={"state": row.state if row else "ABSENT"},
+        )
+
+
+def record_event(session: Session, attempt: Attempt, event_kind: str, detail: dict[str, Any]) -> None:
+    """A row that changes no attempt state (refusals and intent bookkeeping)."""
+    exec_seq = session.execute(select(_EXEC_SEQ.next_value())).scalar_one()
+    session.add(
+        AttemptEvent(
+            exec_seq=exec_seq,
+            attempt_id=attempt.attempt_id,
+            from_state=attempt.state,
+            to_state=attempt.state,
+            event_kind=event_kind,
             detail=detail,
         )
     )
