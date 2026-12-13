@@ -51,6 +51,7 @@ class RunContext:
     agent: Any = None
     journal: Any = None
     locks: Any = None
+    services: Any = None
     barriers: list[ManifestBarrier] = field(default_factory=list)
 
     def barrier(self, name: str) -> None:
@@ -91,10 +92,12 @@ class ScenarioRunner:
         agent: Any = None,
         journal: Any = None,
         locks: Any = None,
+        services: Any = None,
     ) -> None:
         self._agent = agent
         self._journal = journal
         self._locks = locks
+        self._services = services
         self._driver = driver
         self._runs_dir = runs_dir
         self._collect = collect
@@ -142,6 +145,7 @@ class ScenarioRunner:
             agent=self._agent,
             journal=self._journal,
             locks=self._locks,
+            services=self._services,
         )
         t = self._clock()
         for step in spec.steps:
