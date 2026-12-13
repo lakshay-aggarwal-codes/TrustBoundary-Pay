@@ -83,7 +83,7 @@ def _registry() -> ScenarioRegistry:
 
 class Harness:
     def __init__(self, tmp: Path, quiescent: bool = True) -> None:
-        self.tmp, self.driver, self.factory_calls = tmp, Driver(quiescent), 0
+        self.tmp, self.driver, self.factory_calls, self.hook = tmp, Driver(quiescent), 0, None
         self.runs, self.out = tmp / "runs", tmp / "results"
         self.ticks = 0
 
@@ -91,8 +91,9 @@ class Harness:
         self.ticks += 1
         return float(self.ticks)
 
-    def factory(self, runs_dir: Path, _collect: object) -> tuple[ScenarioRunner, Callable[[], None]]:
+    def factory(self, runs_dir: Path, hook: object) -> tuple[ScenarioRunner, Callable[[], None]]:
         self.factory_calls += 1
+        self.hook = hook
 
         def collect(d: Path) -> None:
             shutil.copy(BUNDLE, d / "bundle.json")  # stands in for collection (needs PostgreSQL: UNVERIFIED)
@@ -255,3 +256,35 @@ def test_the_json_round_trip_is_what_the_report_script_reads(tmp_path: Path) -> 
     h.go("--list-file", _list(tmp_path, "BEN-92\n"))
     data = json.loads((h.out / "campaign.json").read_text(encoding="utf-8"))
     assert data["schema_version"] == "tbp-campaign/1" and data["contract"] == "v1"
+
+
+def test_every_run_is_collected_through_the_evaluator_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h = Harness(tmp_path)
+    h.go("--list-file", _list(tmp_path, "BEN-92\n"), "--seeds", "1")
+    assert h.hook is _cli().collect_via_cli
+    seen: list[list[str]] = []
+
+    class Done:
+        returncode, stdout, stderr = 0, "", ""
+
+    monkeypatch.setattr(_cli().subprocess, "run", lambda cmd, **kw: seen.append(cmd) or Done())
+    _cli().collect_via_cli(tmp_path / "BEN-92.none.s1.r1")
+    assert seen[0][1:] == ["-m", "tbp.evaluator", "collect", "--run-dir", str(tmp_path / "BEN-92.none.s1.r1")]
+
+
+def test_a_failed_collect_is_an_error_not_a_pass(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    class Bad:
+        returncode, stdout, stderr = 3, "", "no connection\n"
+
+    monkeypatch.setattr(_cli().subprocess, "run", lambda cmd, **kw: Bad())
+    with pytest.raises(RuntimeError, match=r"collect failed.*exit 3.*no connection"):
+        _cli().collect_via_cli(tmp_path / "x")
+
+
+def test_the_report_states_the_host_mode_isolation_limit(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.go("--dry-run", "--list-file", _list(tmp_path, "BEN-92\n"))
+    res = Results.model_validate_json((h.out / "results.json").read_text(encoding="utf-8"))
+    assert any("tbp_eval_ro" in x and "container mode" in x for x in res.limitations)

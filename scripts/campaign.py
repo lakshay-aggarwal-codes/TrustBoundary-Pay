@@ -1,5 +1,8 @@
 """Campaign orchestrator (Task 49, lead-owned): one reproducible evaluation campaign -> ``results/``.
 
+R-03 (amended): ``run-all`` never collects; this driver calls ``python -m tbp.evaluator collect`` after
+every run.
+
 Usage: ``python scripts/campaign.py [--list-file F] [--seeds 1,2,3] [--cell U0xR1]... [--campaign-id ID]
 [--runs-dir D] [--out D] [--clear-runs] [--dry-run]``.
 
@@ -7,7 +10,8 @@ What it does, in order: records the Git SHA, the contract SHA-256, the environme
 selection (a list file: one scenario ID or mutant ID ``Mxx`` per line, ``#`` comments; no file selects
 the whole
 registry and M01..M18); runs every selected (scenario, cell, seed) and every selected mutant through the
-adversary runner WITH the evaluator's ``collect`` as the runner hook (the evidence DB is reset before each
+adversary runner with ``python -m tbp.evaluator collect`` as the runner hook (the evidence DB is reset
+before each
 run, so a run must be collected before the next one starts); then calls the evaluator's ``report`` over
 ``--runs-dir`` and writes ``results/results.json`` (contract section 12, schema-validated),
 ``results/results.md``
@@ -51,7 +55,6 @@ from tbp.contracts.enums import RailProfile, UpstreamMode
 from tbp.contracts.testing import SERVICE_URL_ENV, service_url
 from tbp.evaluator.__main__ import run_report
 from tbp.evaluator.bundle import load_bundle
-from tbp.evaluator.collect import collect_run_dir
 from tbp.evaluator.metrics import aggregate_metrics
 from tbp.evaluator.report import Results, render_markdown
 from tbp.evaluator.verdict import judge as evaluator_judge
@@ -264,6 +267,20 @@ class _CellRunner:
         return target / path.name
 
 
+def collect_via_cli(run_dir: Path) -> None:
+    """R-03 as amended: after EVERY run, before the next reset, the campaign driver (host mode) calls
+    ``python -m tbp.evaluator collect --run-dir D``. ``run-all`` itself never collects."""
+    proc = subprocess.run(
+        [sys.executable, "-m", "tbp.evaluator", "collect", "--run-dir", str(run_dir)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
+        raise RuntimeError(f"collect failed for {run_dir.name} (exit {proc.returncode}): {tail[0]}")
+
+
 def _judge(_run_id: str, run_json: Path) -> mutate.RunJudgement:
     bundle = load_bundle(run_json.parent / "bundle.json")
     return mutate.judge_from_verdict(bundle.meta.quiescent, evaluator_judge(bundle))
@@ -462,7 +479,7 @@ def campaign(
             for s, c, sd in plan.cases
         ] + [Case(kind="mutant", id=m, reason="DRY_RUN") for m in plan.mutants]
     else:
-        inner, close = runner_factory(runs_dir, lambda d: collect_run_dir(d))
+        inner, close = runner_factory(runs_dir, collect_via_cli)
         runner = _CellRunner(inner)
         try:
             run_scenarios(plan, registry, runner, rec)
@@ -480,6 +497,10 @@ def campaign(
             f"{k}: {c.executed} of {c.planned} planned cases executed, {c.valid} quiescent"
             for k, c in plan.counts.items()
         ),
+        "Evidence was collected by the campaign driver in host mode (`python -m tbp.evaluator collect` "
+        f"after every run, TBP_RUN={os.environ.get('TBP_RUN', 'host')}). Credential isolation of "
+        "`tbp_eval_ro` holds only in container mode; in host mode the collector shares the host "
+        "environment with the driver.",
         *([f"Working tree had uncommitted changes at git {sha}."] if dirty else []),
         *(f"Report error: {e}" for e in report_errors),
     ]
