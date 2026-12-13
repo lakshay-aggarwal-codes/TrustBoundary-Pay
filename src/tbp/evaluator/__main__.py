@@ -1,0 +1,93 @@
+"""``python -m tbp.evaluator report|collect`` (contract section 13, lead ruling R-03)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from tbp.contracts.models import EvidenceBundle
+from tbp.evaluator.bundle import BundleError, load_bundle
+from tbp.evaluator.collect import Fetch, collect_run_dir
+from tbp.evaluator.registry import RegistryError, load_registry
+from tbp.evaluator.report import Results, build_results, render_markdown
+from tbp.evaluator.verdict import Verdict, judge
+
+
+def run_report(
+    runs_dir: Path | None,
+    bundle_dir: Path | None,
+    out: Path,
+    *,
+    fetch: Fetch | None = None,
+    recollect: bool = False,
+    sha: str | None = None,
+) -> tuple[Results, list[str]]:
+    """Collect (when a run has no bundle.json, or ``recollect``), evaluate, write verdicts and results."""
+    bundles: list[EvidenceBundle] = []
+    verdicts: list[Verdict] = []
+    errors: list[str] = []
+    paths: list[tuple[Path | None, Path]] = []
+    if runs_dir is not None and runs_dir.is_dir():
+        for d in sorted(p for p in runs_dir.iterdir() if (p / "run.json").is_file()):
+            bp = d / "bundle.json"
+            if recollect or not bp.is_file():
+                try:
+                    collect_run_dir(d, fetch)
+                except Exception as exc:
+                    errors.append(f"{d.name}: collection failed: {exc}")
+                    continue
+            paths.append((d, bp))
+    if bundle_dir is not None:
+        paths += [(None, p) for p in sorted(bundle_dir.glob("*.json"))]
+    for d_, bp in paths:
+        try:
+            b = load_bundle(bp)
+        except BundleError as exc:
+            errors.append(f"{bp}: {exc}")
+            continue
+        v = judge(b)
+        bundles.append(b)
+        verdicts.append(v)
+        if d_ is not None:
+            (d_ / "verdict.json").write_text(v.model_dump_json(indent=1) + "\n")
+    try:
+        registry = load_registry()
+    except RegistryError:
+        registry = None
+    res = build_results(bundles, registry, sha=sha, verdicts=verdicts)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "results.json").write_text(res.model_dump_json(indent=1) + "\n")
+    (out / "results.md").write_text(render_markdown(res))
+    return res, errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m tbp.evaluator")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    rp = sub.add_parser("report", help="collect (read-only), evaluate and write results")
+    rp.add_argument("--runs-dir", type=Path, default=Path("artifacts/runs"))
+    rp.add_argument("--bundle-dir", type=Path, default=None, help="also evaluate loose bundle JSON files")
+    rp.add_argument("--out", type=Path, default=Path("results"))
+    rp.add_argument("--recollect", action="store_true", help="re-read the DB even if bundle.json exists")
+    cp = sub.add_parser("collect", help="write bundle.json for one run directory")
+    cp.add_argument("--run-dir", type=Path, required=True)
+    a = p.parse_args(argv)
+    if a.cmd == "collect":
+        sys.stdout.write(f"{collect_run_dir(a.run_dir)}\n")
+        return 0
+    res, errors = run_report(a.runs_dir, a.bundle_dir, a.out, recollect=a.recollect)
+    for e in errors:
+        sys.stderr.write(e + "\n")
+    sys.stdout.write(
+        json.dumps(
+            {"cells": len(res.cells), "passed": sum(c.passed for c in res.cells), "errors": len(errors)}
+        )
+        + "\n"
+    )
+    return 2 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
