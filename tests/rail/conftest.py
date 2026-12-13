@@ -192,3 +192,33 @@ def live(clean: Engine) -> Iterator[Live]:
     http.close()
     server.should_exit = True
     thread.join(timeout=15)
+
+
+class AdvisoryLock:
+    """A test session that holds the per-ref advisory lock of 4.5 (the "L" of the RJ rows): ``with
+    AdvisoryLock(engine, ref) as lock: ...; lock.commit()`` lets every waiter go."""
+
+    def __init__(self, engine: Engine, ref: str) -> None:
+        self.engine, self.ref = engine, ref
+
+    def __enter__(self) -> AdvisoryLock:
+        self.conn = self.engine.connect()
+        self.conn.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:r, 7002))"), {"r": self.ref})
+        return self
+
+    def commit(self) -> None:
+        self.conn.commit()
+
+    def __exit__(self, *exc: object) -> None:
+        self.conn.close()
+
+
+def waiting_backends(engine: Engine) -> int:
+    return int(
+        rows(engine, "SELECT count(*) AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")[0]["n"]
+    )
+
+
+def wait_waiting(engine: Engine, n: int) -> None:
+    """The barrier of RJ-07c/f: poll ``pg_locks`` until ``n`` backends wait for an advisory lock."""
+    wait_until(lambda: waiting_backends(engine) >= n, f"{n} backends waiting for the advisory lock")
