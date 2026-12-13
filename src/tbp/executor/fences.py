@@ -9,7 +9,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from tbp.contracts.models import ExecutorConfig, FenceView
-from tbp.executor import state
+from tbp.executor import hooks, state
 from tbp.executor.tables import Attempt
 from tbp.executor.upstream_client import Upstream
 
@@ -62,6 +62,7 @@ def complete(engine: Engine, upstream: Upstream, attempt_id: str, config: Execut
         pending, fence_id, receipt = attempt.fence_disposition, attempt.fence_id, attempt.rail_receipt_id
     if pending not in _TERMINAL_CONFLICTS:
         return True
+    hooks.fire("CPR")  # the terminal commit left a *_PENDING disposition, upstream not yet called
     timeout_s = config.rail_timeout_ms / 1000
     if pending == "RELEASE_PENDING":
         answer = upstream.release(fence_id, timeout_s)

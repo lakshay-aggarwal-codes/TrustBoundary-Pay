@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, WorkerMode
 from tbp.contracts.models import ExecutorConfig
-from tbp.executor import admission, fences, state
+from tbp.executor import admission, fences, hooks, state
 from tbp.executor.rail_client import Rail, RailAnswer
 from tbp.executor.reservation_u1 import _adopt
 from tbp.executor.tables import Attempt, AttemptEvent, ProjectionObligation
@@ -232,6 +232,8 @@ class Reconciler:
                 "R1_UNKNOWN_AND_INVALIDATED",
                 {"action": "R1_REPLAY_REFUSED", **evidence},
             )
+        if observation is not None:
+            hooks.fire("CPO")
         marker = {"action": "R1_REPLAY", "n": sent + 1, "trigger": "RECONCILER", **evidence}
         if not self._note(attempt_id, marker):  # commit the marker, only then send
             return 0
@@ -242,6 +244,7 @@ class Reconciler:
             log.exception("replay failed for %s", request.payment_ref)
             answer = RailAnswer(None)
         result = classify(answer, request.payment_ref, config)
+        hooks.fire("CP6")
         detail = {**result.detail, "action": "R1_REPLAY_RESULT", "n": sent + 1}
         if answer.status == 422:
             detail["outcome_recorded"] = answer.body.get("outcome_recorded")
@@ -264,6 +267,7 @@ class Reconciler:
             answer = call(ref, timeout_s)
             status = answer.body.get("status") if answer.status == 200 else None
             receipt = answer.body.get("receipt_id")
+            hooks.fire("CP6")
             detail: dict[str, Any] = {
                 "action": action,
                 "rail_status": status or "LOOKUP_FAILED",

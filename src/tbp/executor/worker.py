@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, WorkerMode
 from tbp.contracts.models import ExecutorConfig, PaymentRequest
-from tbp.executor import admission, fences, state
+from tbp.executor import admission, fences, hooks, state
 from tbp.executor.rail_client import Rail, RailAnswer
 from tbp.executor.tables import Attempt, Outbox, ProjectionObligation
 from tbp.executor.upstream_client import Upstream
@@ -166,6 +166,8 @@ class Worker:
         verdict, observation = self._read_fence(attempt_id, config)
         if verdict == fences.UNREADABLE:
             return False, None
+        if observation is not None:  # U1: the fence read is in hand, the marker is not yet committed
+            hooks.fire("CPO")
         with Session(self.engine) as session, session.begin():
             obligation_id = session.scalar(
                 select(Attempt.obligation_id).where(Attempt.attempt_id == attempt_id)
@@ -227,12 +229,15 @@ class Worker:
         return fences.observe(self.upstream, fence_id, approval_id, config.rail_timeout_ms / 1000)
 
     def _send(self, attempt_id: str, request: PaymentRequest, config: ExecutorConfig) -> None:
+        hooks.fire("CP3")  # the marker is committed, nothing has been sent
         try:
             answer = self.rail.pay(request, config.rail_timeout_ms / 1000)
         except Exception:  # the request may have left: ambiguous, never a failure
             log.exception("rail call failed for %s", request.payment_ref)
             answer = RailAnswer(None)
         verdict = classify(answer, request.payment_ref, config)
+        if verdict.state is S.SETTLED:
+            hooks.fire("CP5")  # a successful answer is held, the success transaction is not yet run
         with Session(self.engine) as session, session.begin():
             attempt = session.get(Attempt, attempt_id, with_for_update=True)
             if attempt is None:

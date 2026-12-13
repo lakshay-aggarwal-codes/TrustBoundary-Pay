@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Body, Depends, Request
 
 from tbp.contracts.enums import ExecutorMode
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import ExecutorConfig, ResolveRequest, ReverifyRequest
-from tbp.executor import db
+from tbp.executor import db, hooks
 from tbp.executor.auth import require_control
 
 router = APIRouter(prefix="/control", dependencies=[Depends(require_control)])
@@ -48,8 +48,55 @@ def resolve(attempt_id: str, body: ResolveRequest, request: Request) -> dict[str
     return result
 
 
+def _invalid(message: str) -> ContractError:
+    return ContractError("VALIDATION_ERROR", message)
+
+
+@router.post("/hooks")
+def arm_hooks(request: Request, body: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
+    """Arm hooks (5.3). Every entry is validated first, so a refusal arms nothing."""
+    if set(body) != {"hooks"} or not isinstance(body["hooks"], list):
+        raise _invalid("body must be {'hooks': [...]}")
+    parsed: list[tuple[str, str, bool]] = []
+    for item in body["hooks"]:
+        if not isinstance(item, dict) or not {"hook", "action"} <= set(item) <= {"hook", "action", "once"}:
+            raise _invalid("each hook needs hook and action, and may carry once")
+        name, action, once = item["hook"], item["action"], item.get("once", True)
+        if not isinstance(name, str) or not isinstance(action, str) or not isinstance(once, bool):
+            raise _invalid("hook and action must be strings, once a boolean")
+        if name not in hooks.ALL_HOOKS:
+            raise ContractError("HOOK_UNKNOWN", f"unknown hook {name}")
+        if action != ("CRASH" if name in hooks.CRASH_HOOKS else "PARK"):
+            raise ContractError("HOOK_ACTION_INVALID", f"{name} does not take action {action}")
+        if name == "CPZ" and request.app.state.config.mutant != "M17":
+            raise ContractError("HOOK_NOT_AVAILABLE", "CPZ exists only under mutant M17")
+        parsed.append((name, action, once))
+    for name, action, once in parsed:
+        hooks.HOOKS.arm(name, action, once)
+    return {"hooks": hooks.HOOKS.snapshot()}
+
+
+@router.get("/hooks")
+def list_hooks() -> dict[str, Any]:
+    return {"hooks": hooks.HOOKS.snapshot()}
+
+
+@router.post("/hooks/release")
+def release_hook(body: Annotated[dict[str, Any], Body()]) -> dict[str, int]:
+    """Unpark every thread parked at a PARK hook; nothing is disarmed."""
+    name = body.get("hook")
+    if set(body) != {"hook"} or not isinstance(name, str):
+        raise _invalid("body must be {'hook': <name>}")
+    if name not in hooks.ALL_HOOKS:
+        raise ContractError("HOOK_NOT_FOUND", f"unknown hook {name}")
+    if name in hooks.CRASH_HOOKS:
+        raise ContractError("HOOK_ACTION_INVALID", f"{name} is a CRASH hook and cannot be released")
+    return {"released": hooks.HOOKS.release(name)}
+
+
 @router.post("/reset")
 def reset(request: Request) -> dict[str, Any]:
+    hooks.HOOKS.reset()  # hooks are in-memory arming for one scenario: unpark and disarm them
     db.reset_db(request.app.state.engine)
     request.app.state.config = db.DEFAULT_CONFIG
     return {"reset": True, "service": "executor"}

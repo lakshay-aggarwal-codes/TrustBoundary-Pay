@@ -16,6 +16,7 @@ from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, SettlementOutcome
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import ExecutorConfig
+from tbp.executor import hooks
 from tbp.executor.tables import Attempt, AttemptEvent, ReportedOutcome, ResolutionIntent
 
 _EXEC_SEQ: Sequence = Sequence("exec_seq")
@@ -168,6 +169,13 @@ def transition(
     detail = dict(detail or {})
     session.refresh(attempt, with_for_update=True)
     from_state = S(attempt.state)
+    if from_state is S.MANUAL_REVIEW:  # an exit: rule 7b locks the open intent before any write
+        session.scalars(
+            select(ResolutionIntent)
+            .where(ResolutionIntent.attempt_id == attempt.attempt_id, ResolutionIntent.state == "INTENDED")
+            .with_for_update()
+        ).all()
+        hooks.fire("CPX")
     if (from_state, to_state) not in LEGAL:
         raise IllegalTransition(f"{from_state} -> {to_state}")
     _guard_evidence(config, from_state, to_state, detail, grade)

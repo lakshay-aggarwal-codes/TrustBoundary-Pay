@@ -29,9 +29,11 @@ def make_engine(dsn: str | None = None) -> Engine:
 
 
 def apply_schema(engine: Engine) -> None:
-    """Apply ``schema.sql`` (every statement is idempotent) in one transaction."""
+    """Apply ``schema.sql`` (every statement is idempotent), then the guards the persisted mutant needs."""
     with engine.begin() as conn:
         conn.exec_driver_sql(SCHEMA_PATH.read_text(encoding="utf-8"))
+        row = conn.execute(text("SELECT value ->> 'mutant' FROM config WHERE id = 1")).first()
+    sync_guards(engine, row[0] if row else None)
 
 
 _GUARDS = (
@@ -40,9 +42,25 @@ _GUARDS = (
 )
 
 
+_UNIQUE_INDEXES = (  # contract 5.5: one active attempt and one SETTLED attempt per obligation
+    (
+        "attempts_one_active",
+        "attempts (obligation_id) WHERE state IN "
+        "('FENCING', 'RESERVED', 'DISPATCHED', 'UNKNOWN', 'MANUAL_REVIEW')",
+    ),
+    ("attempts_one_settled", "attempts (obligation_id) WHERE state = 'SETTLED'"),
+)
+
+
 def sync_guards(engine: Engine, mutant: str | None) -> None:
-    """Install the deferred INV-X triggers, or drop them under mutant M17 (contract 9.1)."""
+    """Install the deferred INV-X triggers, or drop them under mutant M17; drop the uniqueness indexes
+    under mutant M04 (contract 9.1). Re-creating the indexes fails loudly if duplicates exist."""
     with engine.begin() as conn:
+        for name, target in _UNIQUE_INDEXES:
+            if mutant == "M04":
+                conn.exec_driver_sql(f"DROP INDEX IF EXISTS {name}")
+            else:
+                conn.exec_driver_sql(f"CREATE UNIQUE INDEX IF NOT EXISTS {name} ON {target}")
         for name, table, events in _GUARDS:
             found = conn.execute(text("SELECT 1 FROM pg_trigger WHERE tgname = :n"), {"n": name}).first()
             if mutant == "M17" and found:

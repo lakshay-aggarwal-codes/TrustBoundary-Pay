@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import ExecutorConfig, FenceView
-from tbp.executor import fences, state
+from tbp.executor import fences, hooks, state
 from tbp.executor.tables import Attempt, Outbox
 from tbp.executor.upstream_client import Answer, Upstream
 
@@ -61,6 +61,7 @@ def _request_fence(
         answer = upstream.create_fence(fence_id, obligation_id, timeout_s)
 
     if answer.status in (200, 201):
+        hooks.fire("CP1")  # the upstream fence is committed, txn2 is not
         view = fences.parse_view(answer.body)
         if view is not None and view.fence_id == fence_id and view.status.value == "LIVE" and view.snapshot:
             _adopt(engine, config, attempt_id, view, overrides)
@@ -106,6 +107,7 @@ def _adopt(
         attempt.currency = snapshot.currency
         attempt.beneficiary = overrides.get("beneficiary", snapshot.beneficiary.model_dump(mode="json"))
         session.add(Outbox(attempt_id=attempt_id))
+    hooks.fire("CP2")  # reservation, attempt and outbox row are committed
 
 
 def _release_own_holder(engine: Engine, upstream: Upstream, config: ExecutorConfig, answer: Answer) -> bool:

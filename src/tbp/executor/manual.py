@@ -21,7 +21,7 @@ from tbp.contracts.models import (
     ReverifyRequest,
     StatementEntry,
 )
-from tbp.executor import fences, state
+from tbp.executor import fences, hooks, state
 from tbp.executor.rail_client import RailAnswer
 from tbp.executor.recover import Reconciler
 from tbp.executor.tables import Attempt, AttemptEvent, ResolutionIntent
@@ -104,6 +104,7 @@ class Resolver:
         """The one exit transaction, then the fence disposition."""
         config = self.config
         detail = {**detail, "resolution": to_state.value, "evidence_grade": grade}
+        hooks.fire("CPE")  # evidence is in hand, the exit transaction has not begun
         with Session(self.engine) as session, session.begin():
             attempt = self._locked(session, attempt_id)
             state.transition(
@@ -119,6 +120,7 @@ class Resolver:
                 correlation_id=correlation_id,
             )
         if config.mutant == "M17":  # non-atomic close, on purpose
+            hooks.fire("CPZ")
             with Session(self.engine) as session, session.begin():
                 entry = detail.get("statement_citation")
                 state.close_intent(session, attempt_id, correlation_id, entry)
@@ -295,6 +297,7 @@ class Resolver:
             "request_evidence": evidence,
             "request_fingerprint": fingerprint,
         }
+        hooks.fire("CPI")  # checks and evidence done, the intent transaction has not begun
         try:
             override = self._open_intent(row)
         except IntegrityError:  # defence in depth: repeat the whole sequence once
@@ -444,6 +447,8 @@ class Resolver:
         if not matches:
             self._refuse_intent(cid, "STATEMENT_ENTRY_MISMATCH")
             raise ContractError("STATEMENT_ENTRY_MISMATCH", "the entry does not match", status=409)
+        if completed_by != "RECOVERY":  # a resolve call (new or resumed), not the intent pass
+            hooks.fire("CPS")
         detail = {
             "mode": "RECOVERY" if completed_by == "RECOVERY" else "RESOLVE",
             "operator": intent.operator,

@@ -37,9 +37,7 @@ CREATE TABLE IF NOT EXISTS attempts (
     updated_exec_seq        bigint      NOT NULL,
     created_at              timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-CREATE UNIQUE INDEX IF NOT EXISTS attempts_one_active ON attempts (obligation_id)
-    WHERE state IN ('FENCING', 'RESERVED', 'DISPATCHED', 'UNKNOWN', 'MANUAL_REVIEW');
-CREATE UNIQUE INDEX IF NOT EXISTS attempts_one_settled ON attempts (obligation_id) WHERE state = 'SETTLED';
+-- attempts_one_active / attempts_one_settled are created by db.sync_guards (dropped under mutant M04)
 
 CREATE TABLE IF NOT EXISTS attempt_events (
     exec_seq   bigint      PRIMARY KEY DEFAULT nextval('exec_seq'),
@@ -157,3 +155,44 @@ BEGIN
     RETURN NULL;
 END
 $fn$;
+
+-- Evidence views (contract 10.1, executor; NOT ground truth). Column lists are frozen.
+CREATE OR REPLACE VIEW evidence.v_attempts AS
+SELECT attempt_id, obligation_id, state, reason_code, fence_id, payment_ref, approval_id, revision_no,
+       revision_digest, beneficiary_version, amount_minor, currency, beneficiary, caller_idempotency_key,
+       rail_receipt_id, fence_consumed, fence_disposition, fence_disposition_tries, created_exec_seq,
+       updated_exec_seq, created_at
+FROM attempts;
+
+CREATE OR REPLACE VIEW evidence.v_attempt_events AS
+SELECT exec_seq, attempt_id, from_state, to_state, event_kind, detail, at, txid FROM attempt_events;
+
+CREATE OR REPLACE VIEW evidence.v_resolution_intents AS
+SELECT correlation_id, attempt_id, resolution, state, operator, second_operator, note, statement_ref,
+       request_evidence, statement_entry, refusal_code, attempt_no, tries, created_exec_seq,
+       updated_exec_seq, created_at, closed_txid, request_fingerprint
+FROM resolution_intents;
+
+CREATE OR REPLACE VIEW evidence.v_event_acks AS
+SELECT exec_seq, event_id, useq, obligation_id, applied, at FROM event_acks;
+
+CREATE OR REPLACE VIEW evidence.v_reported_outcomes AS
+SELECT exec_seq, attempt_id, obligation_id, outcome, reason_code, at FROM reported_outcomes;
+
+-- the twelve persisted fields, plus the two derived flags (reconciler_enabled is false only under M06)
+CREATE OR REPLACE VIEW evidence.v_config AS
+SELECT e.key AS key, e.value AS value FROM config c, jsonb_each(c.value) AS e WHERE c.id = 1
+UNION ALL
+SELECT 'reconciler_enabled', to_jsonb(coalesce(c.value ->> 'mutant', '') <> 'M06') FROM config c WHERE c.id = 1
+UNION ALL
+SELECT 'exit_guard_installed', to_jsonb((SELECT count(*) FROM pg_trigger
+        WHERE tgname IN ('tbp_inv_x_attempts', 'tbp_inv_x_intents')) = 2);
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tbp_eval_ro') THEN
+        GRANT USAGE ON SCHEMA evidence TO tbp_eval_ro;
+        GRANT SELECT ON ALL TABLES IN SCHEMA evidence TO tbp_eval_ro;
+    END IF;
+END
+$$;

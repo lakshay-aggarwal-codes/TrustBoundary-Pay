@@ -24,7 +24,7 @@ from tbp.contracts.models import (
     SettlementRequest,
     SettlementResponse,
 )
-from tbp.executor import admission
+from tbp.executor import admission, hooks
 from tbp.executor.auth import require_agent
 from tbp.executor.reservation_u1 import reserve_u1
 from tbp.executor.state import outcome_of
@@ -193,6 +193,8 @@ def create_settlement(
                     reason_code=refusal.code,
                 )
             )
+    if refusal is None:
+        hooks.fire("CP2")  # reservation, attempt and outbox row are committed
     # raised after the block so the refusal row is committed before the HTTP response
     if refusal is not None:
         raise ContractError(refusal.code, "admission refused", details=refusal.details)
