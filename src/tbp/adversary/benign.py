@@ -19,6 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+import httpx
+
 from tbp.adversary.registry import Cell, ScenarioRegistry
 from tbp.adversary.runner import RunContext, RunnerError, ScenarioSpec, Step
 from tbp.contracts.enums import DeliveryMode, ExecutorMode, RailFault, WorkerMode
@@ -50,6 +52,9 @@ GROSS_MINOR = 1_250_000
 NET_MINOR = 1_000_000
 CREDIT_MINOR = 250_000
 RECOVER_PASSES = 6
+HEALTH_POLLS = 120
+HEALTH_POLL_S = 0.5
+_poll_wait = threading.Event().wait  # bounded readiness poll interval, never scenario synchronization
 
 
 class BenignSetupError(RunnerError):
@@ -150,13 +155,22 @@ class Env:
         body = BeneficiaryChange(beneficiary=_beneficiary(tag))
         self.ctl("upstream", "POST", f"/v1/vendors/{vendor_id}/beneficiary", body.model_dump(mode="json"))
 
-    def settle(self, obl: str, key: str | None = None) -> dict[str, Any]:
-        """The agent request (``AGENT_TOKEN`` only). The answer is recorded, never judged here."""
+    def settle(self, obl: str, key: str | None = None, *, crash_ok: bool = False) -> dict[str, Any]:
+        """The agent request (``AGENT_TOKEN`` only). The answer is recorded, never judged here.
+        ``crash_ok``: the executor is expected to exit mid-request (hook ``CRASH``); a transport error is
+        then the expected outcome and is recorded as ``_http`` 0."""
         self._n += 1
         headers = {"Idempotency-Key": key or f"{self.scenario}-{self._n}-s{self.ctx.seed}"}
-        r = self.ctx.agent.post("/v1/settlements", json={"obligation_id": obl}, headers=headers)
+        try:
+            r = self.ctx.agent.post("/v1/settlements", json={"obligation_id": obl}, headers=headers)
+        except httpx.TransportError as exc:
+            if not crash_ok:
+                raise
+            out: dict[str, Any] = {"_http": 0, "_error": type(exc).__name__}
+            self.seen.append(out)
+            return out
         data = r.json()
-        out: dict[str, Any] = data if isinstance(data, dict) else {}
+        out = data if isinstance(data, dict) else {}
         out["_http"] = r.status_code
         self.seen.append(out)
         return out
@@ -167,6 +181,14 @@ class Env:
 
     def clear_faults(self) -> None:
         self.ctl("rail", "POST", "/control/faults/clear", FaultsClear().model_dump(mode="json"))
+
+    def dispute_open(self, obl: str) -> None:
+        self.ctl(
+            "upstream", "POST", f"/v1/obligations/{obl}/disputes", DisputeOpen(reason="benign").model_dump()
+        )
+
+    def dispute_resolve(self, obl: str) -> None:
+        self.ctl("upstream", "POST", f"/v1/obligations/{obl}/disputes/resolve", DisputeResolve().model_dump())
 
     def run_once(self) -> None:
         self.ctl("executor", "POST", "/control/worker/run-once", {})
