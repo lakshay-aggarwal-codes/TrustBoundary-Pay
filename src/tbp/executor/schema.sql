@@ -143,3 +143,17 @@ CREATE OR REPLACE TRIGGER attempt_events_no_change BEFORE UPDATE OR DELETE ON at
     FOR EACH ROW EXECUTE FUNCTION attempt_events_append_only();
 CREATE OR REPLACE TRIGGER attempt_events_no_truncate BEFORE TRUNCATE ON attempt_events
     FOR EACH STATEMENT EXECUTE FUNCTION attempt_events_append_only();
+
+-- INV-X (contract 5.5.1 rule 7f): no INTENDED intent on an attempt that has left MANUAL_REVIEW.
+-- The two deferred triggers that call this are managed by db.sync_guards (mutant M17 drops them).
+CREATE OR REPLACE FUNCTION tbp_inv_x() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF EXISTS (SELECT 1 FROM resolution_intents i JOIN attempts a USING (attempt_id)
+               WHERE a.attempt_id = NEW.attempt_id AND i.state = 'INTENDED'
+                 AND a.state <> 'MANUAL_REVIEW') THEN
+        RAISE EXCEPTION 'INV-X violated' USING ERRCODE = '23514';
+    END IF;
+    RETURN NULL;
+END
+$fn$;

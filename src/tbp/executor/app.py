@@ -17,6 +17,7 @@ from tbp.executor import db, reservation
 from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
 from tbp.executor.events import router as events_router
+from tbp.executor.manual import Resolver
 from tbp.executor.rail_client import HttpRail, Rail
 from tbp.executor.recover import Reconciler
 from tbp.executor.settlements import router as settlements_router
@@ -42,6 +43,7 @@ def create_app(
             app.state.engine = db.make_engine()
         db.apply_schema(app.state.engine)
         app.state.config = db.load_config(app.state.engine)
+        db.sync_guards(app.state.engine, app.state.config.mutant)
         client = rail if rail is not None else HttpRail()
         fence_client = upstream if upstream is not None else HttpUpstream()
         app.state.upstream = fence_client
@@ -49,6 +51,8 @@ def create_app(
         app.state.reconciler = Reconciler(
             app.state.engine, client, fence_client, lambda: app.state.config, app.state.worker.in_flight
         )
+        app.state.resolver = Resolver(app.state.reconciler)
+        app.state.reconciler.intent_pass = app.state.resolver.intent_pass
         if start_worker:
             # startup pass before serving; skipped in manual mode (M06 makes recover a no-op)
             if app.state.config.worker_mode is WorkerMode.AUTO:

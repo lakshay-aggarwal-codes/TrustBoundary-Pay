@@ -34,6 +34,26 @@ def apply_schema(engine: Engine) -> None:
         conn.exec_driver_sql(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 
+_GUARDS = (
+    ("tbp_inv_x_attempts", "attempts", "UPDATE OF state"),
+    ("tbp_inv_x_intents", "resolution_intents", "INSERT OR UPDATE OF state"),
+)
+
+
+def sync_guards(engine: Engine, mutant: str | None) -> None:
+    """Install the deferred INV-X triggers, or drop them under mutant M17 (contract 9.1)."""
+    with engine.begin() as conn:
+        for name, table, events in _GUARDS:
+            found = conn.execute(text("SELECT 1 FROM pg_trigger WHERE tgname = :n"), {"n": name}).first()
+            if mutant == "M17" and found:
+                conn.exec_driver_sql(f"DROP TRIGGER {name} ON {table}")
+            elif mutant != "M17" and not found:
+                conn.exec_driver_sql(
+                    f"CREATE CONSTRAINT TRIGGER {name} AFTER {events} ON {table} "
+                    "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION tbp_inv_x()"
+                )
+
+
 def _seed_config(session: Session) -> None:
     values = {"id": 1, "value": DEFAULT_CONFIG.model_dump(mode="json")}
     session.execute(insert(Config).values(values).on_conflict_do_nothing(index_elements=[Config.id]))
@@ -52,6 +72,7 @@ def save_config(engine: Engine, config: ExecutorConfig) -> None:
     stmt = insert(Config).values(id=1, value=value)
     with Session(engine) as session, session.begin():
         session.execute(stmt.on_conflict_do_update(index_elements=[Config.id], set_={"value": value}))
+    sync_guards(engine, config.mutant)
 
 
 def reset_db(engine: Engine) -> None:
@@ -63,3 +84,4 @@ def reset_db(engine: Engine) -> None:
         session.execute(text("ALTER SEQUENCE exec_seq RESTART"))
         session.execute(delete(Config))
         _seed_config(session)
+    sync_guards(engine, None)
