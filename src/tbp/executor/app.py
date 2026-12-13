@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from sqlalchemy import Engine
 
 from tbp.contracts import CONTRACT_VERSION
@@ -18,6 +18,7 @@ from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
 from tbp.executor.events import router as events_router
 from tbp.executor.manual import Resolver
+from tbp.executor.quiescence import Activity
 from tbp.executor.rail_client import HttpRail, Rail
 from tbp.executor.recover import Reconciler
 from tbp.executor.settlements import router as settlements_router
@@ -78,6 +79,19 @@ def create_app(
     app.state.config = db.DEFAULT_CONFIG
     app.state.reserve = reservation.reserve
     install_error_handlers(app)
+    app.state.activity = Activity()
+
+    @app.middleware("http")
+    async def track_handlers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if request.url.path in ("/health", "/control/quiescence"):
+            return await call_next(request)
+        app.state.activity.enter()
+        try:
+            return await call_next(request)
+        finally:
+            app.state.activity.leave()
 
     @app.get("/health")
     def health() -> dict[str, Any]:

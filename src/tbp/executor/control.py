@@ -9,7 +9,7 @@ from fastapi import APIRouter, Body, Depends, Request
 from tbp.contracts.enums import ExecutorMode
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import ExecutorConfig, ResolveRequest, ReverifyRequest
-from tbp.executor import db, hooks
+from tbp.executor import db, hooks, quiescence
 from tbp.executor.auth import require_control
 
 router = APIRouter(prefix="/control", dependencies=[Depends(require_control)])
@@ -94,8 +94,22 @@ def release_hook(body: Annotated[dict[str, Any], Body()]) -> dict[str, int]:
     return {"released": hooks.HOOKS.release(name)}
 
 
+@router.get("/quiescence")
+def get_quiescence(request: Request) -> dict[str, Any]:
+    state = request.app.state
+    return quiescence.snapshot(
+        state.engine,
+        state.config,
+        activity=state.activity,
+        in_flight=state.worker.in_flight,
+        worker_active=state.worker.active,
+        reconciler_busy=state.reconciler._lock.locked(),
+    )
+
+
 @router.post("/reset")
 def reset(request: Request) -> dict[str, Any]:
+    request.app.state.activity.carry += quiescence.db_counter(request.app.state.engine)
     hooks.HOOKS.reset()  # hooks are in-memory arming for one scenario: unpark and disarm them
     db.reset_db(request.app.state.engine)
     request.app.state.config = db.DEFAULT_CONFIG

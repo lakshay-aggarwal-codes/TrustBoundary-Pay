@@ -96,6 +96,7 @@ class Worker:
         self.config = config
         self.upstream = upstream
         self.in_flight: set[str] = set()
+        self.active = 0  # run_once passes in progress (quiescence, contract 10.2)
         self.running = False
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -137,6 +138,13 @@ class Worker:
 
     def run_once(self) -> dict[str, int]:
         """One pass over every RESERVED attempt with an open outbox row."""
+        self.active += 1
+        try:
+            return self._run_once()
+        finally:
+            self.active -= 1
+
+    def _run_once(self) -> dict[str, int]:
         with Session(self.engine) as session:
             ids = session.scalars(
                 select(Outbox.attempt_id)
