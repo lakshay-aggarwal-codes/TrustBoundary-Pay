@@ -50,6 +50,7 @@ class RunContext:
     now: Callable[[], datetime]
     agent: Any = None
     journal: Any = None
+    locks: Any = None
     barriers: list[ManifestBarrier] = field(default_factory=list)
 
     def barrier(self, name: str) -> None:
@@ -89,9 +90,11 @@ class ScenarioRunner:
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         agent: Any = None,
         journal: Any = None,
+        locks: Any = None,
     ) -> None:
         self._agent = agent
         self._journal = journal
+        self._locks = locks
         self._driver = driver
         self._runs_dir = runs_dir
         self._collect = collect
@@ -133,7 +136,12 @@ class ScenarioRunner:
         self._driver.configure(spec.config)
 
         ctx = RunContext(
-            driver=self._driver, seed=spec.seed, now=self._now, agent=self._agent, journal=self._journal
+            driver=self._driver,
+            seed=spec.seed,
+            now=self._now,
+            agent=self._agent,
+            journal=self._journal,
+            locks=self._locks,
         )
         t = self._clock()
         for step in spec.steps:
