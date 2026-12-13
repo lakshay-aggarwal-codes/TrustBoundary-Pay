@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 from importlib import resources
 from typing import Any
 
@@ -23,6 +25,18 @@ DEFAULT_CONFIG: dict[str, Any] = UpstreamConfig(
 ).model_dump(mode="json")
 DEFAULT_DELIVERY_MODE = "IMMEDIATE"  # contract-silent default (handoff U-10)
 STORED_DEFAULT: dict[str, Any] = {**DEFAULT_CONFIG, "delivery_mode": DEFAULT_DELIVERY_MODE}
+
+
+EVIDENCE_SCHEMA_ENV = (
+    "TBP_UPSTREAM_EVIDENCE_SCHEMA"  # test-only: lets tests keep their views out of `evidence`
+)
+
+
+def evidence_schema() -> str:
+    name = os.environ.get(EVIDENCE_SCHEMA_ENV, "evidence")
+    if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", name):
+        raise ValueError(f"invalid evidence schema name {name!r}")
+    return name
 
 
 def make_engine() -> Engine:
@@ -46,8 +60,11 @@ def _seed(conn: Connection, *, overwrite: bool) -> None:
 def apply_schema(engine: Engine) -> None:
     """Apply ``schema.sql`` (all ``IF NOT EXISTS`` / ``OR REPLACE``) and seed missing rows."""
     sql = resources.files("tbp.upstream").joinpath("schema.sql").read_text(encoding="utf-8")
+    ev = evidence_schema()
+    sql = sql.replace("evidence.", f'"{ev}".')
     with engine.begin() as conn:
         conn.execute(sa.text("SELECT pg_advisory_xact_lock(:k)"), {"k": SCHEMA_LOCK})
+        conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{ev}"')
         conn.exec_driver_sql(sql)
         _seed(conn, overwrite=False)
 

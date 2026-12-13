@@ -76,9 +76,12 @@ def _require_db() -> None:
 
 
 @pytest.fixture
-def schema_name() -> Iterator[str]:
+def schema_name(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """A scratch schema for the tables and a sibling `<name>_ev` for the evidence views (via
+    TBP_UPSTREAM_EVIDENCE_SCHEMA), so no test ever touches the real `evidence` schema."""
     _require_db()
     name = "t_" + uuid.uuid4().hex[:12]
+    monkeypatch.setenv("TBP_UPSTREAM_EVIDENCE_SCHEMA", f"{name}_ev")
     admin = sa.create_engine(pg_dsn("tbp_upstream"), isolation_level="AUTOCOMMIT")
     with admin.connect() as conn:
         conn.exec_driver_sql(f'CREATE SCHEMA "{name}"')
@@ -86,6 +89,7 @@ def schema_name() -> Iterator[str]:
         yield name
     finally:
         with admin.connect() as conn:
+            conn.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{name}_ev" CASCADE')
             conn.exec_driver_sql(f'DROP SCHEMA "{name}" CASCADE')
         admin.dispose()
 
