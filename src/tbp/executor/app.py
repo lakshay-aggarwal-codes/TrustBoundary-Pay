@@ -18,6 +18,7 @@ from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
 from tbp.executor.events import router as events_router
 from tbp.executor.manual import Resolver
+from tbp.executor.quiescence import Busy, InFlightMiddleware
 from tbp.executor.rail_client import HttpRail, Rail
 from tbp.executor.recover import Reconciler
 from tbp.executor.settlements import router as settlements_router
@@ -77,6 +78,8 @@ def create_app(
     app.state.tokens = tokens if tokens is not None else Tokens.from_env()
     app.state.config = db.DEFAULT_CONFIG
     app.state.reserve = reservation.reserve
+    app.state.handlers = Busy()  # HTTP handlers in flight (contract 10.2 a)
+    app.add_middleware(InFlightMiddleware, counter=app.state.handlers)
     install_error_handlers(app)
 
     @app.get("/health")

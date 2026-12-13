@@ -8,8 +8,8 @@ from fastapi import APIRouter, Body, Depends, Request
 
 from tbp.contracts.enums import ExecutorMode
 from tbp.contracts.errors import ContractError
-from tbp.contracts.models import ExecutorConfig, ResolveRequest, ReverifyRequest
-from tbp.executor import db, hooks
+from tbp.contracts.models import ExecutorConfig, Quiescence, ResolveRequest, ReverifyRequest
+from tbp.executor import db, hooks, quiescence
 from tbp.executor.auth import require_control
 
 router = APIRouter(prefix="/control", dependencies=[Depends(require_control)])
@@ -22,6 +22,12 @@ def set_config(config: ExecutorConfig, request: Request) -> dict[str, Any]:
     db.save_config(request.app.state.engine, config)
     request.app.state.config = config
     return config.model_dump(mode="json")
+
+
+@router.get("/quiescence")
+def get_quiescence(request: Request) -> Quiescence:
+    """Contract 10.2: activity, not correctness; see ``quiescence.report``."""
+    return quiescence.report(request.app)
 
 
 @router.post("/worker/run-once")

@@ -16,6 +16,7 @@ from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, WorkerMode
 from tbp.contracts.models import ExecutorConfig, PaymentRequest
 from tbp.executor import admission, fences, hooks, state
+from tbp.executor.quiescence import ACTIVITY, Busy
 from tbp.executor.rail_client import Rail, RailAnswer
 from tbp.executor.tables import Attempt, Outbox, ProjectionObligation
 from tbp.executor.upstream_client import Upstream
@@ -96,6 +97,7 @@ class Worker:
         self.config = config
         self.upstream = upstream
         self.in_flight: set[str] = set()
+        self.busy = Busy()  # passes in progress (quiescence, contract 10.2 a)
         self.running = False
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -137,6 +139,13 @@ class Worker:
 
     def run_once(self) -> dict[str, int]:
         """One pass over every RESERVED attempt with an open outbox row."""
+        with self.busy:
+            result = self._run_once()
+            if result["claimed"]:
+                ACTIVITY.bump()
+        return result
+
+    def _run_once(self) -> dict[str, int]:
         with Session(self.engine) as session:
             ids = session.scalars(
                 select(Outbox.attempt_id)
