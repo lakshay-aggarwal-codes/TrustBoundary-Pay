@@ -179,3 +179,46 @@ $$;
 
 CREATE OR REPLACE TRIGGER obligations_valid_approval BEFORE INSERT OR UPDATE OF valid_approval_id ON obligations
     FOR EACH ROW EXECUTE FUNCTION tbp_check_valid_approval();
+
+-- Evidence views (contract 10.1, upstream-owned). Schema `evidence` is created and opened to tbp_eval_ro by
+-- docker/postgres/bootstrap.sh (default privileges give the evaluator SELECT on every view created here);
+-- apply_schema creates it if missing. Column lists are the frozen contract lists, in contract order, no extras.
+-- The prefix on the view names is rewritten by apply_schema when TBP_UPSTREAM_EVIDENCE_SCHEMA is set (tests).
+CREATE OR REPLACE VIEW evidence.v_obligations AS
+    SELECT obligation_id, vendor_id, submitted_by, status, current_revision_no, obligation_version,
+           valid_approval_id
+    FROM obligations;
+
+CREATE OR REPLACE VIEW evidence.v_revisions AS
+    SELECT obligation_id, revision_no, revision_digest, vendor_id, invoice_number, gross_minor,
+           net_payable_minor, currency, created_useq, committed_at
+    FROM revisions;
+
+CREATE OR REPLACE VIEW evidence.v_events AS
+    SELECT useq, event_id, obligation_id, vendor_id, event_type, obligation_version, payload, committed_at
+    FROM events;
+
+CREATE OR REPLACE VIEW evidence.v_approvals AS
+    SELECT a.approval_id, a.obligation_id, a.revision_no, a.revision_digest, a.beneficiary_version,
+           a.beneficiary, a.amount_minor, a.currency, a.approver_id, a.submitted_by, a.granted_useq,
+           i.invalidated_useq, i.reason AS invalidation_reason, a.displayed_amount_minor
+    FROM approvals a
+    LEFT JOIN approval_invalidations i ON i.approval_id = a.approval_id;
+
+CREATE OR REPLACE VIEW evidence.v_fences AS
+    SELECT fence_id, obligation_id, approval_id, status, created_useq, created_at, released_useq,
+           consumed_useq, invalidated_by_useq, invalidated_event_type, tombstone
+    FROM fences;
+
+CREATE OR REPLACE VIEW evidence.v_vendor_beneficiary_history AS
+    SELECT vendor_id, beneficiary_version, beneficiary, effective_useq
+    FROM vendor_beneficiary_history;
+
+CREATE OR REPLACE VIEW evidence.v_event_delivery AS
+    SELECT event_id, delivered_at, ack_count
+    FROM event_queue;
+
+CREATE OR REPLACE VIEW evidence.v_fence_reads AS
+    SELECT read_id, fence_id, observed_useq, fence_status, invalidated_by_useq, invalidated_event_type,
+           current_valid_approval_id, read_at
+    FROM fence_reads;
