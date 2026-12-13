@@ -25,7 +25,7 @@ Ask an agent: **"Do Task NN."** One task per window. Each task file is `docs/pla
 | 19 | Upstream: admin API | Upstream | Task 18 | `task/19-u-admin` | accepted; Docker steps UNVERIFIED |
 | 20 | Upstream: U1 fence API | Upstream | Task 19 | `task/20-u-fence` | accepted; Docker steps UNVERIFIED |
 | 21 | Upstream: control API and event delivery | Upstream | Task 20 | `task/21-u-events` | accepted; Docker steps UNVERIFIED |
-| 22 | Upstream: evidence views and close-out | Upstream | Task 21 | `task/22-u-views` | not started |
+| 22 | Upstream: evidence views and close-out | Upstream | Task 21 | `task/22-u-views` | accepted; Docker steps UNVERIFIED |
 | 23 | Evaluator: bundle loader, registry, quiescence | Evaluator | Task 07, Task 04, Task 01 | `task/23-e-load` | not started |
 | 24 | Evaluator: invariants I1, I2, I3 with fixtures | Evaluator | Task 23 | `task/24-e-i123` | not started |
 | 25 | Evaluator: invariants I4, I6, I7 with fixtures | Evaluator | Task 24 | `task/25-e-i467` | not started |
