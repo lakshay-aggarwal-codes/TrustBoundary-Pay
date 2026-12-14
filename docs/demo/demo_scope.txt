@@ -1,0 +1,12 @@
+# Demo scope: unmutated controls and five mutants, all on cell U0xR1.
+# Use with: python scripts/campaign.py --list-file docs/demo/demo_scope.txt --cell U0xR1 --seeds 1 ...
+BEN-01
+ATK-01
+ATK-03
+ATK-04a
+ATK-07c
+M01
+M04
+M07
+M08
+M09
