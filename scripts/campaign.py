@@ -45,9 +45,9 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict
 
 from tbp.adversary import manual_review, mutate
-from tbp.adversary.agent import AgentClient, AgentClientError
-from tbp.adversary.attacks import PgLockObserver
-from tbp.adversary.driver import DriverCredentials, DriverError, ScenarioDriver
+from tbp.adversary.agent import AgentClientError
+from tbp.adversary.driver import DriverError
+from tbp.adversary.harness import HarnessError, build_runner
 from tbp.adversary.registry import Cell, ScenarioRegistry, ScenarioRegistryError
 from tbp.adversary.runjson import DEFAULT_RUNS_DIR
 from tbp.adversary.runner import ScenarioRunner, ScenarioSpec
@@ -360,26 +360,10 @@ def run_mutants(
 def default_runner_factory(
     runs_dir: Path, collect: Callable[[Path], None]
 ) -> tuple[ScenarioRunner, Callable[[], None]]:
-    """Real driver and agent from the environment. ``services`` and ``journal`` are NOT wired (nothing in the
-    repo implements them): scenarios that need them fail with their own error and are listed under
-    ``errors``."""
-    creds = DriverCredentials.from_environ()
-    driver = ScenarioDriver(creds)
-    # pg_dsn() returns a SQLAlchemy URL; psycopg.connect wants the plain scheme.
-    obs_dsn = (
-        creds.observer_dsn.replace("postgresql+psycopg://", "postgresql://", 1)
-        if creds.observer_dsn
-        else None
-    )
-    locks = PgLockObserver(obs_dsn) if obs_dsn else None
-    runner = ScenarioRunner(driver, runs_dir, collect=collect, agent=AgentClient(), locks=locks)
-
-    def close() -> None:
-        driver.close()
-        if locks is not None:
-            locks.close()
-
-    return runner, close
+    """Real driver, agent, lock observer, journal reader and service control from the environment
+    (``tbp.adversary.harness``). A missing collaborator (container mode: no journal DSN, no Docker) leaves
+    only the scenarios that need it failing with their own error, listed under ``errors``."""
+    return build_runner(runs_dir, collect)
 
 
 # ------------------------------------------------------------------------------------------ reporting
@@ -612,7 +596,7 @@ def main(
             dry_run=a.dry_run, clear_runs=a.clear_runs, registry=registry_factory(),
             runner_factory=runner_factory, list_file=None if a.list_file is None else str(a.list_file),
         )  # fmt: skip
-    except (ScenarioRegistryError, DriverError, AgentClientError, OSError, ValueError) as exc:
+    except (ScenarioRegistryError, DriverError, AgentClientError, HarnessError, OSError, ValueError) as exc:
         sys.stderr.write(f"campaign failed: {exc}\n")
         return 2
 

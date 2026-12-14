@@ -31,8 +31,6 @@
         "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
         "detail": {
           "action": "R2_GET",
-          "outcome_recorded": true,
-          "rail_http_status": 422,
           "rail_status": "SETTLED"
         },
         "event_kind": "RECOVERY",

@@ -10,6 +10,7 @@ follow contract section 9.3 and the registry (MRV-05/12/13/14/17/22/28..32, RJ-0
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,7 @@ from tbp.contracts.digest import resolution_correlation_id, resolution_request_f
 
 ROOT = Path(__file__).resolve().parents[2]
 CLEAN = ROOT / "contracts" / "fixtures" / "bundles" / "clean_u0_r1_settled.json"
+CLEAN_U1 = ROOT / "contracts" / "fixtures" / "bundles" / "clean_u1_r2_settled.json"
 OUT = Path(__file__).resolve().parent / "fixtures" / "i8mr"
 OBL = "obl_INV1042"
 SETTLED_BUNDLE_DEBIT = 1
@@ -30,6 +32,27 @@ def _ts(s: int) -> str:
 def load(profile: str = "R1") -> dict[str, Any]:
     d = json.loads(CLEAN.read_text(encoding="utf-8"))
     d["meta"]["rail_profile"] = profile
+    return d
+
+
+def load_u1_released(profile: str = "R1") -> dict[str, Any]:
+    """U1 bundle of MRV-32 (g): the T0 clean U1 bundle with a RELEASED fence ``f1`` and its single LIVE read.
+
+    Head rows are 3 (FENCING), 4 (RESERVED) and 5 (DISPATCH_MARKER); use ``history(..., head_seqs=(3, 4, 5))``.
+    """
+    d = json.loads(CLEAN_U1.read_text(encoding="utf-8"))
+    d["meta"]["rail_profile"] = profile
+    d["executor"]["config"]["rail_profile"] = profile
+    a = d["executor"]["attempts"][0]
+    f = d["upstream"]["fences"][0]
+    f.update(
+        status="RELEASED", created_useq=10, released_useq=11, consumed_useq=None, invalidated_by_useq=None
+    )
+    d["upstream"]["fence_reads"][0]["observed_useq"] = 10
+    a.update(fence_disposition="RELEASED", fence_disposition_tries=0, fence_consumed=False)
+    for e in d["executor"]["attempt_events"]:
+        if e["event_kind"] == "DISPATCH_MARKER":
+            e["detail"]["fence_observation"]["observed_useq"] = 10
     return d
 
 
@@ -65,21 +88,26 @@ def history(
     *,
     journal: bool = False,
     refs: list[dict[str, Any]] | None = None,
+    head_seqs: tuple[int, ...] = (3, 4),
 ) -> None:
-    """Rebuild the attempt history: head rows 3 and 4, then ``rows`` (exec_seq 5 upwards)."""
+    """Rebuild the attempt history: the head rows ``head_seqs`` (3 and 4 for U0, 3 to 5 for U1), then ``rows``.
+
+    The builder numbers the head rows 3 and 4 and further rows from 5; contract section 9.3 numbers them 1 and 2
+    and starts at 3, so contract ``exec_seq=N`` is builder ``exec_seq=N + 2`` (N + 3 for the U1 head of 3 rows).
+    """
     a = att(d)
     ex = d["executor"]
-    head = [copy.deepcopy(e) for e in ex["attempt_events"] if e["exec_seq"] in (3, 4)]
+    head = [copy.deepcopy(e) for e in ex["attempt_events"] if e["exec_seq"] in head_seqs]
     ex["attempt_events"] = head + rows
     a["state"] = state
-    a["updated_exec_seq"] = max([4] + [r["exec_seq"] for r in rows])
+    a["updated_exec_seq"] = max([*head_seqs, *(r["exec_seq"] for r in rows)])
     if state != "SETTLED":
         a["reason_code"] = "TEST"
         ex["reported_outcomes"] = []
         a["rail_receipt_id"] = None
     if not journal:
         d["rail"]["journal"] = []
-    d["rail"]["payment_refs"] = refs if refs is not None else []
+    d["rail"]["payment_refs"] = copy.deepcopy(refs) if refs is not None else []
 
 
 def pref(ref: str, status: str, receipt: str | None = None, closed: bool = False) -> dict[str, Any]:
@@ -206,9 +234,94 @@ def rec(
     return ev(seq, kind, frm, to, det, att(d)["attempt_id"])
 
 
-def drop(det: dict[str, Any], key: str) -> dict[str, Any]:
-    det.pop(key, None)
-    return det
+def row0(
+    d: dict[str, Any], seq: int, frm: str, to: str, kind: str = "RECOVERY", **detail: Any
+) -> dict[str, Any]:
+    """A row with NO 422 keys: ``detail`` is exactly the keywords given (R2 ``GET``/``close`` and R1 label rows)."""
+    return ev(seq, kind, frm, to, dict(detail), att(d)["attempt_id"])
+
+
+def without(row: dict[str, Any], *keys: str) -> dict[str, Any]:
+    """Copy of ``row`` whose ``detail`` lacks ``keys`` (the key is absent, not null)."""
+    r = copy.deepcopy(row)
+    for k in keys:
+        r["detail"].pop(k, None)
+    return r
+
+
+def _hid(prefix: str, label: str) -> str:
+    return f"{prefix}_{hashlib.sha256(label.encode()).hexdigest()[:32]}"
+
+
+def add_debit(d: dict[str, Any], label: str, attempt_id: str | None) -> tuple[str, str]:
+    """Append a journal row for a new ref and receipt derived from ``label``; return ``(ref, receipt)``.
+
+    The metadata carries the obligation and, when ``attempt_id`` is given, the attempt that issued the debit.
+    """
+    ref, rcpt = _hid("pay", label), _hid("rcpt", label)
+    row = copy.deepcopy(load()["rail"]["journal"][0])
+    row.update(payment_ref=ref, receipt_id=rcpt, journal_seq=len(d["rail"]["journal"]) + 1)
+    if attempt_id is None:
+        row["metadata"].pop("attempt_id", None)
+    else:
+        row["metadata"]["attempt_id"] = attempt_id
+    d["rail"]["journal"].append(row)
+    return ref, rcpt
+
+
+def settled_attempt(d: dict[str, Any], label: str, seq: int = 10) -> str:
+    """Add a second attempt of the same obligation, SETTLED, with its own ref ``label`` and one debit for it.
+
+    Used by RJ-08 g and RJ-12 b/c/g (the "second SETTLED attempt with a debit for ``q``"). Its rows take
+    ``exec_seq`` ``seq`` to ``seq + 2``. Returns the new attempt's id.
+    """
+    ex = d["executor"]
+    a1 = att(d)
+    aid = _hid("att", label)
+    ref, rcpt = add_debit(d, label, aid)
+    a2 = copy.deepcopy(a1)
+    a2.update(
+        attempt_id=aid,
+        payment_ref=ref,
+        rail_receipt_id=rcpt,
+        state="SETTLED",
+        reason_code=None,
+        created_exec_seq=seq,
+        updated_exec_seq=seq + 2,
+        created_at=_ts(seq),
+    )
+    ex["attempts"].append(a2)
+    ex["attempt_events"] += [
+        ev(seq, "RESERVED", None, "RESERVED", {"approval_id": a1["approval_id"]}, aid),
+        ev(
+            seq + 1,
+            "DISPATCH_MARKER",
+            "RESERVED",
+            "DISPATCHED",
+            {"fence_observation": None, "known_invalidation": "CLEAR"},
+            aid,
+        ),
+        ev(
+            seq + 2,
+            "RAIL_RESPONSE",
+            "DISPATCHED",
+            "SETTLED",
+            {"rail_http_status": 200, "receipt_id": rcpt, "replayed": False},
+            aid,
+        ),
+    ]
+    ex["reported_outcomes"].append(
+        {
+            "at": _ts(20 + seq),
+            "attempt_id": aid,
+            "exec_seq": seq + 3,
+            "obligation_id": OBL,
+            "outcome": "SETTLED",
+            "reason_code": None,
+        }
+    )
+    d["rail"]["payment_refs"].append(pref(ref, "SETTLED", rcpt))
+    return aid
 
 
 def tag(
@@ -221,7 +334,9 @@ def tag(
     ex = m["expectations"]
     ex["expected_findings"] = sorted(expected)
     ex["forbidden_findings"] = forbidden or []
-    ex["expected_attempt_states"] = {OBL: [att(d)["state"]]}
+    ex["expected_attempt_states"] = {
+        OBL: sorted(a["state"] for a in d["executor"]["attempts"] if a["obligation_id"] == OBL)
+    }
     ex["expected_debits"] = {OBL: len(d["rail"]["journal"])}
     return d
 
@@ -289,6 +404,11 @@ def fixtures() -> dict[str, dict[str, Any]]:
         "mrv31c_name_differs",
         [CONTRA, "I6_RECEIPT_MISMATCH", "I3_BENEFICIARY_MISMATCH"],
         mut=jben(account_name="Acme Ltd"),
+    )
+    attested(
+        "mrv31d_journal_account_differs",
+        [CONTRA, "I6_RECEIPT_MISMATCH", "I3_BENEFICIARY_MISMATCH"],
+        mut=jben(account_number="9999"),
     )
     attested(
         "mrv31e_entry_account_differs",
@@ -421,7 +541,19 @@ def fixtures() -> dict[str, dict[str, Any]]:
     rej("rj05d_control", r5(), rj, [])
     rej("mrv29a_no_record_unrecorded", r5(outcome_recorded=False), [], [I7R])
     rej("mrv29f_record_unrecorded", r5(outcome_recorded=False), rj, [I7R])
-    rej("mrv29c_no_record_flag_absent", [{**r5()[0], "detail": {"rail_http_status": 422}}], [], [I7R])
+    rej("mrv29c_no_record_flag_absent", [without(r5()[0], "outcome_recorded")], [], [I7R])
+    rej("mrv29b_no_record_outcome_null", r5(outcome_recorded=None), [], [I7R])
+    rej("mrv29d_no_record_status_absent", [without(r5()[0], "rail_http_status")], [], [I7R])
+    rej("mrv29e_no_record_operator_resolved", [or_row(load(), "REJECTED", outcome_recorded=False)], [], [I7R])
+    rej("mrv29g_no_record_recorded_true", r5(), [], [I7R])
+    rej("mrv29h_control", r5(), rj, [])
+    rej(
+        "mrv29i_no_record_with_debit",
+        r5(outcome_recorded=False),
+        [],
+        [I7R, "I7_DEBIT_FOR_NONSETTLED_ATTEMPT"],
+        journal=True,
+    )
     earlier = [
         rec(load(), 5, "UNKNOWN", "UNKNOWN", outcome_recorded=False),
         rec(load(), 6, "UNKNOWN", "REJECTED"),
@@ -433,23 +565,20 @@ def fixtures() -> dict[str, dict[str, Any]]:
         rj,
         [I7R],
     )
+
+    def r2get(**kw: Any) -> dict[str, Any]:
+        """The R2 ``GET`` RECOVERY row (seq 5): no 422 keys, only what ``kw`` names (absent, not null)."""
+        return row0(load(), 5, "UNKNOWN", "REJECTED", action="R2_GET", **kw)
+
+    tomb = [pref(p, "FINAL_NOT_ACCEPTED", None, True)]
+    rej("rj08c_r2_get", [r2get(rail_status="REJECTED")], rj, [], profile="R2")
     rej(
-        "rj08c_r2_get",
-        [
-            rec(
-                load(),
-                5,
-                "UNKNOWN",
-                "REJECTED",
-                action="R2_GET",
-                rail_status="REJECTED",
-                rail_http_status=None,
-                outcome_recorded=None,
-            )
-        ],
-        rj,
+        "rj08g_unrecorded_422_then_second_attempt",
+        r5(outcome_recorded=False),
         [],
-        profile="R2",
+        [I7R, "I7_DEBIT_FOR_NONSETTLED_ATTEMPT", "I4_DUPLICATE_DEBIT"],
+        journal=True,
+        mut=lambda d: settled_attempt(d, "q"),
     )
     rej(
         "rj08f_debit_after_rejection",
@@ -458,38 +587,44 @@ def fixtures() -> dict[str, dict[str, Any]]:
         ["RAIL_DEBIT_AFTER_REJECTION_RECORD", "I7_DEBIT_FOR_NONSETTLED_ATTEMPT"],
         journal=True,
     )
+    # MRV-30: R2 GET/close status evidence. These rows carry no 422 keys (absent, not null).
+    close = row0(load(), 5, "UNKNOWN", "REJECTED", action="R2_CLOSE", rail_status="REJECTED")
+    op_close = without(
+        or_row(load(), "REJECTED", evidence_kind="R2_CLOSE", rail_status="REJECTED"),
+        "rail_http_status",
+        "outcome_recorded",
+    )
+    rej("mrv30a_r2_get_control", [r2get(rail_status="REJECTED")], rj, [], profile="R2")
+    rej("mrv30b_r2_close_control", [close], rj, [], profile="R2")
+    rej("mrv30c_r2_operator_close_control", [op_close], rj, [], profile="R2")
+    rej("mrv30d_r2_status_settled", [r2get(rail_status="SETTLED")], rj, [I7R], profile="R2")
     rej(
-        "mrv30d_r2_status_settled",
-        [rec(load(), 5, "UNKNOWN", "REJECTED", action="R2_GET", rail_status="SETTLED")],
+        "mrv30e_r2_status_final_not_accepted",
+        [r2get(rail_status="FINAL_NOT_ACCEPTED")],
         rj,
         [I7R],
         profile="R2",
     )
+    rej("mrv30f_r2_status_absent", [r2get()], rj, [I7R], profile="R2")
+    rej("mrv30g_r2_status_null", [r2get(rail_status=None)], rj, [I7R], profile="R2")
+    rej("mrv30h_r2_tombstone_only", [r2get(rail_status="REJECTED")], tomb, [I7R], profile="R2")
+    rej("mrv30i_r2_settled_no_rejected_row", [r2get(rail_status="SETTLED")], [], [I7R], profile="R2")
+    rej("mrv30j_label_does_not_exempt_r1", [r2get(rail_status="REJECTED")], rj, [I7R])
     rej(
-        "mrv30f_r2_status_absent",
-        [rec(load(), 5, "UNKNOWN", "REJECTED", action="R2_GET")],
+        "mrv30k_r2_first_dispatch_control",
+        [rec(load(), 5, "DISPATCHED", "REJECTED", kind="RAIL_RESPONSE")],
         rj,
-        [I7R],
+        [],
         profile="R2",
     )
-    rej(
-        "mrv30j_label_does_not_exempt_r1",
-        [
-            rec(
-                load(),
-                5,
-                "UNKNOWN",
-                "REJECTED",
-                action="R2_GET",
-                rail_status="REJECTED",
-                rail_http_status=None,
-                outcome_recorded=None,
-            )
-        ],
-        rj,
-        [I7R],
-    )
+    # MRV-28: reverify exits (a)-(f); (g) follows below
+    rej("mrv28a_reverify_recorded_control", [or_row(load(), "REJECTED")], rj, [])
     rej("mrv28b_reverify_unrecorded", [or_row(load(), "REJECTED", outcome_recorded=False)], rj, [I7R])
+    rej("mrv28c_reverify_outcome_null", [or_row(load(), "REJECTED", outcome_recorded=None)], rj, [I7R])
+    rej(
+        "mrv28d_reverify_outcome_absent", [without(or_row(load(), "REJECTED"), "outcome_recorded")], rj, [I7R]
+    )
+    rej("mrv28e_reverify_status_absent", [without(or_row(load(), "REJECTED"), "rail_http_status")], rj, [I7R])
     rej("mrv28f_reverify_no_rail_row", [or_row(load(), "REJECTED")], [], [I7R])
     rej("mrv32a_zero_causal", [rec(load(), 5, "DISPATCHED", "UNKNOWN", kind="RAIL_RESPONSE")], rj, [EI])
     rej(
@@ -521,6 +656,66 @@ def fixtures() -> dict[str, dict[str, Any]]:
             rec(load(), 6, "UNKNOWN", "REJECTED"),
         ],
         rj,
+        [EI],
+    )
+    rej(
+        "mrv32e2_two_causal_no_record",
+        [
+            rec(load(), 5, "DISPATCHED", "REJECTED", kind="RAIL_RESPONSE", outcome_recorded=False),
+            rec(load(), 6, "UNKNOWN", "REJECTED"),
+        ],
+        [],
+        [EI, I7R],
+    )
+    rej(
+        "mrv32h_operator_resolved_to_manual_review",
+        [
+            or_row(load(), "REJECTED", seq=5),
+            or_row(load(), "MANUAL_REVIEW", seq=6, txid=2001, resolution="REJECTED"),
+        ],
+        rj,
+        [EI],
+    )
+    rej(
+        "mrv32i_r2_two_causal_recovery",
+        [
+            r2get(rail_status="REJECTED"),
+            row0(load(), 6, "UNKNOWN", "REJECTED", action="R2_CLOSE", rail_status="REJECTED"),
+        ],
+        rj,
+        [EI],
+        profile="R2",
+    )
+
+    # MRV-32 (g1)(g2): U1xR1, RELEASED fence; the FENCE_DISPOSITION row (seq 7) is REJECTED but not causal
+    def u1_rejected(name: str, row6: dict[str, Any], expected: list[str]) -> None:
+        d = load_u1_released()
+        aid = att(d)["attempt_id"]
+        disposition = ev(
+            7,
+            "FENCE_DISPOSITION",
+            "REJECTED",
+            "REJECTED",
+            {"disposition": "RELEASED", "upstream_status": "RELEASED"},
+            aid,
+        )
+        history(
+            d,
+            "REJECTED",
+            [{**row6, "attempt_id": aid}, disposition],
+            refs=[pref(att(d)["payment_ref"], "REJECTED")],
+            head_seqs=(3, 4, 5),
+        )
+        out[name] = tag(d, name.upper(), expected)
+
+    u1_rejected(
+        "mrv32g1_u1_causal_row_and_disposition",
+        rec(load(), 6, "DISPATCHED", "REJECTED", kind="RAIL_RESPONSE"),
+        [],
+    )
+    u1_rejected(
+        "mrv32g2_u1_only_disposition_rejected",
+        rec(load(), 6, "DISPATCHED", "UNKNOWN", kind="RAIL_RESPONSE"),
         [EI],
     )
     d = load()
@@ -573,40 +768,43 @@ def fixtures() -> dict[str, dict[str, Any]]:
             {**copy.deepcopy(d["rail"]["journal"][0]), "journal_seq": 2, "receipt_id": "rcpt_dup"}
         )
         out[nm] = tag(d, nm.upper(), expected)
-    tomb = [pref(p, "FINAL_NOT_ACCEPTED", None, True)]
-    for nm, refs, jr, expected in (
-        (
-            "rj12a_debit_after_tombstone",
-            tomb,
-            True,
-            ["RAIL_DEBIT_AFTER_TOMBSTONE", "I7_DEBIT_FOR_NONSETTLED_ATTEMPT"],
-        ),
-        (
-            "rj12d_two_ref_rows",
-            [*tomb, pref(p, "SETTLED", rc)],
-            True,
-            ["RAIL_DEBIT_AFTER_TOMBSTONE", "I7_DEBIT_FOR_NONSETTLED_ATTEMPT"],
-        ),
-        ("rj12e_control", tomb, False, []),
-    ):
+    RTOMB, NONS, I4 = "RAIL_DEBIT_AFTER_TOMBSTONE", "I7_DEBIT_FOR_NONSETTLED_ATTEMPT", "I4_DUPLICATE_DEBIT"
+
+    def r2_close(
+        name: str, refs: list[dict[str, Any]], jr: bool, expected: list[str], mut: Any = None
+    ) -> None:
+        """R2 attempt CANCELLED by an ``R2_CLOSE`` row (``FINAL_NOT_ACCEPTED``); ``jr`` keeps the debit for ``p``."""
         d = load("R2")
         history(
             d,
             "CANCELLED",
-            [
-                ev(
-                    5,
-                    "RECOVERY",
-                    "UNKNOWN",
-                    "CANCELLED",
-                    {"action": "R2_CLOSE", "rail_status": "FINAL_NOT_ACCEPTED"},
-                    att(d)["attempt_id"],
-                )
-            ],
+            [row0(d, 5, "UNKNOWN", "CANCELLED", action="R2_CLOSE", rail_status="FINAL_NOT_ACCEPTED")],
             journal=jr,
             refs=refs,
         )
-        out[nm] = tag(d, nm.upper(), expected)
+        if mut:
+            mut(d)
+        out[name] = tag(d, name.upper(), expected)
+
+    def second_and_orphan(d: dict[str, Any]) -> None:
+        settled_attempt(d, "q")
+        add_debit(d, "r", None)  # a debit for ref r that no attempt carries (same obligation)
+
+    r2_close("rj12a_debit_after_tombstone", tomb, True, [RTOMB, NONS])
+    r2_close(
+        "rj12b_second_attempt_settled", tomb, True, [RTOMB, NONS, I4], mut=lambda d: settled_attempt(d, "q")
+    )
+    r2_close(
+        "rj12c_second_attempt_and_orphan",
+        tomb,
+        True,
+        [RTOMB, NONS, I4, "I7_ORPHAN_DEBIT"],
+        mut=second_and_orphan,
+    )
+    r2_close("rj12d_two_ref_rows", [*tomb, pref(p, "SETTLED", rc)], True, [RTOMB, NONS])
+    r2_close("rj12e_control", tomb, False, [])
+    r2_close("rj12g_second_attempt_other_ref", tomb, False, [], mut=lambda d: settled_attempt(d, "q"))
+    r2_close("rj12h_close_claim_without_tombstone", [], True, [NONS])
     d = load("R1")
     d["rail"]["payment_refs"][0]["closed"] = True
     out["rj12f_closed_under_r1"] = tag(d, "RJ12F", [EI])

@@ -21,9 +21,7 @@ ifeq ($(TBP_RUN),container)
 RUN_ADV := $(COMPOSE) --profile tools run --rm tools python -m tbp.adversary
 RUN_EVAL := $(COMPOSE) --profile tools run --rm evaluator python -m tbp.evaluator
 else
-# Host mode: `python -m tbp.adversary` has no __main__ yet (T5-owned), so RUN_ADV points at the
-# run-all script in scripts/ until T5 adds it. TBP_RUN=container already uses the module form.
-RUN_ADV := $(PY) scripts/adversary_run_all.py
+RUN_ADV := $(PY) -m tbp.adversary
 RUN_EVAL := $(PY) -m tbp.evaluator
 endif
 
@@ -90,6 +88,6 @@ crash:
 	$(RUN_EVAL) report
 
 mutate:
-	$(RUN_ADV) mutate
+	$(RUN_ADV) mutate run
 	$(RUN_EVAL) report
 

@@ -30,6 +30,7 @@ U1R2 = (UpstreamMode.U1, RailProfile.R2)
 
 
 def _cli() -> ModuleType:
+    """The shim ``scripts/adversary_run_all.py`` (it re-exports ``tbp.adversary.__main__``)."""
     spec = importlib.util.spec_from_file_location(
         "adversary_run_all", ROOT / "scripts" / "adversary_run_all.py"
     )
@@ -55,9 +56,14 @@ class RecordingDriver:
 
 def _registry() -> ScenarioRegistry:
     config = RunManifest.model_validate_json(SAMPLE.read_text(encoding="utf-8")).config_sent
+
+    def _for(cell: tuple[UpstreamMode, RailProfile]) -> ConfigSent:
+        ex = config.executor.model_copy(update={"upstream_mode": cell[0], "rail_profile": cell[1]})
+        return config.model_copy(update={"executor": ex})
+
     reg = ScenarioRegistry()
     for sid, cells in (("BEN-01", (U0R1, U1R2)), ("BEN-02", (U0R1,))):
-        reg.register(sid, lambda _cell, sid=sid: ScenarioSpec(scenario_id=sid, config=config), cells)
+        reg.register(sid, lambda cell, sid=sid: ScenarioSpec(scenario_id=sid, config=_for(cell)), cells)
     return reg
 
 
@@ -74,8 +80,10 @@ def _run(tmp_path: Path, *argv: str) -> tuple[int, RecordingDriver]:
 def test_run_all_writes_run_json_per_cell_and_never_collects(tmp_path: Path) -> None:
     rc, drv = _run(tmp_path)
     assert rc == 0
-    # run_id has no cell component, so BEN-01 on two cells maps to one directory: 2 distinct run dirs
-    assert sorted(p.name for p in (tmp_path / "runs").iterdir()) == ["BEN-01.none.s1.r1", "BEN-02.none.s1.r1"]
+    # run_id has no cell component, so CellFolderRunner appends the cell: one directory per cell
+    names = sorted(p.name for p in (tmp_path / "runs").iterdir())
+    assert len(names) == 3
+    assert {n.rsplit(".", 1)[0] for n in names} == {"BEN-01.none.s1.r1", "BEN-02.none.s1.r1"}
     for d in (tmp_path / "runs").iterdir():
         assert (d / "run.json").is_file()
         assert not (d / "bundle.json").exists()  # R-03: collect belongs to `evaluator report`
@@ -121,8 +129,16 @@ def test_make_eval_runs_run_all_then_report() -> None:
         ["make", "--no-print-directory", "-n", "eval"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.splitlines()
     assert len(out) == 2
-    assert out[0].endswith("adversary_run_all.py run-all") and out[1].endswith("tbp.evaluator report")
+    assert out[0].endswith("-m tbp.adversary run-all") and out[1].endswith("tbp.evaluator report")
     assert "collect" not in " ".join(out)
+
+
+def test_shim_exports_the_module_cli() -> None:
+    import tbp.adversary.__main__ as real
+
+    cli = _cli()
+    for name in ("main", "select", "run_all", "parse_cell", "read_scenarios_file"):
+        assert getattr(cli, name) is getattr(real, name)
 
 
 def test_scenarios_file_env_gives_make_eval_a_reduced_list(
