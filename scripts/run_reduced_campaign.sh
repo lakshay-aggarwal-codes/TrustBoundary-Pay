@@ -14,6 +14,8 @@ sha256sum contracts/CONTRACT.md | grep -q '^84f0efb1c5b2e0a280c8c344e51355379128
   || { echo "contract SHA mismatch" >&2; exit 2; }
 PY=".venv/bin/python"; [ -x "$PY" ] || PY=python3
 export PYTHONPATH=src
+[ -f .env ] || { echo ".env missing, run make env" >&2; exit 2; }
+set -a; . ./.env; set +a
 id="reduced-$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)"
 if [ "$mode" = "dry" ]; then
   "$PY" scripts/campaign.py --dry-run --list-file "$scope" --seeds "$seeds" --campaign-id "$id-dry" \

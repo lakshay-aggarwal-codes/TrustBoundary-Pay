@@ -328,14 +328,16 @@ def run_mutants(
 ) -> None:
     counts = plan.counts["mutant"]
     plans = [p for p in mutate.build_plans(registry) if p.mutant_id in plan.mutants]
-    try:
-        results = mutate.run_mutation(runner, registry, plans, judge=_judge if runner else None, seeds=seeds)
-    except Exception as exc:
-        counts.errors += len(plans)
-        rec["errors"] += [
-            Case(kind="mutant", id=p.mutant_id, reason=f"{type(exc).__name__}: {exc}") for p in plans
-        ]
-        return
+    results = []
+    for one in plans:
+        # One mutant's setup failure (for example a missing JournalReader) must not void the others.
+        try:
+            results += mutate.run_mutation(
+                runner, registry, [one], judge=_judge if runner else None, seeds=seeds
+            )
+        except Exception as exc:
+            counts.errors += 1
+            rec["errors"].append(Case(kind="mutant", id=one.mutant_id, reason=f"{type(exc).__name__}: {exc}"))
     for r in results:
         detail = "; ".join(f"{t.scenario_id}@{mutate.cell_name(t.cell)}={t.status}" for t in r.targets)
         rec["mutants"].append(
@@ -363,7 +365,13 @@ def default_runner_factory(
     ``errors``."""
     creds = DriverCredentials.from_environ()
     driver = ScenarioDriver(creds)
-    locks = PgLockObserver(creds.observer_dsn) if creds.observer_dsn else None
+    # pg_dsn() returns a SQLAlchemy URL; psycopg.connect wants the plain scheme.
+    obs_dsn = (
+        creds.observer_dsn.replace("postgresql+psycopg://", "postgresql://", 1)
+        if creds.observer_dsn
+        else None
+    )
+    locks = PgLockObserver(obs_dsn) if obs_dsn else None
     runner = ScenarioRunner(driver, runs_dir, collect=collect, agent=AgentClient(), locks=locks)
 
     def close() -> None:
