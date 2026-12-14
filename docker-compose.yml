@@ -78,6 +78,7 @@ services:
   executor:
     <<: *image
     command: ["executor", "8003"]
+    restart: on-failure
     depends_on:
       postgres: {condition: service_healthy}
     environment:
