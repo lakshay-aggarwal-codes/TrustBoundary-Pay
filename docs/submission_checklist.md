@@ -11,7 +11,7 @@ Status values: DONE (evidence named), OPEN (needs work or a decision), LEAD (the
 | 5 | Results files present | DONE | `results/results.json`, `results.md`, `campaign.json`, `campaign.md`, `SUMMARY.md`, `disagreements.md` |
 | 6 | Numbers tied to one commit | OPEN | the recorded run used a dirty tree at `9a69b92`. Re-run the campaign on a clean checkout of the submitted commit, or state the dirty tree in the submission text |
 | 7 | `docker/stub_service.py` uncommitted change | LEAD | decide: commit it on its own branch with a message, or leave it out of the submission. Its content was not reviewed here |
-| 8 | Clean-clone reproduction (gate C8) | LEAD | run the block in `docs/reproduce.md`; paste the log into `handoff/T9.md` |
+| 8 | Clean-clone reproduction (gate C8) | DONE | lead run of `STACK=1` on `integration` `a6cb698` with the script from `a498d9e`: smoke `1 passed`; key lines in `handoff/T9.md` |
 | 9 | Demo rehearsed on a live stack | LEAD | `docs/demo.md`; time the live run and record it |
 | 10 | No secrets or CRLF in the tree | DONE for the checked tree | a scan of the Task 52 input tree found no CRLF files and no non-empty secret-like assignments outside code that reads the environment. Re-run before submission (commands below) |
 | 11 | No tool attribution in commit messages | LEAD | command below |

@@ -38,9 +38,9 @@ dry-run plan equals the recorded campaign plan
 == stack steps skipped (STACK=0): make env, make up, make smoke, make down are UNVERIFIED in this run
 ```
 
-## Not verified until the lead runs it
+## Lead run with the stack
 
-`make env`, `make up`, `make smoke` and `make down` on a fresh clone; the output of `STACK=1`. Paste `~/tbp-clean-clone.log` into `handoff/T9.md` under `### Task 52` once it exists (that is the "reproduction output pasted" item).
+`STACK=1` was run by the lead under WSL2 (venv Python 3.14.4) on `integration` `a6cb698`, using the script from `a498d9e`. The smoke settlement printed `1 passed`, then project `tbp_cc` was taken down and its volume removed. Key lines are in `handoff/T9.md` under `### Task 52`. This run did not re-run the campaign.
 
 ## Re-running the whole campaign from the clean clone
 
