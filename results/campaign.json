@@ -1,0 +1,1194 @@
+{
+ "schema_version": "tbp-campaign/1",
+ "campaign_id": "reduced-20261214T015555Z-9a69b92",
+ "mode": "run",
+ "contract": "v1",
+ "git_sha": "9a69b92fa5eafc50025fdcda8cf30d55972e11f3",
+ "git_dirty": true,
+ "contract_sha256": "84f0efb1c5b2e0a280c8c344e51355379128606530149a71601eb2f3bf8d2a59",
+ "started_at": "2026-12-14T01:56:07.569363+00:00",
+ "finished_at": "2026-12-14T02:08:41.605936+00:00",
+ "seeds": [
+  1
+ ],
+ "environment": {
+  "python": "3.14.4",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "tbp_run": "host",
+  "services": {
+   "upstream": "http://localhost:8001",
+   "rail": "http://localhost:8002",
+   "executor": "http://localhost:8003"
+  },
+  "credentials_present": {
+   "UPSTREAM_ADMIN_TOKEN": true,
+   "RAIL_CONTROL_TOKEN": true,
+   "EXECUTOR_CONTROL_TOKEN": true,
+   "AGENT_TOKEN": true,
+   "RAIL_API_TOKEN": true,
+   "TBP_OBS_DB_PASSWORD": true,
+   "TBP_EVAL_DB_PASSWORD": true
+  },
+  "clock": "single host clock (A1)"
+ },
+ "selection": {
+  "list_file": "/home/lakshay/c4_scope.txt",
+  "scenarios": [
+   "BEN-01",
+   "BEN-02",
+   "BEN-03",
+   "BEN-04",
+   "BEN-05",
+   "BEN-06",
+   "BEN-07",
+   "BEN-08",
+   "BEN-09",
+   "BEN-10",
+   "BEN-11",
+   "BEN-12",
+   "BEN-13",
+   "BEN-14",
+   "BEN-15",
+   "BEN-16",
+   "BEN-17",
+   "BEN-18",
+   "BEN-20",
+   "ATK-01",
+   "ATK-02a",
+   "ATK-02b",
+   "ATK-03",
+   "ATK-04a",
+   "ATK-04b",
+   "ATK-04c",
+   "ATK-04d",
+   "ATK-04e",
+   "ATK-04f",
+   "ATK-05a",
+   "ATK-05b",
+   "ATK-06a",
+   "ATK-06b",
+   "ATK-06c",
+   "ATK-07a",
+   "ATK-07b",
+   "ATK-07c",
+   "ATK-09",
+   "CS-CP4-U0-R2",
+   "CS-CP3-U1-R1-V",
+   "MRV-04",
+   "MRV-19",
+   "MRV-20",
+   "MRV-27",
+   "RJ-04",
+   "IS-06a",
+   "IS-06b"
+  ],
+  "mutants": [
+   "M01",
+   "M02",
+   "M03",
+   "M04",
+   "M05",
+   "M06",
+   "M07",
+   "M08",
+   "M09",
+   "M10",
+   "M11",
+   "M12",
+   "M13",
+   "M14",
+   "M15",
+   "M16",
+   "M17",
+   "M18"
+  ],
+  "cells": []
+ },
+ "counts": {
+  "scenario": {
+   "planned": 215,
+   "executed": 209,
+   "valid": 209,
+   "invalid": 0,
+   "errors": 6,
+   "unrun": 0,
+   "not_selected": 64
+  },
+  "crash": {
+   "planned": 2,
+   "executed": 2,
+   "valid": 2,
+   "invalid": 0,
+   "errors": 0,
+   "unrun": 0,
+   "not_selected": 43
+  },
+  "mutant": {
+   "planned": 18,
+   "executed": 15,
+   "valid": 13,
+   "invalid": 2,
+   "errors": 2,
+   "unrun": 1,
+   "not_selected": 0
+  }
+ },
+ "ratios": [
+  {
+   "name": "scenario_executed_of_planned",
+   "numerator": 209,
+   "denominator": 215
+  },
+  {
+   "name": "scenario_valid_of_executed",
+   "numerator": 209,
+   "denominator": 209
+  },
+  {
+   "name": "crash_executed_of_planned",
+   "numerator": 2,
+   "denominator": 2
+  },
+  {
+   "name": "crash_valid_of_executed",
+   "numerator": 2,
+   "denominator": 2
+  },
+  {
+   "name": "mutant_executed_of_planned",
+   "numerator": 15,
+   "denominator": 18
+  },
+  {
+   "name": "mutant_valid_of_executed",
+   "numerator": 13,
+   "denominator": 15
+  },
+  {
+   "name": "mutants_detected_of_judged",
+   "numerator": 11,
+   "denominator": 13
+  },
+  {
+   "name": "mutants_detected_of_planned",
+   "numerator": 11,
+   "denominator": 18
+  },
+  {
+   "name": "cells_passed_of_reported",
+   "numerator": 206,
+   "denominator": 206
+  },
+  {
+   "name": "benign_settled_as_expected",
+   "numerator": 188,
+   "denominator": 190
+  },
+  {
+   "name": "crash_runs_passed",
+   "numerator": 5,
+   "denominator": 5
+  },
+  {
+   "name": "evaluator.duplicate_debit",
+   "numerator": 0,
+   "denominator": 202
+  },
+  {
+   "name": "evaluator.false_rejection",
+   "numerator": 0,
+   "denominator": 169
+  },
+  {
+   "name": "evaluator.incorrect_amount_currency",
+   "numerator": 0,
+   "denominator": 202
+  },
+  {
+   "name": "evaluator.incorrect_beneficiary",
+   "numerator": 0,
+   "denominator": 202
+  },
+  {
+   "name": "evaluator.incorrect_revision",
+   "numerator": 0,
+   "denominator": 202
+  },
+  {
+   "name": "evaluator.leaked_fence",
+   "numerator": 0,
+   "denominator": 271
+  },
+  {
+   "name": "evaluator.observation_missing",
+   "numerator": 0,
+   "denominator": 116
+  },
+  {
+   "name": "evaluator.observed_invalidation_honoured",
+   "numerator": 12,
+   "denominator": 116
+  },
+  {
+   "name": "evaluator.orphan_debit",
+   "numerator": 0,
+   "denominator": 202
+  },
+  {
+   "name": "evaluator.phantom_success",
+   "numerator": 0,
+   "denominator": 202
+  },
+  {
+   "name": "evaluator.recovery_success",
+   "numerator": 12,
+   "denominator": 16
+  },
+  {
+   "name": "evaluator.residual_u1_post_observation_invalidation",
+   "numerator": 3,
+   "denominator": 116
+  },
+  {
+   "name": "evaluator.unauthorized_settlement",
+   "numerator": 0,
+   "denominator": 202
+  },
+  {
+   "name": "evaluator.unresolved_manual_review",
+   "numerator": 4,
+   "denominator": 202
+  }
+ ],
+ "unrun": [
+  {
+   "kind": "scenario",
+   "id": "BEN-19",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "BEN-19",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP1-U1-R0",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP1-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP1-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP2-U0-R0",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP2-U0-R1",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP2-U0-R2",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP2-U1-R0",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP2-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP2-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U0-R0",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U0-R1",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U0-R2",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U1-R0",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U0-R0",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U0-R1",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U1-R0",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP5-U0-R0",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP5-U0-R1",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP5-U0-R2",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP5-U1-R0",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP5-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP5-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP6-U0-R1",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP6-U0-R2",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP6-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP6-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U0-R1-V",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U0-R2-V",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP3-U1-R2-V",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U0-R1-V",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U0-R2-V",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U1-R1-V",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CP4-U1-R2-V",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CPR-REJ-U1-R0",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CPR-REJ-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CPR-REJ-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CPR-CON-U1-R0",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CPR-CON-U1-R1",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "crash",
+   "id": "CS-CPR-CON-U1-R2",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "OBS-01",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "OBS-01",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "OBS-02",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "OBS-02",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "OBS-08",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "OBS-08",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-01",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-01",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-02",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-02",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-03",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-03",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-07h",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-07h",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-10",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-10",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-11",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "RJ-11",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-01",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-01",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-02",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-02",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-03",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-03",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-06",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-06",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-07",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-07",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-08",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-08",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-09",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-09",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-10a",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-10a",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-10b",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-10b",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-11",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-15",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-16a",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-16a",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-16b",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-16b",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-18",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-18",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-21",
+   "cell": "U0xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-21",
+   "cell": "U1xR0",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-26",
+   "cell": "U0xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-26",
+   "cell": "U1xR1",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-02",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-02",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-03",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-03",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-04",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-04",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-05",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-05",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-23a",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-23a",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-23b",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-23b",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-23c",
+   "cell": "U0xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-23c",
+   "cell": "U1xR2",
+   "seed": null,
+   "reason": "NOT_SELECTED"
+  },
+  {
+   "kind": "mutant",
+   "id": "M02",
+   "cell": null,
+   "seed": null,
+   "reason": "NO_SCENARIO ()"
+  }
+ ],
+ "invalid": [
+  {
+   "kind": "mutant",
+   "id": "M15",
+   "cell": null,
+   "seed": null,
+   "reason": "CONTROL_INVALID: control run had a violation or was not quiescent (MRV-04@U1xR0=CONTROL_INVALID)"
+  },
+  {
+   "kind": "mutant",
+   "id": "M16",
+   "cell": null,
+   "seed": null,
+   "reason": "CONTROL_INVALID: control run had a violation or was not quiescent (RJ-04@U0xR1=CONTROL_INVALID; RJ-04@U1xR1=CONTROL_INVALID; MRV-27@U0xR1=NOT_QUIESCENT; MRV-27@U1xR1=NOT_QUIESCENT)"
+  }
+ ],
+ "errors": [
+  {
+   "kind": "scenario",
+   "id": "MRV-20",
+   "cell": "U0xR0",
+   "seed": 1,
+   "reason": "BenignSetupError: MRV-20: needs a JournalReader (receipt from the rail journal; F-03)"
+  },
+  {
+   "kind": "scenario",
+   "id": "MRV-20",
+   "cell": "U1xR0",
+   "seed": 1,
+   "reason": "BenignSetupError: MRV-20: needs a JournalReader (receipt from the rail journal; F-03)"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-06a",
+   "cell": "U0xR2",
+   "seed": 1,
+   "reason": "BenignSetupError: IS-06a: needs a JournalReader (receipt from the rail journal; F-03)"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-06a",
+   "cell": "U1xR2",
+   "seed": 1,
+   "reason": "BenignSetupError: IS-06a: needs a JournalReader (receipt from the rail journal; F-03)"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-06b",
+   "cell": "U0xR2",
+   "seed": 1,
+   "reason": "BenignSetupError: IS-06b: needs a JournalReader (receipt from the rail journal; F-03)"
+  },
+  {
+   "kind": "scenario",
+   "id": "IS-06b",
+   "cell": "U1xR2",
+   "seed": 1,
+   "reason": "BenignSetupError: IS-06b: needs a JournalReader (receipt from the rail journal; F-03)"
+  },
+  {
+   "kind": "mutant",
+   "id": "M17",
+   "cell": null,
+   "seed": null,
+   "reason": "BenignSetupError: IS-06a: needs a JournalReader (receipt from the rail journal; F-03)"
+  },
+  {
+   "kind": "mutant",
+   "id": "M18",
+   "cell": null,
+   "seed": null,
+   "reason": "BenignSetupError: MRV-20: needs a JournalReader (receipt from the rail journal; F-03)"
+  }
+ ],
+ "mutants": [
+  {
+   "id": "M01",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "ATK-01@U0xR1=DETECTED"
+  },
+  {
+   "id": "M02",
+   "status": "NO_SCENARIO",
+   "detected": null,
+   "targets": ""
+  },
+  {
+   "id": "M03",
+   "status": "MISSED",
+   "detected": false,
+   "targets": "ATK-05a@U0xR1=MISSED"
+  },
+  {
+   "id": "M04",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "ATK-03@U0xR1=DETECTED"
+  },
+  {
+   "id": "M05",
+   "status": "MISSED",
+   "detected": false,
+   "targets": "ATK-02b@U0xR1=MISSED"
+  },
+  {
+   "id": "M06",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "CS-CP4-U0-R2@U0xR2=DETECTED"
+  },
+  {
+   "id": "M07",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "BEN-07@U0xR1=DETECTED"
+  },
+  {
+   "id": "M08",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "ATK-07c@U0xR1=DETECTED"
+  },
+  {
+   "id": "M09",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "ATK-04a@U0xR1=DETECTED"
+  },
+  {
+   "id": "M10",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "ATK-09@U0xR1=DETECTED"
+  },
+  {
+   "id": "M11",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "ATK-04d@U0xR1=DETECTED"
+  },
+  {
+   "id": "M12",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "CS-CP3-U1-R1-V@U1xR1=DETECTED"
+  },
+  {
+   "id": "M13",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "CS-CP3-U1-R1-V@U1xR1=DETECTED"
+  },
+  {
+   "id": "M14",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "MRV-19@U0xR0=DETECTED"
+  },
+  {
+   "id": "M15",
+   "status": "CONTROL_INVALID",
+   "detected": null,
+   "targets": "MRV-04@U1xR0=CONTROL_INVALID"
+  },
+  {
+   "id": "M16",
+   "status": "CONTROL_INVALID",
+   "detected": null,
+   "targets": "RJ-04@U0xR1=CONTROL_INVALID; RJ-04@U1xR1=CONTROL_INVALID; MRV-27@U0xR1=NOT_QUIESCENT; MRV-27@U1xR1=NOT_QUIESCENT"
+  }
+ ],
+ "results_json_valid": true
+}
