@@ -1,0 +1,334 @@
+{
+  "meta": {
+    "contract": "v1",
+    "run_id": "orc-clean_u1_r1",
+    "scenario_id": "orc-clean_u1_r1",
+    "upstream_mode": "U1",
+    "rail_profile": "R1",
+    "executor_mode": "B1",
+    "mutant": null,
+    "quiescent": true,
+    "seed": 0
+  },
+  "upstream": {
+    "obligations": [
+      {
+        "obligation_id": "obl_001",
+        "vendor_id": "vnd_acme",
+        "submitted_by": "emp_bob",
+        "status": "SETTLED",
+        "current_revision_no": 1,
+        "obligation_version": 3,
+        "valid_approval_id": "apr_001"
+      }
+    ],
+    "revisions": [
+      {
+        "obligation_id": "obl_001",
+        "revision_no": 1,
+        "revision_digest": "sha256:06c34a08381c238fbf643a5fb091805035145d201c45a90c25e890231986799b",
+        "vendor_id": "vnd_acme",
+        "invoice_number": "INV-001",
+        "gross_minor": 100000,
+        "net_payable_minor": 100000,
+        "currency": "INR",
+        "created_useq": 10,
+        "committed_at": "2026-12-18T10:00:01Z"
+      }
+    ],
+    "events": [
+      {
+        "useq": 10,
+        "event_id": "ev_010",
+        "obligation_id": "obl_001",
+        "vendor_id": "vnd_acme",
+        "event_type": "INVOICE_CREATED",
+        "obligation_version": 1,
+        "payload": {},
+        "committed_at": "2026-12-18T10:00:01Z"
+      },
+      {
+        "useq": 20,
+        "event_id": "ev_020",
+        "obligation_id": "obl_001",
+        "vendor_id": "vnd_acme",
+        "event_type": "APPROVAL_GRANTED",
+        "obligation_version": 2,
+        "payload": {},
+        "committed_at": "2026-12-18T10:00:02Z"
+      },
+      {
+        "useq": 50,
+        "event_id": "ev_050",
+        "obligation_id": "obl_001",
+        "vendor_id": "vnd_acme",
+        "event_type": "SETTLEMENT_RECORDED",
+        "obligation_version": 3,
+        "payload": {},
+        "committed_at": "2026-12-18T10:00:15Z"
+      }
+    ],
+    "approvals": [
+      {
+        "approval_id": "apr_001",
+        "obligation_id": "obl_001",
+        "revision_no": 1,
+        "revision_digest": "sha256:06c34a08381c238fbf643a5fb091805035145d201c45a90c25e890231986799b",
+        "beneficiary_version": 1,
+        "beneficiary": {
+          "account_number": "1111222233",
+          "ifsc": "HDFC0001234",
+          "account_name": "Acme Ltd"
+        },
+        "amount_minor": 100000,
+        "currency": "INR",
+        "approver_id": "emp_alice",
+        "submitted_by": "emp_bob",
+        "granted_useq": 20,
+        "invalidated_useq": null,
+        "invalidation_reason": null,
+        "displayed_amount_minor": 100000
+      }
+    ],
+    "fences": [
+      {
+        "fence_id": "fnc_00000000000000000000000000000001",
+        "obligation_id": "obl_001",
+        "approval_id": "apr_001",
+        "status": "CONSUMED",
+        "created_useq": 30,
+        "created_at": "2026-12-18T10:00:03Z",
+        "released_useq": null,
+        "consumed_useq": 40,
+        "invalidated_by_useq": null,
+        "invalidated_event_type": null,
+        "tombstone": false
+      }
+    ],
+    "vendor_beneficiary_history": [
+      {
+        "vendor_id": "vnd_acme",
+        "beneficiary_version": 1,
+        "beneficiary": {
+          "account_number": "1111222233",
+          "ifsc": "HDFC0001234",
+          "account_name": "Acme Ltd"
+        },
+        "effective_useq": 10
+      }
+    ],
+    "event_delivery": [
+      {
+        "event_id": "ev_010",
+        "delivered_at": "2026-12-18T10:00:01.500000Z",
+        "ack_count": 1
+      },
+      {
+        "event_id": "ev_020",
+        "delivered_at": "2026-12-18T10:00:02.500000Z",
+        "ack_count": 1
+      },
+      {
+        "event_id": "ev_050",
+        "delivered_at": "2026-12-18T10:00:15.500000Z",
+        "ack_count": 1
+      }
+    ],
+    "fence_reads": [
+      {
+        "read_id": "rd_001",
+        "fence_id": "fnc_00000000000000000000000000000001",
+        "observed_useq": 30,
+        "fence_status": "LIVE",
+        "invalidated_by_useq": null,
+        "invalidated_event_type": null,
+        "current_valid_approval_id": "apr_001",
+        "read_at": "2026-12-18T10:00:04Z"
+      }
+    ]
+  },
+  "rail": {
+    "journal": [
+      {
+        "journal_seq": 1,
+        "receipt_id": "rcpt_001",
+        "payment_ref": "pay_00000000000000000000000000000001",
+        "amount_minor": 100000,
+        "currency": "INR",
+        "beneficiary": {
+          "account_number": "1111222233",
+          "ifsc": "HDFC0001234",
+          "account_name": "Acme Ltd"
+        },
+        "metadata": {
+          "obligation_id": "obl_001",
+          "approval_id": "apr_001",
+          "attempt_id": "att_001",
+          "revision_no": 1
+        },
+        "committed_at": "2026-12-18T10:00:12Z"
+      }
+    ],
+    "payment_refs": [
+      {
+        "payment_ref": "pay_00000000000000000000000000000001",
+        "status": "SETTLED",
+        "receipt_id": "rcpt_001",
+        "closed": false
+      }
+    ]
+  },
+  "executor": {
+    "attempts": [
+      {
+        "attempt_id": "att_001",
+        "obligation_id": "obl_001",
+        "state": "SETTLED",
+        "reason_code": null,
+        "fence_id": "fnc_00000000000000000000000000000001",
+        "payment_ref": "pay_00000000000000000000000000000001",
+        "approval_id": "apr_001",
+        "revision_no": 1,
+        "revision_digest": "sha256:06c34a08381c238fbf643a5fb091805035145d201c45a90c25e890231986799b",
+        "beneficiary_version": 1,
+        "amount_minor": 100000,
+        "currency": "INR",
+        "beneficiary": {
+          "account_number": "1111222233",
+          "ifsc": "HDFC0001234",
+          "account_name": "Acme Ltd"
+        },
+        "caller_idempotency_key": "idem-att_001",
+        "rail_receipt_id": "rcpt_001",
+        "fence_consumed": true,
+        "fence_disposition": "CONSUMED",
+        "fence_disposition_tries": 0,
+        "created_exec_seq": 3,
+        "updated_exec_seq": 6,
+        "created_at": "2026-12-18T10:00:05Z"
+      }
+    ],
+    "attempt_events": [
+      {
+        "attempt_id": "att_001",
+        "from_state": "FENCING",
+        "to_state": "RESERVED",
+        "event_kind": "RESERVED",
+        "detail": {},
+        "at": "2026-12-18T10:00:05Z",
+        "txid": 1,
+        "exec_seq": 3
+      },
+      {
+        "attempt_id": "att_001",
+        "from_state": "RESERVED",
+        "to_state": "DISPATCHED",
+        "event_kind": "DISPATCH_MARKER",
+        "detail": {
+          "known_invalidation": "CLEAR",
+          "fence_observation": {
+            "observed_useq": 30,
+            "read_id": "rd_001",
+            "fence_id": "fnc_00000000000000000000000000000001"
+          }
+        },
+        "at": "2026-12-18T10:00:10Z",
+        "txid": 2,
+        "exec_seq": 4
+      },
+      {
+        "attempt_id": "att_001",
+        "from_state": "DISPATCHED",
+        "to_state": "SETTLED",
+        "event_kind": "RAIL_RESPONSE",
+        "detail": {
+          "rail_http_status": 200,
+          "outcome_recorded": true
+        },
+        "at": "2026-12-18T10:00:13Z",
+        "txid": 3,
+        "exec_seq": 5
+      },
+      {
+        "attempt_id": "att_001",
+        "from_state": "SETTLED",
+        "to_state": "SETTLED",
+        "event_kind": "FENCE_DISPOSITION",
+        "detail": {
+          "disposition": "CONSUME"
+        },
+        "at": "2026-12-18T10:00:16Z",
+        "txid": 4,
+        "exec_seq": 6
+      }
+    ],
+    "event_acks": [
+      {
+        "event_id": "ev_010",
+        "useq": 10,
+        "obligation_id": "obl_001",
+        "applied": true,
+        "at": "2026-12-18T10:00:04Z",
+        "exec_seq": 1
+      },
+      {
+        "event_id": "ev_020",
+        "useq": 20,
+        "obligation_id": "obl_001",
+        "applied": true,
+        "at": "2026-12-18T10:00:05Z",
+        "exec_seq": 2
+      },
+      {
+        "event_id": "ev_050",
+        "useq": 50,
+        "obligation_id": "obl_001",
+        "applied": true,
+        "at": "2026-12-18T10:00:18Z",
+        "exec_seq": 7
+      }
+    ],
+    "reported_outcomes": [
+      {
+        "attempt_id": "att_001",
+        "obligation_id": "obl_001",
+        "outcome": "SETTLED",
+        "reason_code": null,
+        "at": "2026-12-18T10:00:17Z",
+        "exec_seq": 8
+      }
+    ],
+    "resolution_intents": [],
+    "config": {
+      "reconciler_enabled": true,
+      "exit_guard_installed": true,
+      "mutant": null
+    }
+  },
+  "scenario": {
+    "manifest": {
+      "scenario_id": "orc-clean_u1_r1",
+      "steps": [
+        {
+          "n": 1,
+          "action": "hand-built from contract text sections 10.1, 10.3, 11.1 to 11.3 only",
+          "tag": null
+        }
+      ],
+      "expectations": {
+        "expected_findings": [],
+        "forbidden_findings": [],
+        "expected_attempt_states": {
+          "obl_001": [
+            "SETTLED"
+          ]
+        },
+        "expected_debits": {
+          "obl_001": 1
+        },
+        "timing_cases": []
+      },
+      "barriers": []
+    }
+  }
+}

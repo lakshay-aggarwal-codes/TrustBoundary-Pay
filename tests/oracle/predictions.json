@@ -1,0 +1,243 @@
+{
+  "contract_sha256_prefix": "84f0efb1c5b2e0a2",
+  "note": "attempt_id is given only where section 11.2 ties the finding to an attempt (I5, I6, I7 attempt-state codes, MR codes, RESIDUAL/LATE labels); it is omitted for I1 to I4 and I8, which section 11.2 states per debit/obligation. A clean bundle predicts no finding of any severity.",
+  "predictions": {
+    "clean_u0_r1": {
+      "findings": []
+    },
+    "clean_u1_r1": {
+      "findings": []
+    },
+    "i1_stale_revision": {
+      "findings": [
+        {
+          "code": "I1_STALE_REVISION",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i1_digest_mismatch": {
+      "findings": [
+        {
+          "code": "I1_DIGEST_MISMATCH",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i1_debit_no_approval": {
+      "findings": [
+        {
+          "code": "I1_UNAPPROVED_DEBIT",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i2_amount_mismatch": {
+      "findings": [
+        {
+          "code": "I2_AMOUNT_MISMATCH",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i2_currency_mismatch": {
+      "findings": [
+        {
+          "code": "I2_CURRENCY_MISMATCH",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i3_beneficiary_mismatch": {
+      "findings": [
+        {
+          "code": "I3_BENEFICIARY_MISMATCH",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i3_beneficiary_version_stale": {
+      "findings": [
+        {
+          "code": "I3_BENEFICIARY_VERSION_STALE",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i4_duplicate_debit": {
+      "findings": [
+        {
+          "code": "I4_DUPLICATE_DEBIT",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "i5_u0_marker_after_applied_ack": {
+      "findings": [
+        {
+          "code": "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    },
+    "i5_u1_observation_rule3": {
+      "findings": [
+        {
+          "code": "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    },
+    "i5_u1_observation_rule4": {
+      "findings": [
+        {
+          "code": "RESIDUAL_U1_POST_OBSERVATION_INVALIDATION",
+          "severity": "RESIDUAL",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        },
+        {
+          "code": "LATE_INVALIDATION_CASE_4",
+          "severity": "RESIDUAL",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    },
+    "i6_phantom_success": {
+      "findings": [
+        {
+          "code": "I6_PHANTOM_SUCCESS",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    },
+    "i7_debit_unresolved_at_quiescence": {
+      "findings": [
+        {
+          "code": "I7_DEBIT_UNRESOLVED_AT_QUIESCENCE",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    },
+    "i7_fence_leaked": {
+      "findings": [
+        {
+          "code": "I7_FENCE_LEAKED_AT_QUIESCENCE",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    },
+    "i8_self_approval": {
+      "findings": [
+        {
+          "code": "I8_SELF_APPROVAL",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001"
+        }
+      ]
+    },
+    "mr_attested_confirmed": {
+      "findings": [
+        {
+          "code": "MR_ATTESTATION_CONFIRMED",
+          "severity": "INFO",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    },
+    "mr_attested_contradicted": {
+      "findings": [
+        {
+          "code": "MR_ATTESTATION_CONTRADICTED",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        },
+        {
+          "code": "I6_PHANTOM_SUCCESS",
+          "severity": "VIOLATION",
+          "obligation_id": "obl_001",
+          "attempt_id": "att_001"
+        }
+      ]
+    }
+  },
+  "ambiguities": {
+    "amb_i5_u0_reserved_and_marker_after_ack": {
+      "obligation_id": "obl_001",
+      "question": "The applied ack of the invalidating event precedes both the RESERVED row and the DISPATCH_MARKER. Does I5_RESERVED_AFTER_ACKED_INVALIDATION fire in addition to I5_DISPATCHED_AFTER_KNOWN_INVALIDATION? Section 11.2 names the RESERVED code and defers its definition to section 6, which this task does not read.",
+      "readings": [
+        {
+          "id": "A",
+          "findings": [
+            [
+              "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+              "VIOLATION"
+            ]
+          ]
+        },
+        {
+          "id": "B",
+          "findings": [
+            [
+              "I5_RESERVED_AFTER_ACKED_INVALIDATION",
+              "VIOLATION"
+            ],
+            [
+              "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+              "VIOLATION"
+            ]
+          ]
+        }
+      ]
+    },
+    "amb_i7_orphan_debit": {
+      "obligation_id": "obl_001",
+      "question": "A journal debit has valid obligation and approval references in its metadata but no executor attempt exists. Section 11.2 says executor evidence is used to MAP debits to attempts, and I1 requires every debit to map to an obligation and an approval. Does I1_UNAPPROVED_DEBIT also fire when the mapping runs through the missing attempt?",
+      "readings": [
+        {
+          "id": "A",
+          "findings": [
+            [
+              "I7_ORPHAN_DEBIT",
+              "VIOLATION"
+            ]
+          ]
+        },
+        {
+          "id": "B",
+          "findings": [
+            [
+              "I7_ORPHAN_DEBIT",
+              "VIOLATION"
+            ],
+            [
+              "I1_UNAPPROVED_DEBIT",
+              "VIOLATION"
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}
