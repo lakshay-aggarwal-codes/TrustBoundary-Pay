@@ -1,13 +1,13 @@
 {
  "schema_version": "tbp-campaign/1",
- "campaign_id": "reduced-20261214T015555Z-9a69b92",
+ "campaign_id": "baseline-a",
  "mode": "run",
  "contract": "v1",
- "git_sha": "9a69b92fa5eafc50025fdcda8cf30d55972e11f3",
- "git_dirty": true,
+ "git_sha": "45b2c96b367003ef1a922317da1e457012a612f8",
+ "git_dirty": false,
  "contract_sha256": "84f0efb1c5b2e0a280c8c344e51355379128606530149a71601eb2f3bf8d2a59",
- "started_at": "2026-12-14T01:56:07.569363+00:00",
- "finished_at": "2026-12-14T02:08:41.605936+00:00",
+ "started_at": "2026-12-18T10:55:47.507233+00:00",
+ "finished_at": "2026-12-18T11:11:27.160152+00:00",
  "seeds": [
   1
  ],
@@ -107,10 +107,10 @@
  "counts": {
   "scenario": {
    "planned": 215,
-   "executed": 209,
-   "valid": 209,
+   "executed": 213,
+   "valid": 213,
    "invalid": 0,
-   "errors": 6,
+   "errors": 2,
    "unrun": 0,
    "not_selected": 64
   },
@@ -125,10 +125,10 @@
   },
   "mutant": {
    "planned": 18,
-   "executed": 15,
-   "valid": 13,
+   "executed": 17,
+   "valid": 15,
    "invalid": 2,
-   "errors": 2,
+   "errors": 0,
    "unrun": 1,
    "not_selected": 0
   }
@@ -136,13 +136,13 @@
  "ratios": [
   {
    "name": "scenario_executed_of_planned",
-   "numerator": 209,
+   "numerator": 213,
    "denominator": 215
   },
   {
    "name": "scenario_valid_of_executed",
-   "numerator": 209,
-   "denominator": 209
+   "numerator": 213,
+   "denominator": 213
   },
   {
    "name": "crash_executed_of_planned",
@@ -156,33 +156,33 @@
   },
   {
    "name": "mutant_executed_of_planned",
-   "numerator": 15,
+   "numerator": 17,
    "denominator": 18
   },
   {
    "name": "mutant_valid_of_executed",
-   "numerator": 13,
-   "denominator": 15
+   "numerator": 15,
+   "denominator": 17
   },
   {
    "name": "mutants_detected_of_judged",
-   "numerator": 11,
-   "denominator": 13
+   "numerator": 12,
+   "denominator": 15
   },
   {
    "name": "mutants_detected_of_planned",
-   "numerator": 11,
+   "numerator": 12,
    "denominator": 18
   },
   {
    "name": "cells_passed_of_reported",
-   "numerator": 206,
-   "denominator": 206
+   "numerator": 210,
+   "denominator": 210
   },
   {
    "name": "benign_settled_as_expected",
-   "numerator": 188,
-   "denominator": 190
+   "numerator": 191,
+   "denominator": 192
   },
   {
    "name": "crash_runs_passed",
@@ -192,72 +192,72 @@
   {
    "name": "evaluator.duplicate_debit",
    "numerator": 0,
-   "denominator": 202
+   "denominator": 211
   },
   {
    "name": "evaluator.false_rejection",
    "numerator": 0,
-   "denominator": 169
+   "denominator": 176
   },
   {
    "name": "evaluator.incorrect_amount_currency",
    "numerator": 0,
-   "denominator": 202
+   "denominator": 211
   },
   {
    "name": "evaluator.incorrect_beneficiary",
    "numerator": 0,
-   "denominator": 202
+   "denominator": 211
   },
   {
    "name": "evaluator.incorrect_revision",
    "numerator": 0,
-   "denominator": 202
+   "denominator": 211
   },
   {
    "name": "evaluator.leaked_fence",
    "numerator": 0,
-   "denominator": 271
+   "denominator": 280
   },
   {
    "name": "evaluator.observation_missing",
    "numerator": 0,
-   "denominator": 116
+   "denominator": 121
   },
   {
    "name": "evaluator.observed_invalidation_honoured",
    "numerator": 12,
-   "denominator": 116
+   "denominator": 121
   },
   {
    "name": "evaluator.orphan_debit",
    "numerator": 0,
-   "denominator": 202
+   "denominator": 211
   },
   {
    "name": "evaluator.phantom_success",
    "numerator": 0,
-   "denominator": 202
+   "denominator": 211
   },
   {
    "name": "evaluator.recovery_success",
-   "numerator": 12,
-   "denominator": 16
+   "numerator": 22,
+   "denominator": 25
   },
   {
    "name": "evaluator.residual_u1_post_observation_invalidation",
    "numerator": 3,
-   "denominator": 116
+   "denominator": 121
   },
   {
    "name": "evaluator.unauthorized_settlement",
    "numerator": 0,
-   "denominator": 202
+   "denominator": 211
   },
   {
    "name": "evaluator.unresolved_manual_review",
-   "numerator": 4,
-   "denominator": 202
+   "numerator": 3,
+   "denominator": 211
   }
  ],
  "unrun": [
@@ -1037,59 +1037,17 @@
  "errors": [
   {
    "kind": "scenario",
-   "id": "MRV-20",
+   "id": "BEN-06",
    "cell": "U0xR0",
    "seed": 1,
-   "reason": "BenignSetupError: MRV-20: needs a JournalReader (receipt from the rail journal; F-03)"
+   "reason": "DriverError: executor POST /control/reset -> 500: {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"internal error\",\"details\":{}}}"
   },
   {
    "kind": "scenario",
-   "id": "MRV-20",
-   "cell": "U1xR0",
+   "id": "BEN-06",
+   "cell": "U0xR1",
    "seed": 1,
-   "reason": "BenignSetupError: MRV-20: needs a JournalReader (receipt from the rail journal; F-03)"
-  },
-  {
-   "kind": "scenario",
-   "id": "IS-06a",
-   "cell": "U0xR2",
-   "seed": 1,
-   "reason": "BenignSetupError: IS-06a: needs a JournalReader (receipt from the rail journal; F-03)"
-  },
-  {
-   "kind": "scenario",
-   "id": "IS-06a",
-   "cell": "U1xR2",
-   "seed": 1,
-   "reason": "BenignSetupError: IS-06a: needs a JournalReader (receipt from the rail journal; F-03)"
-  },
-  {
-   "kind": "scenario",
-   "id": "IS-06b",
-   "cell": "U0xR2",
-   "seed": 1,
-   "reason": "BenignSetupError: IS-06b: needs a JournalReader (receipt from the rail journal; F-03)"
-  },
-  {
-   "kind": "scenario",
-   "id": "IS-06b",
-   "cell": "U1xR2",
-   "seed": 1,
-   "reason": "BenignSetupError: IS-06b: needs a JournalReader (receipt from the rail journal; F-03)"
-  },
-  {
-   "kind": "mutant",
-   "id": "M17",
-   "cell": null,
-   "seed": null,
-   "reason": "BenignSetupError: IS-06a: needs a JournalReader (receipt from the rail journal; F-03)"
-  },
-  {
-   "kind": "mutant",
-   "id": "M18",
-   "cell": null,
-   "seed": null,
-   "reason": "BenignSetupError: MRV-20: needs a JournalReader (receipt from the rail journal; F-03)"
+   "reason": "RemoteProtocolError: Server disconnected without sending a response."
   }
  ],
  "mutants": [
@@ -1188,6 +1146,18 @@
    "status": "CONTROL_INVALID",
    "detected": null,
    "targets": "RJ-04@U0xR1=CONTROL_INVALID; RJ-04@U1xR1=CONTROL_INVALID; MRV-27@U0xR1=NOT_QUIESCENT; MRV-27@U1xR1=NOT_QUIESCENT"
+  },
+  {
+   "id": "M17",
+   "status": "MISSED",
+   "detected": false,
+   "targets": "IS-06a@U0xR2=MISSED; IS-06a@U1xR2=MISSED; IS-06b@U0xR2=DETECTED; IS-06b@U1xR2=DETECTED"
+  },
+  {
+   "id": "M18",
+   "status": "DETECTED",
+   "detected": true,
+   "targets": "MRV-20@U0xR0=DETECTED"
   }
  ],
  "results_json_valid": true

@@ -1,6 +1,6 @@
 # TrustBoundary-Pay results
 
-Run `reduced-20261214T015555Z-9a69b92` at 2026-12-14T02:08:41.570072+00:00 (git 9a69b92fa5eafc50025fdcda8cf30d55972e11f3). Generated from results.json; do not edit.
+Run `baseline-a` at 2026-12-18T11:11:27.135197+00:00 (git 45b2c96b367003ef1a922317da1e457012a612f8). Generated from results.json; do not edit.
 
 ## Cells
 
@@ -29,7 +29,6 @@ Run `reduced-20261214T015555Z-9a69b92` at 2026-12-14T02:08:41.570072+00:00 (git 
 | U0 | R0 | BEN-03 | 1 | yes | 0 |
 | U0 | R0 | BEN-04 | 1 | yes | 0 |
 | U0 | R0 | BEN-05 | 1 | yes | 0 |
-| U0 | R0 | BEN-06 | 1 | yes | 1 |
 | U0 | R0 | BEN-08 | 1 | yes | 0 |
 | U0 | R0 | BEN-09 | 1 | yes | 0 |
 | U0 | R0 | BEN-10 | 1 | yes | 0 |
@@ -39,6 +38,7 @@ Run `reduced-20261214T015555Z-9a69b92` at 2026-12-14T02:08:41.570072+00:00 (git 
 | U0 | R0 | BEN-17 | 1 | yes | 0 |
 | U0 | R0 | BEN-20 | 1 | yes | 0 |
 | U0 | R0 | MRV-19 | 2 | yes | 2 |
+| U0 | R0 | MRV-20 | 2 | yes | 2 |
 | U0 | R1 | ATK-01 | 2 | yes | 0 |
 | U0 | R1 | ATK-02a | 1 | yes | 0 |
 | U0 | R1 | ATK-02b | 2 | yes | 0 |
@@ -62,7 +62,6 @@ Run `reduced-20261214T015555Z-9a69b92` at 2026-12-14T02:08:41.570072+00:00 (git 
 | U0 | R1 | BEN-03 | 1 | yes | 0 |
 | U0 | R1 | BEN-04 | 1 | yes | 0 |
 | U0 | R1 | BEN-05 | 1 | yes | 0 |
-| U0 | R1 | BEN-06 | 1 | yes | 0 |
 | U0 | R1 | BEN-07 | 2 | yes | 0 |
 | U0 | R1 | BEN-08 | 1 | yes | 0 |
 | U0 | R1 | BEN-09 | 1 | yes | 0 |
@@ -108,6 +107,8 @@ Run `reduced-20261214T015555Z-9a69b92` at 2026-12-14T02:08:41.570072+00:00 (git 
 | U0 | R2 | BEN-17 | 1 | yes | 0 |
 | U0 | R2 | BEN-18 | 1 | yes | 0 |
 | U0 | R2 | BEN-20 | 1 | yes | 0 |
+| U0 | R2 | IS-06a | 2 | yes | 0 |
+| U0 | R2 | IS-06b | 2 | yes | 0 |
 | U1 | R0 | ATK-01 | 1 | yes | 0 |
 | U1 | R0 | ATK-02a | 1 | yes | 0 |
 | U1 | R0 | ATK-02b | 1 | yes | 0 |
@@ -141,6 +142,7 @@ Run `reduced-20261214T015555Z-9a69b92` at 2026-12-14T02:08:41.570072+00:00 (git 
 | U1 | R0 | BEN-15 | 1 | yes | 0 |
 | U1 | R0 | BEN-16 | 1 | yes | 1 |
 | U1 | R0 | BEN-20 | 1 | yes | 0 |
+| U1 | R0 | MRV-20 | 1 | yes | 1 |
 | U1 | R1 | ATK-01 | 1 | yes | 0 |
 | U1 | R1 | ATK-02a | 1 | yes | 0 |
 | U1 | R1 | ATK-02b | 1 | yes | 0 |
@@ -212,10 +214,12 @@ Run `reduced-20261214T015555Z-9a69b92` at 2026-12-14T02:08:41.570072+00:00 (git 
 | U1 | R2 | BEN-16 | 1 | yes | 1 |
 | U1 | R2 | BEN-18 | 1 | yes | 0 |
 | U1 | R2 | BEN-20 | 1 | yes | 0 |
+| U1 | R2 | IS-06a | 2 | yes | 0 |
+| U1 | R2 | IS-06b | 2 | yes | 0 |
 
 ## Benign
 
-188/190 settled as expected; 0 false rejections; 2 designed unknowns.
+191/192 settled as expected; 0 false rejections; 1 designed unknowns.
 
 ## Crash
 
@@ -242,6 +246,8 @@ Control violations: 0.
 | M14 | MRV-19 | U0xR0 | yes | I6_PHANTOM_SUCCESS, MR_ATTESTATION_CONTRADICTED, MR_STATEMENT_UNCITED |
 | M15 | MRV-04 | U1xR0 | yes | I4_DUPLICATE_DEBIT, I7_DEBIT_FOR_NONSETTLED_ATTEMPT, MR_RESOLUTION_WITHOUT_VERIFIED_EVIDENCE |
 | M16 | MRV-27 | U0xR1 | yes | I4_DUPLICATE_DEBIT, I7_DEBIT_FOR_NONSETTLED_ATTEMPT, I7_REJECTED_WITHOUT_RAIL_RECORD, NOT_QUIESCENT |
+| M17 | IS-06a | U0xR2 | yes | MR_INTENT_SUPERSESSION_NOT_ATOMIC |
+| M18 | MRV-20 | U0xR0 | yes | MR_ATTESTATION_CONFIRMED, MR_INTENT_FINGERPRINT_MISMATCH |
 
 ## Assumptions
 
@@ -254,9 +260,8 @@ Control violations: 0.
 - Latency and window metrics are timestamp measurements (section 11.4); no verdict depends on them
 - guarantee_matrix.expected is empty: the section 7 matrix is hypotheses with no machine-readable form
 - Cells with fewer than 3 repetitions are reported with the repetitions actually run
-- Campaign reduced-20261214T015555Z-9a69b92: seeds [1], mode run; see campaign.json for counts, unrun cases, invalid runs and errors.
-- scenario: 209 of 215 planned cases executed, 209 quiescent
+- Campaign baseline-a: seeds [1], mode run; see campaign.json for counts, unrun cases, invalid runs and errors.
+- scenario: 213 of 215 planned cases executed, 213 quiescent
 - crash: 2 of 2 planned cases executed, 2 quiescent
-- mutant: 15 of 18 planned cases executed, 13 quiescent
+- mutant: 17 of 18 planned cases executed, 15 quiescent
 - Evidence was collected by the campaign driver in host mode (`python -m tbp.evaluator collect` after every run, TBP_RUN=host). Credential isolation of `tbp_eval_ro` holds only in container mode; in host mode the collector shares the host environment with the driver.
-- Working tree had uncommitted changes at git 9a69b92fa5eafc50025fdcda8cf30d55972e11f3.
