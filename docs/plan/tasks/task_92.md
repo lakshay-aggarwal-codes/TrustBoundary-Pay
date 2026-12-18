@@ -1,6 +1,6 @@
 # Task 92 — Final report: fill the numbers and trace every claim
 
-Lane: Docs | Branch: `task/92-fill-final-report` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Docs | Branch: `docs/research-report` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 2 (round 7)
 Phase: Round 7 (Dec 24)
 Allowed paths: `docs/report/**`, `handoff/tasks/task_92.md` (lead-owned; no invented numbers)
@@ -23,5 +23,5 @@ Done when:
 - Every number traces to a file in the manifest.
 
 Handoff: write the new file `handoff/tasks/task_92.md` (create it; do not edit any other handoff file).
-Commit message: `Task 92: Fill final report`
+Commit message: `Fill final report` (the lead's script writes the subject `docs(research-report): fill final report` and the trailer `Task: 92`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

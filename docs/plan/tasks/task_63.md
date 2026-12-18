@@ -1,6 +1,6 @@
 # Task 63 — Red team: authorization matrix (every route against every token)
 
-Lane: Red team B (API) | Branch: `task/63-add-authz-matrix` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T12`
+Lane: Red team B (API) | Branch: `security/api-surface` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T12`
 Agent: Claude 4 (round 2)
 Phase: Round 2 (Dec 19)
 Allowed paths: `tests/redteam/api/**`, `handoff/tasks/task_63.md`
@@ -22,5 +22,5 @@ Done when:
 - Each deviation is a finding with a reproduction.
 
 Handoff: write the new file `handoff/tasks/task_63.md` (create it; do not edit any other handoff file).
-Commit message: `Task 63: Add authz matrix`
+Commit message: `Add authz matrix` (the lead's script writes the subject `test(api-surface): add authz matrix` and the trailer `Task: 63`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

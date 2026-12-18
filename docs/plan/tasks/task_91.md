@@ -1,6 +1,6 @@
 # Task 91 — Demo dashboard and recording script
 
-Lane: Docs | Branch: `task/91-add-demo-dashboard` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Docs | Branch: `docs/release` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 1 (round 7)
 Phase: Round 7 (Dec 24)
 Allowed paths: `docs/demo/**`, `docs/demo.md`, `scripts/build_dashboard.py`, `handoff/tasks/task_91.md` (lead-owned; no contract or service code)
@@ -22,5 +22,5 @@ Done when:
 - The page contains no number that is absent from the JSON files.
 
 Handoff: write the new file `handoff/tasks/task_91.md` (create it; do not edit any other handoff file).
-Commit message: `Task 91: Add demo dashboard`
+Commit message: `Add demo dashboard` (the lead's script writes the subject `feat(release): add demo dashboard` and the trailer `Task: 91`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

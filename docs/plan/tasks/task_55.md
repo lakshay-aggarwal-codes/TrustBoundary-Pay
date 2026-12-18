@@ -1,6 +1,6 @@
 # Task 55 — Red team: evaluator fail-closed and vacuous-pass audit
 
-Lane: Red team A (evidence) | Branch: `task/55-add-failclosed-audit` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T11`
+Lane: Red team A (evidence) | Branch: `security/evidence-integrity` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T11`
 Agent: Claude 3 (round 1)
 Phase: Round 1 (Dec 18)
 Allowed paths: `tests/redteam/evidence/**`, `handoff/tasks/task_55.md` (tests only; never edit `src/`)
@@ -24,5 +24,5 @@ Done when:
 - Each failing case is a finding with a reproduction; none is hidden by editing an expectation.
 
 Handoff: write the new file `handoff/tasks/task_55.md` (create it; do not edit any other handoff file).
-Commit message: `Task 55: Add fail-closed audit`
+Commit message: `Add fail-closed audit` (the lead's script writes the subject `test(evidence-integrity): add fail-closed audit` and the trailer `Task: 55`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

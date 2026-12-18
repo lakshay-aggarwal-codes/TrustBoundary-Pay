@@ -1,6 +1,6 @@
 # Task 70 — Triage the four unexplained mutant results (M03, M05, M15, M16)
 
-Lane: Campaign | Branch: `task/70-triage-open-mutants` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Campaign | Branch: `feature/mutation-coverage` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 4 (round 3)
 Phase: Round 3 (Dec 20)
 Allowed paths: `results/triage_mutants.md`, `handoff/tasks/task_70.md`
@@ -17,5 +17,5 @@ Done when:
 - Every proposed fix names its lane and file.
 
 Handoff: write the new file `handoff/tasks/task_70.md` (create it; do not edit any other handoff file).
-Commit message: `Task 70: Triage open mutants`
+Commit message: `Triage open mutants` (the lead's script writes the subject `docs(mutation-coverage): triage open mutants` and the trailer `Task: 70`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`.

@@ -1,6 +1,6 @@
 # Task 90 — Red-team report: counts, survivors, residual risk
 
-Lane: Docs (red team) | Branch: `task/90-add-redteam-report` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Docs (red team) | Branch: `docs/red-team-reports` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: ChatGPT (round 6)
 Phase: Round 6 (Dec 23)
 Allowed paths: `docs/redteam/REDTEAM_REPORT.md`, `docs/validity.md` (append one section), `handoff/tasks/task_90.md` (lead-owned; no code)
@@ -20,6 +20,6 @@ Done when:
 - Every number traces to a handoff or result file; every survivor has a disposition.
 
 Handoff: write the new file `handoff/tasks/task_90.md` (create it; do not edit any other handoff file).
-Commit message: `Task 90: Add red-team report`
+Commit message: `Add red-team report` (the lead's script writes the subject `docs(red-team-reports): add red-team report` and the trailer `Task: 90`)
 Agent notes (ChatGPT): you may not be able to run PostgreSQL, Docker or the evaluator. Where a command cannot run, write the exact command for the lead to run and mark the result UNVERIFIED; never invent output. If you cannot create a zip file, output every file in full, each in its own code block headed by its repository path, and say so; the lead will save them under the repository root and zip them.
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

@@ -1,6 +1,6 @@
 # Task 54 — Evaluator: FIXTURE bundles for MRV-28, MRV-29, MRV-30
 
-Lane: Evaluator | Branch: `task/54-add-mrv-28` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T3`
+Lane: Evaluator | Branch: `test/evaluator-fixtures` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T3`
 Agent: Claude 2 (round 1)
 Phase: Round 1 (Dec 18)
 Allowed paths: `src/tbp/evaluator/**`, `tests/evaluator/**`, `handoff/tasks/task_54.md`
@@ -22,5 +22,5 @@ Done when:
 - No existing test is weakened.
 
 Handoff: write the new file `handoff/tasks/task_54.md` (create it; do not edit any other handoff file).
-Commit message: `Task 54: Add MRV 28 to 30 fixtures`
+Commit message: `Add MRV 28 to 30 fixtures` (the lead's script writes the subject `test(evaluator-fixtures): add MRV 28 to 30 fixtures` and the trailer `Task: 54`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

@@ -1,6 +1,6 @@
 # Task 77 — Executor: implement the held-out mutants as switches
 
-Lane: Executor | Branch: `task/77-add-heldout-mutants` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T4`
+Lane: Executor | Branch: `feature/mutation-coverage` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T4`
 Agent: Claude 4 (round 4)
 Phase: Round 4 (Dec 21)
 Allowed paths: `src/tbp/executor/**`, `tests/executor/**`, `handoff/tasks/task_77.md`
@@ -21,5 +21,5 @@ Done when:
 - Eight switches exist, off by default, each with a test; specs are unchanged.
 
 Handoff: write the new file `handoff/tasks/task_77.md` (create it; do not edit any other handoff file).
-Commit message: `Task 77: Add held-out mutants`
+Commit message: `Add held-out mutants` (the lead's script writes the subject `feat(mutation-coverage): add held-out mutants` and the trailer `Task: 77`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

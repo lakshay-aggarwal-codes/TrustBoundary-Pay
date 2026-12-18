@@ -1,6 +1,6 @@
 # Task 96 — TEMPLATE: fix one red-team finding in its owning lane
 
-Lane: Owning lane | Branch: `task/96-fix-one-finding` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh <T3|T4|T2|T1|T5>`
+Lane: Owning lane | Branch: `fix/red-team-findings` (long-lived; the lead adds a manifest row `96a`, `96b`, ... to `docs/plan/branches.tsv` per finding, with type `fix`) | Path check: `scripts/check_allowed_paths.sh <T3|T4|T2|T1|T5>`
 Phase: Whenever a finding needs a fix
 Allowed paths: the owning lane's usual paths, plus one regression test (the lead copies this file to `task_96a.md`, `task_96b.md`, and so on, one per finding)
 Needs accepted first: the finding is reproduced in a handoff

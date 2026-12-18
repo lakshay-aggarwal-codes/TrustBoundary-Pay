@@ -1,6 +1,6 @@
 # Task 64 — Red team: output injection and secret leakage in every report
 
-Lane: Red team A (evidence) | Branch: `task/64-add-injection-tests` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T11`
+Lane: Red team A (evidence) | Branch: `security/evidence-integrity` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T11`
 Agent: Claude 5 (round 2)
 Phase: Round 2 (Dec 19)
 Allowed paths: `tests/redteam/evidence/**`, `handoff/tasks/task_64.md`
@@ -21,5 +21,5 @@ Done when:
 - Every writer is covered; every failure is a finding; the scan command is quoted.
 
 Handoff: write the new file `handoff/tasks/task_64.md` (create it; do not edit any other handoff file).
-Commit message: `Task 64: Add injection tests`
+Commit message: `Add injection tests` (the lead's script writes the subject `test(evidence-integrity): add injection tests` and the trailer `Task: 64`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

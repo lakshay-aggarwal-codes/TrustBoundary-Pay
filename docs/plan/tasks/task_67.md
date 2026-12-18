@@ -1,6 +1,6 @@
 # Task 67 — Evaluator: classify the failing fixtures and compare against the blind oracle
 
-Lane: Evaluator | Branch: `task/67-classify-failing-fixtures` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T3`
+Lane: Evaluator | Branch: `test/evaluator-fixtures` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T3`
 Agent: Claude 1 (round 3)
 Phase: Round 3 (Dec 20)
 Allowed paths: `src/tbp/evaluator/**`, `tests/evaluator/**`, `handoff/tasks/task_67.md`
@@ -23,5 +23,5 @@ Done when:
 - The handoff lists the contract ambiguities as ruling requests.
 
 Handoff: write the new file `handoff/tasks/task_67.md` (create it; do not edit any other handoff file).
-Commit message: `Task 67: Classify failing fixtures`
+Commit message: `Classify failing fixtures` (the lead's script writes the subject `test(evaluator-fixtures): classify failing fixtures` and the trailer `Task: 67`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

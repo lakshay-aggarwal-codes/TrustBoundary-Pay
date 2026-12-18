@@ -1,6 +1,6 @@
 # Task 87 — Campaign analysis layer: counts, determinism, pairing, fuzz summary
 
-Lane: Campaign | Branch: `task/87-add-campaign-analysis` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Campaign | Branch: `eval/campaign` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 1 (round 6)
 Phase: Round 6 (Dec 23)
 Allowed paths: `scripts/analysis/**`, `results/**`, `handoff/tasks/task_87.md` (lead-owned)
@@ -26,5 +26,5 @@ Done when:
 - The synthetic test matches the hand calculation.
 
 Handoff: write the new file `handoff/tasks/task_87.md` (create it; do not edit any other handoff file).
-Commit message: `Task 87: Add campaign analysis`
+Commit message: `Add campaign analysis` (the lead's script writes the subject `feat(campaign): add campaign analysis` and the trailer `Task: 87`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

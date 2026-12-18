@@ -1,6 +1,6 @@
 # Task 79 — Report skeleton, claims table and architecture figure
 
-Lane: Docs | Branch: `task/79-add-report-skeleton` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Docs | Branch: `docs/research-report` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Gemini (round 4)
 Phase: Round 4 (Dec 21)
 Allowed paths: `docs/report/**`, `docs/figures/**`, `handoff/tasks/task_79.md` (lead-owned; no code or contract edits)
@@ -21,6 +21,6 @@ Done when:
 - The figure shows the trust boundary and the read-only role.
 
 Handoff: write the new file `handoff/tasks/task_79.md` (create it; do not edit any other handoff file).
-Commit message: `Task 79: Add report skeleton`
+Commit message: `Add report skeleton` (the lead's script writes the subject `docs(research-report): add report skeleton` and the trailer `Task: 79`)
 Agent notes (Gemini): you may not be able to run PostgreSQL, Docker or the evaluator. Where a command cannot run, write the exact command for the lead to run and mark the result UNVERIFIED; never invent output. If you cannot create a zip file, output every file in full, each in its own code block headed by its repository path, and say so; the lead will save them under the repository root and zip them.
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

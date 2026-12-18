@@ -1,43 +1,43 @@
-# task	branch	path_check	workstream	round	agent	prio	commit_message	needs_merged_first
-53	task/53-propose-journal-ruling	lead	journal	R1	Claude 1	P0	Propose journal ruling	none
-54	task/54-add-mrv-28	T3	evaluator	R1	Claude 2	P0	Add MRV 28 to 30 fixtures	none
-55	task/55-add-failclosed-audit	T11	redteam	R1	Claude 3	P0	Add fail-closed audit	none
-56	task/56-add-tamper-suite	T11	redteam	R1	Claude 4	P0	Add tamper suite	none
-57	task/57-freeze-baseline-results	lead	campaign	R1	Claude 5	P0	Freeze baseline results	none
-58	task/58-add-blind-oracle	T10	oracle	R1	ChatGPT	P0	Add blind oracle bundles	none
-59	task/59-add-related-work	lead	release	R1	Gemini	P1	Add related work	none
-60	task/60-add-journal-read	lead	journal	R2	Claude 1	P0	Add journal read path	53
-61	task/61-add-mrv-31	T3	evaluator	R2	Claude 2	P0	Add MRV 31 and RJ fixtures	none
-62	task/62-explain-campaign-ratios	T3	evaluator	R2	Claude 3	P0	Explain campaign ratios	none
-63	task/63-add-authz-matrix	T12	redteam	R2	Claude 4	P0	Add authz matrix	none
-64	task/64-add-injection-tests	T11	redteam	R2	Claude 5	P0	Add injection tests	none
-65	task/65-add-heldout-mutant	T10	oracle	R2	ChatGPT	P1	Add held-out mutant specs	none
-66	task/66-add-attack-catalogue	lead	redteam	R2	Gemini	P0	Add attack catalogue	none
-67	task/67-classify-failing-fixtures	T3	evaluator	R3	Claude 1	P0	Classify failing fixtures	58
-68	task/68-add-journal-reader	T5	journal	R3	Claude 2	P0	Add journal reader	60
-69	task/69-compare-guarantee-matrix	T3	evaluator	R3	Claude 3	P0	Compare guarantee matrix	none
-70	task/70-triage-open-mutants	lead	mutants	R3	Claude 4	P0	Triage open mutants	none
-71	task/71-add-digest-attacks	T12	redteam	R3	Claude 5	P1	Add digest attacks	none
-72	task/72-add-threat-model	lead	release	R3	ChatGPT	P0	Add threat model	none
-73	task/73-add-ci-workflow	lead	release	R3	Gemini	P1	Add CI workflow	none
-74	task/74-add-property-tests	T3	evaluator	R4	Claude 1	P0	Add property tests	none
-75	task/75-add-evaluator-selfmutation	T3	evaluator	R4	Claude 2	P1	Add evaluator self-mutation	none
-76	task/76-add-m02-scenario	T5	mutants	R4	Claude 3	P1	Add M02 scenario	none
-77	task/77-add-heldout-mutants	T4	mutants	R4	Claude 4	P1	Add held-out mutants	65
-78	task/78-add-api-abuse	T12	redteam	R4	Claude 5	P1	Add API abuse tests	none
-79	task/79-add-report-skeleton	lead	release	R4	Gemini	P0	Add report skeleton	none
-80	task/80-run-final-campaign	lead	campaign	R5	Claude 1	P0	Run final campaign	68,69,76
-81	task/81-add-seeded-fuzzer	T5	mutants	R5	Claude 2	P1	Add seeded fuzzer	none
-82	task/82-add-ref-collision	T12	redteam	R5	Claude 3	P1	Add ref collision tests	none
-83	task/83-run-heldout-mutants	T5	mutants	R5	Claude 4	P1	Run held-out mutants	68,76,77
-84	task/84-add-security-checklist	lead	release	R5	Claude 5	P1	Add security checklist	none
-85	task/85-record-attacker-session	T8	redteam	R5	ChatGPT	P1	Record attacker session	55,56,63,64
-86	task/86-record-evaluator-review	T8	evaluator	R5	Gemini	P1	Record evaluator review	67,74,75,79
-87	task/87-add-campaign-analysis	lead	campaign	R6	Claude 1	P0	Add campaign analysis	80,81
-88	task/88-add-reproducibility-pack	lead	campaign	R6	Claude 2	P0	Add reproducibility pack	80
-89	task/89-check-container-collection	lead	campaign	R6	Claude 3	P1	Check container collection	80
-90	task/90-add-redteam-report	lead	redteam	R6	ChatGPT	P1	Add red-team report	56,63,64,78,82,83,85
-91	task/91-add-demo-dashboard	lead	release	R7	Claude 1	P1	Add demo dashboard	87
-92	task/92-fill-final-report	lead	release	R7	Claude 2	P0	Fill final report	59,72,80,87,88,90
-93	task/93-record-release-review	T8	release	R8	Gemini	P0	Record release review	92
-94	task/94-add-release-files	lead	release	R9	ChatGPT	P0	Add release files	93
+# task	branch	path_check	commit_type	round	agent	prio	commit_message	needs_merged_first	old_branch
+53	feature/rail-journal-access	lead	docs	R1	Claude 1	P0	Propose journal ruling	none	task/53-propose-journal-ruling
+54	test/evaluator-fixtures	T3	test	R1	Claude 2	P0	Add MRV 28 to 30 fixtures	none	task/54-add-mrv-28
+55	security/evidence-integrity	T11	test	R1	Claude 3	P0	Add fail-closed audit	none	task/55-add-failclosed-audit
+56	security/evidence-integrity	T11	test	R1	Claude 4	P0	Add tamper suite	none	task/56-add-tamper-suite
+57	eval/campaign	lead	chore	R1	Claude 5	P0	Freeze baseline results	none	task/57-freeze-baseline-results
+58	test/blind-oracle	T10	test	R1	ChatGPT	P0	Add blind oracle bundles	none	task/58-add-blind-oracle
+59	docs/research-report	lead	docs	R1	Gemini	P1	Add related work	none	task/59-add-related-work
+60	feature/rail-journal-access	lead	feat	R2	Claude 1	P0	Add journal read path	53	task/60-add-journal-read
+61	test/evaluator-fixtures	T3	test	R2	Claude 2	P0	Add MRV 31 and RJ fixtures	none	task/61-add-mrv-31
+62	test/evaluator-fixtures	T3	feat	R2	Claude 3	P0	Explain campaign ratios	none	task/62-explain-campaign-ratios
+63	security/api-surface	T12	test	R2	Claude 4	P0	Add authz matrix	none	task/63-add-authz-matrix
+64	security/evidence-integrity	T11	test	R2	Claude 5	P0	Add injection tests	none	task/64-add-injection-tests
+65	test/blind-oracle	T10	docs	R2	ChatGPT	P1	Add held-out mutant specs	none	task/65-add-heldout-mutant
+66	docs/red-team-reports	lead	docs	R2	Gemini	P0	Add attack catalogue	none	task/66-add-attack-catalogue
+67	test/evaluator-fixtures	T3	test	R3	Claude 1	P0	Classify failing fixtures	58	task/67-classify-failing-fixtures
+68	feature/rail-journal-access	T5	feat	R3	Claude 2	P0	Add journal reader	60	task/68-add-journal-reader
+69	test/evaluator-fixtures	T3	test	R3	Claude 3	P0	Compare guarantee matrix	none	task/69-compare-guarantee-matrix
+70	feature/mutation-coverage	lead	docs	R3	Claude 4	P0	Triage open mutants	none	task/70-triage-open-mutants
+71	security/api-surface	T12	test	R3	Claude 5	P1	Add digest attacks	none	task/71-add-digest-attacks
+72	docs/research-report	lead	docs	R3	ChatGPT	P0	Add threat model	none	task/72-add-threat-model
+73	build/reproducibility-ci	lead	ci	R3	Gemini	P1	Add CI workflow	none	task/73-add-ci-workflow
+74	test/evaluator-hardening	T3	test	R4	Claude 1	P0	Add property tests	none	task/74-add-property-tests
+75	test/evaluator-hardening	T3	test	R4	Claude 2	P1	Add evaluator self-mutation	none	task/75-add-evaluator-selfmutation
+76	feature/mutation-coverage	T5	feat	R4	Claude 3	P1	Add M02 scenario	none	task/76-add-m02-scenario
+77	feature/mutation-coverage	T4	feat	R4	Claude 4	P1	Add held-out mutants	65	task/77-add-heldout-mutants
+78	security/api-surface	T12	test	R4	Claude 5	P1	Add API abuse tests	none	task/78-add-api-abuse
+79	docs/research-report	lead	docs	R4	Gemini	P0	Add report skeleton	none	task/79-add-report-skeleton
+80	eval/campaign	lead	chore	R5	Claude 1	P0	Run final campaign	68,69,76	task/80-run-final-campaign
+81	feature/mutation-coverage	T5	feat	R5	Claude 2	P1	Add seeded fuzzer	none	task/81-add-seeded-fuzzer
+82	security/api-surface	T12	test	R5	Claude 3	P1	Add ref collision tests	none	task/82-add-ref-collision
+83	feature/mutation-coverage	T5	test	R5	Claude 4	P1	Run held-out mutants	68,76,77	task/83-run-heldout-mutants
+84	docs/research-report	lead	docs	R5	Claude 5	P1	Add security checklist	none	task/84-add-security-checklist
+85	review/independent-reviews	T8	docs	R5	ChatGPT	P1	Record attacker session	55,56,63,64	task/85-record-attacker-session
+86	review/independent-reviews	T8	docs	R5	Gemini	P1	Record evaluator review	67,74,75,79	task/86-record-evaluator-review
+87	eval/campaign	lead	feat	R6	Claude 1	P0	Add campaign analysis	80,81	task/87-add-campaign-analysis
+88	build/reproducibility-ci	lead	build	R6	Claude 2	P0	Add reproducibility pack	80	task/88-add-reproducibility-pack
+89	build/reproducibility-ci	lead	test	R6	Claude 3	P1	Check container collection	80	task/89-check-container-collection
+90	docs/red-team-reports	lead	docs	R6	ChatGPT	P1	Add red-team report	56,63,64,78,82,83,85	task/90-add-redteam-report
+91	docs/release	lead	feat	R7	Claude 1	P1	Add demo dashboard	87	task/91-add-demo-dashboard
+92	docs/research-report	lead	docs	R7	Claude 2	P0	Fill final report	59,72,80,87,88,90	task/92-fill-final-report
+93	review/independent-reviews	T8	docs	R8	Gemini	P0	Record release review	92	task/93-record-release-review
+94	docs/release	lead	chore	R9	ChatGPT	P0	Add release files	93	task/94-add-release-files

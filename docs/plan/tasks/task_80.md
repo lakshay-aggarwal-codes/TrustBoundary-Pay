@@ -1,6 +1,6 @@
 # Task 80 — Final campaign on a clean commit (lead runs; agent only prepares)
 
-Lane: Campaign | Branch: `task/80-run-final-campaign` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Campaign | Branch: `eval/campaign` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 1 (round 5)
 Phase: Round 5 (Dec 22)
 Allowed paths: `scripts/**`, `docs/campaign/**`, `results/**`, `handoff/tasks/task_80.md`
@@ -17,5 +17,5 @@ Done when:
 - The campaign result is tied to one clean SHA, `dirty` is false in `campaign.json`, and the second run has no verdict diff.
 
 Handoff: write the new file `handoff/tasks/task_80.md` (create it; do not edit any other handoff file).
-Commit message: `Task 80: Run final campaign`
+Commit message: `Run final campaign` (the lead's script writes the subject `chore(campaign): run final campaign` and the trailer `Task: 80`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`.

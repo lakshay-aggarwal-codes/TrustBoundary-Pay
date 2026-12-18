@@ -1,6 +1,6 @@
 # Task 75 — Evaluator: self-mutation of the decision lines
 
-Lane: Evaluator | Branch: `task/75-add-evaluator-selfmutation` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T3`
+Lane: Evaluator | Branch: `test/evaluator-hardening` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T3`
 Agent: Claude 2 (round 4)
 Phase: Round 4 (Dec 21)
 Allowed paths: `src/tbp/evaluator/**`, `tests/evaluator/**`, `handoff/tasks/task_75.md`
@@ -23,5 +23,5 @@ Done when:
 - Handoff gives the K of N before and after, and the list of new tests.
 
 Handoff: write the new file `handoff/tasks/task_75.md` (create it; do not edit any other handoff file).
-Commit message: `Task 75: Add evaluator self-mutation`
+Commit message: `Add evaluator self-mutation` (the lead's script writes the subject `test(evaluator-hardening): add evaluator self-mutation` and the trailer `Task: 75`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

@@ -1,6 +1,6 @@
 # Task 76 — Adversary: scenario and ID for mutant M02 (unsafe amend, then request on the old approval)
 
-Lane: Adversary | Branch: `task/76-add-m02-scenario` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T5`
+Lane: Adversary | Branch: `feature/mutation-coverage` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T5`
 Agent: Claude 3 (round 4)
 Phase: Round 4 (Dec 21)
 Allowed paths: `src/tbp/adversary/**`, `tests/adversary/**`, `handoff/tasks/task_76.md`
@@ -16,5 +16,5 @@ Done when:
 - M02 has a scenario and is no longer NO_SCENARIO in a dry run.
 
 Handoff: write the new file `handoff/tasks/task_76.md` (create it; do not edit any other handoff file).
-Commit message: `Task 76: Add M02 scenario`
+Commit message: `Add M02 scenario` (the lead's script writes the subject `feat(mutation-coverage): add M02 scenario` and the trailer `Task: 76`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`.

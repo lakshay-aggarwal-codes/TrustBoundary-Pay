@@ -1,6 +1,6 @@
 # Task 88 — Reproducibility pack: make repro and hash manifest
 
-Lane: Campaign | Branch: `task/88-add-reproducibility-pack` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Campaign | Branch: `build/reproducibility-ci` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 2 (round 6)
 Phase: Round 6 (Dec 23)
 Allowed paths: `scripts/repro.sh`, `scripts/manifest.py`, `Makefile` (the `repro` target only), `results/manifest.json`, `docs/reproduce.md`, `handoff/tasks/task_88.md` (lead-owned)
@@ -22,5 +22,5 @@ Done when:
 - The lead has followed `docs/reproduce.md` on a clean clone.
 
 Handoff: write the new file `handoff/tasks/task_88.md` (create it; do not edit any other handoff file).
-Commit message: `Task 88: Add reproducibility pack`
+Commit message: `Add reproducibility pack` (the lead's script writes the subject `build(reproducibility-ci): add reproducibility pack` and the trailer `Task: 88`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

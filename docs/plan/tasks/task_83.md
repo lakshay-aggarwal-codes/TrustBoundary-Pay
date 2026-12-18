@@ -1,6 +1,6 @@
 # Task 83 — Adversary: run the held-out mutants and report generalization
 
-Lane: Adversary | Branch: `task/83-run-heldout-mutants` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T5`
+Lane: Adversary | Branch: `feature/mutation-coverage` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T5`
 Agent: Claude 4 (round 5)
 Phase: Round 5 (Dec 22)
 Allowed paths: `src/tbp/adversary/**`, `tests/adversary/**`, `handoff/tasks/task_83.md`
@@ -21,5 +21,5 @@ Done when:
 - H01 to H08 are planned in a dry run; each miss is classified; the comparison with M01 to M18 is stated without interval.
 
 Handoff: write the new file `handoff/tasks/task_83.md` (create it; do not edit any other handoff file).
-Commit message: `Task 83: Run held-out mutants`
+Commit message: `Run held-out mutants` (the lead's script writes the subject `test(mutation-coverage): run held-out mutants` and the trailer `Task: 83`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

@@ -1,6 +1,6 @@
 # Task 74 — Evaluator: property and metamorphic tests
 
-Lane: Evaluator | Branch: `task/74-add-property-tests` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T3`
+Lane: Evaluator | Branch: `test/evaluator-hardening` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T3`
 Agent: Claude 1 (round 4)
 Phase: Round 4 (Dec 21)
 Allowed paths: `src/tbp/evaluator/**`, `tests/evaluator/**`, `handoff/tasks/task_74.md`
@@ -26,5 +26,5 @@ Done when:
 - The handoff lists the exact set of rules found to depend on timestamps.
 
 Handoff: write the new file `handoff/tasks/task_74.md` (create it; do not edit any other handoff file).
-Commit message: `Task 74: Add property tests`
+Commit message: `Add property tests` (the lead's script writes the subject `test(evaluator-hardening): add property tests` and the trailer `Task: 74`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

@@ -1,6 +1,6 @@
 # Task 94 — Release: tag, licence, changelog, security policy, citation, submission checklist
 
-Lane: Docs | Branch: `task/94-add-release-files` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Docs | Branch: `docs/release` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: ChatGPT (round 9)
 Phase: Round 9 (Dec 26)
 Allowed paths: `LICENSE`, `CHANGELOG.md`, `SECURITY.md`, `CITATION.cff`, `docs/submission_checklist.md`, `handoff/tasks/task_94.md` (lead-owned; no code)
@@ -20,6 +20,6 @@ Done when:
 - Checklist complete; the lead has run the clean-clone command from it once more after the last merge.
 
 Handoff: write the new file `handoff/tasks/task_94.md` (create it; do not edit any other handoff file).
-Commit message: `Task 94: Add release files`
+Commit message: `Add release files` (the lead's script writes the subject `chore(release): add release files` and the trailer `Task: 94`)
 Agent notes (ChatGPT): you may not be able to run PostgreSQL, Docker or the evaluator. Where a command cannot run, write the exact command for the lead to run and mark the result UNVERIFIED; never invent output. If you cannot create a zip file, output every file in full, each in its own code block headed by its repository path, and say so; the lead will save them under the repository root and zip them.
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

@@ -1,6 +1,6 @@
 # Task 82 — Red team: payment_ref collision and cross-obligation dedupe
 
-Lane: Red team B (API) | Branch: `task/82-add-ref-collision` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T12`
+Lane: Red team B (API) | Branch: `security/api-surface` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T12`
 Agent: Claude 3 (round 5)
 Phase: Round 5 (Dec 22)
 Allowed paths: `tests/redteam/api/**`, `handoff/tasks/task_82.md`
@@ -20,5 +20,5 @@ Done when:
 - Injectivity is shown by test or a collision is reported; path cases pass or are findings; the stack case is written and marked UNVERIFIED until run.
 
 Handoff: write the new file `handoff/tasks/task_82.md` (create it; do not edit any other handoff file).
-Commit message: `Task 82: Add ref collision tests`
+Commit message: `Add ref collision tests` (the lead's script writes the subject `test(api-surface): add ref collision tests` and the trailer `Task: 82`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

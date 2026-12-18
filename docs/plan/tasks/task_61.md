@@ -1,6 +1,6 @@
 # Task 61 — Evaluator: FIXTURE bundles for MRV-31, MRV-32, RJ-08, RJ-12
 
-Lane: Evaluator | Branch: `task/61-add-mrv-31` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T3`
+Lane: Evaluator | Branch: `test/evaluator-fixtures` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T3`
 Agent: Claude 2 (round 2)
 Phase: Round 2 (Dec 19)
 Allowed paths: `src/tbp/evaluator/**`, `tests/evaluator/**`, `handoff/tasks/task_61.md`
@@ -21,5 +21,5 @@ Done when:
 - All 19 FIXTURE scenarios have every bundle the registry names, or the handoff names what is still missing and why.
 
 Handoff: write the new file `handoff/tasks/task_61.md` (create it; do not edit any other handoff file).
-Commit message: `Task 61: Add MRV 31 and RJ fixtures`
+Commit message: `Add MRV 31 and RJ fixtures` (the lead's script writes the subject `test(evaluator-fixtures): add MRV 31 and RJ fixtures` and the trailer `Task: 61`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

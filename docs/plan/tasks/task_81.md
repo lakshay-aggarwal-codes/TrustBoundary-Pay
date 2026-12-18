@@ -1,6 +1,6 @@
 # Task 81 — Adversary: seeded scenario fuzzer with coverage report
 
-Lane: Adversary | Branch: `task/81-add-seeded-fuzzer` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T5`
+Lane: Adversary | Branch: `feature/mutation-coverage` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T5`
 Agent: Claude 2 (round 5)
 Phase: Round 5 (Dec 22)
 Allowed paths: `src/tbp/adversary/**`, `tests/adversary/**`, `handoff/tasks/task_81.md`
@@ -26,5 +26,5 @@ Done when:
 - 0 unexpected VIOLATIONs on the unmutated executor over the lead's 200-run execution, or each is classified.
 
 Handoff: write the new file `handoff/tasks/task_81.md` (create it; do not edit any other handoff file).
-Commit message: `Task 81: Add seeded fuzzer`
+Commit message: `Add seeded fuzzer` (the lead's script writes the subject `feat(mutation-coverage): add seeded fuzzer` and the trailer `Task: 81`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

@@ -1,6 +1,6 @@
 # Task 53 — Ruling request: how the driver reads the rail journal (F-03)
 
-Lane: Campaign | Branch: `task/53-propose-journal-ruling` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Campaign | Branch: `feature/rail-journal-access` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 1 (round 1)
 Phase: Round 1 (Dec 18)
 Allowed paths: `docs/plan/rulings/R-10_proposal.md`, `handoff/tasks/task_53.md`
@@ -17,5 +17,5 @@ Done when:
 - The proposal names one recommended option and the exact files to change, and states the isolation consequence in one sentence.
 
 Handoff: write the new file `handoff/tasks/task_53.md` (create it; do not edit any other handoff file).
-Commit message: `Task 53: Propose journal ruling`
+Commit message: `Propose journal ruling` (the lead's script writes the subject `docs(rail-journal-access): propose journal ruling` and the trailer `Task: 53`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`.

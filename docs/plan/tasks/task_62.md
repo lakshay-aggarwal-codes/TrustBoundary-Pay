@@ -1,6 +1,6 @@
 # Task 62 — Evaluator: explain every campaign ratio and name the two benign non-settlements
 
-Lane: Evaluator | Branch: `task/62-explain-campaign-ratios` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T3`
+Lane: Evaluator | Branch: `test/evaluator-fixtures` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T3`
 Agent: Claude 3 (round 2)
 Phase: Round 2 (Dec 19)
 Allowed paths: `src/tbp/evaluator/**`, `tests/evaluator/**`, `handoff/tasks/task_62.md`
@@ -16,5 +16,5 @@ Done when:
 - Every ratio has a one-sentence definition and the three groups of non-ideal runs are listed by scenario and cell.
 
 Handoff: write the new file `handoff/tasks/task_62.md` (create it; do not edit any other handoff file).
-Commit message: `Task 62: Explain campaign ratios`
+Commit message: `Explain campaign ratios` (the lead's script writes the subject `feat(evaluator-fixtures): explain campaign ratios` and the trailer `Task: 62`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`.

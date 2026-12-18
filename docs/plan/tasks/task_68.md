@@ -1,6 +1,6 @@
 # Task 68 — Adversary: real JournalReader, unblock MRV-20, IS-06a, IS-06b, BEN-19, M17, M18
 
-Lane: Adversary | Branch: `task/68-add-journal-reader` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T5`
+Lane: Adversary | Branch: `feature/rail-journal-access` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T5`
 Agent: Claude 2 (round 3)
 Phase: Round 3 (Dec 20)
 Allowed paths: `src/tbp/adversary/**`, `tests/adversary/**`, `handoff/tasks/task_68.md`
@@ -17,5 +17,5 @@ Done when:
 - The isolation test passes. Live run is UNVERIFIED until the lead runs it.
 
 Handoff: write the new file `handoff/tasks/task_68.md` (create it; do not edit any other handoff file).
-Commit message: `Task 68: Add journal reader`
+Commit message: `Add journal reader` (the lead's script writes the subject `feat(rail-journal-access): add journal reader` and the trailer `Task: 68`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`.

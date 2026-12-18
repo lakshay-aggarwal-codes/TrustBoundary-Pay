@@ -1,6 +1,6 @@
 # Task 57 — Baseline freeze and bundle-loss check
 
-Lane: Campaign | Branch: `task/57-freeze-baseline-results` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Campaign | Branch: `eval/campaign` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 5 (round 1)
 Phase: Round 1 (Dec 18)
 Allowed paths: `results/**`, `scripts/**`, `handoff/tasks/task_57.md` (lead-owned)
@@ -24,5 +24,5 @@ Done when:
 - `results/baseline.md` lists every failure; none is silently dropped.
 
 Handoff: write the new file `handoff/tasks/task_57.md` (create it; do not edit any other handoff file).
-Commit message: `Task 57: Freeze baseline results`
+Commit message: `Freeze baseline results` (the lead's script writes the subject `chore(campaign): freeze baseline results` and the trailer `Task: 57`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

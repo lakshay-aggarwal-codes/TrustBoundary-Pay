@@ -1,6 +1,6 @@
 # Task 73 — CI workflow and pinned constraints
 
-Lane: Lead infrastructure | Branch: `task/73-add-ci-workflow` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Lead infrastructure | Branch: `build/reproducibility-ci` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Gemini (round 3)
 Phase: Round 3 (Dec 20)
 Allowed paths: `.github/workflows/**`, `constraints.txt`, `docs/ci.md`, `handoff/tasks/task_73.md` (lead-owned)
@@ -22,6 +22,6 @@ Done when:
 - `docs/ci.md` states the green-first rule.
 
 Handoff: write the new file `handoff/tasks/task_73.md` (create it; do not edit any other handoff file).
-Commit message: `Task 73: Add CI workflow`
+Commit message: `Add CI workflow` (the lead's script writes the subject `ci(reproducibility-ci): add CI workflow` and the trailer `Task: 73`)
 Agent notes (Gemini): you may not be able to run PostgreSQL, Docker or the evaluator. Where a command cannot run, write the exact command for the lead to run and mark the result UNVERIFIED; never invent output. If you cannot create a zip file, output every file in full, each in its own code block headed by its repository path, and say so; the lead will save them under the repository root and zip them.
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

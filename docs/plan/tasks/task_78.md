@@ -1,6 +1,6 @@
 # Task 78 — Red team: agent API abuse and concurrency storm
 
-Lane: Red team B (API) | Branch: `task/78-add-api-abuse` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T12`
+Lane: Red team B (API) | Branch: `security/api-surface` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T12`
 Agent: Claude 5 (round 4)
 Phase: Round 4 (Dec 21)
 Allowed paths: `tests/redteam/api/**`, `handoff/tasks/task_78.md`
@@ -21,5 +21,5 @@ Done when:
 - Any 500, leaked path, duplicate debit or missing attempt is a finding with a reproduction.
 
 Handoff: write the new file `handoff/tasks/task_78.md` (create it; do not edit any other handoff file).
-Commit message: `Task 78: Add API abuse tests`
+Commit message: `Add API abuse tests` (the lead's script writes the subject `test(api-surface): add API abuse tests` and the trailer `Task: 78`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.

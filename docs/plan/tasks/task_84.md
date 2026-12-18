@@ -1,6 +1,6 @@
 # Task 84 — Security checklist for the framework itself (two-hour timebox)
 
-Lane: Lead infrastructure | Branch: `task/84-add-security-checklist` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Lead infrastructure | Branch: `docs/research-report` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 5 (round 5)
 Phase: Round 5 (Dec 22)
 Allowed paths: `docs/security_review.md`, `handoff/tasks/task_84.md` (lead-owned; no code changes)
@@ -21,5 +21,5 @@ Done when:
 - Every checklist line has evidence or is marked UNVERIFIED.
 
 Handoff: write the new file `handoff/tasks/task_84.md` (create it; do not edit any other handoff file).
-Commit message: `Task 84: Add security checklist`
+Commit message: `Add security checklist` (the lead's script writes the subject `docs(research-report): add security checklist` and the trailer `Task: 84`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

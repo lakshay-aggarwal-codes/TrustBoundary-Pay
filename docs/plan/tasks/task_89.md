@@ -1,6 +1,6 @@
 # Task 89 — Container-mode evidence collection check
 
-Lane: Campaign | Branch: `task/89-check-container-collection` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Campaign | Branch: `build/reproducibility-ci` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: Claude 3 (round 6)
 Phase: Round 6 (Dec 23)
 Allowed paths: `scripts/**`, `docs/**`, `handoff/tasks/task_89.md`
@@ -15,5 +15,5 @@ Done when:
 - Either container mode is verified with quoted output, or the limitation stays in the README unchanged.
 
 Handoff: write the new file `handoff/tasks/task_89.md` (create it; do not edit any other handoff file).
-Commit message: `Task 89: Check container collection`
+Commit message: `Check container collection` (the lead's script writes the subject `test(reproducibility-ci): check container collection` and the trailer `Task: 89`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`.

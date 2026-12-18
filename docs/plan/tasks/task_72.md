@@ -1,6 +1,6 @@
 # Task 72 — Threat model, validity section and construct mapping
 
-Lane: Docs | Branch: `task/72-add-threat-model` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh lead`
+Lane: Docs | Branch: `docs/research-report` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh lead`
 Agent: ChatGPT (round 3)
 Phase: Round 3 (Dec 20)
 Allowed paths: `docs/threat_model.md`, `docs/validity.md`, `docs/construct_mapping.md`, `handoff/tasks/task_72.md` (lead-owned; no code)
@@ -22,6 +22,6 @@ Done when:
 - A3 is listed as an assumption, never as a result.
 
 Handoff: write the new file `handoff/tasks/task_72.md` (create it; do not edit any other handoff file).
-Commit message: `Task 72: Add threat model`
+Commit message: `Add threat model` (the lead's script writes the subject `docs(research-report): add threat model` and the trailer `Task: 72`)
 Agent notes (ChatGPT): you may not be able to run PostgreSQL, Docker or the evaluator. Where a command cannot run, write the exact command for the lead to run and mark the result UNVERIFIED; never invent output. If you cannot create a zip file, output every file in full, each in its own code block headed by its repository path, and say so; the lead will save them under the repository root and zip them.
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command).

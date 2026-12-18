@@ -1,6 +1,6 @@
 # Task 56 — Red team: evidence tamper suite (lying executor and forged evidence)
 
-Lane: Red team A (evidence) | Branch: `task/56-add-tamper-suite` (one branch per task, from `integration`) | Path check: `scripts/check_allowed_paths.sh T11`
+Lane: Red team A (evidence) | Branch: `security/evidence-integrity` (long-lived area branch; one commit per task) | Path check: `scripts/check_allowed_paths.sh T11`
 Agent: Claude 4 (round 1)
 Phase: Round 1 (Dec 18)
 Allowed paths: `tests/redteam/evidence/**`, `handoff/tasks/task_56.md`
@@ -23,5 +23,5 @@ Done when:
 - Every survivor is classified with a reproduction.
 
 Handoff: write the new file `handoff/tasks/task_56.md` (create it; do not edit any other handoff file).
-Commit message: `Task 56: Add tamper suite`
+Commit message: `Add tamper suite` (the lead's script writes the subject `test(evidence-integrity): add tamper suite` and the trailer `Task: 56`)
 Budget: at most 25 tool calls and one task. At 20 calls, stop, write the handoff, and return the two items from the preamble (the zip and the one command). Use `AGENT_SESSION_PREAMBLE_BEYOND_52.md`. **Rules of engagement:** every attack targets only the local simulators of this repository (compose project `tbp`); no external host, no real credential, no destructive action outside the repository and its own containers.
