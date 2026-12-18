@@ -11,6 +11,10 @@ cd "/mnt/c/Users/Lakshay/Desktop/TrustBoundary-Pay" && git config user.name && g
 
 Set them if empty: `git config user.name "Your Name"` and `git config user.email "you@example.com"` (the email attached to your GitHub account).
 
+## One-time: create the task branches
+
+After the pack is on `integration`: `bash scripts/create_branches.sh` (see `README_EXTENSION.md`). Do it once; rerunning is harmless.
+
 ## The loop for one round
 
 A round is a group of tasks that do not depend on each other (see the index). For each task in the round, in parallel:
@@ -22,7 +26,7 @@ cd "/mnt/c/Users/Lakshay/Desktop/TrustBoundary-Pay" && git fetch origin && git a
 ```
 
 2. Open a new chat on the seat named for the task in the index. Attach exactly two files: `tbp-integration.zip` and `tbp_beyond52_complete.zip`. Type: `Read START_HERE.md in the pack, then do Task NN.`
-3. The agent returns `tbp-task-NN-out.zip` (save it to `C:\Users\Lakshay\Downloads\`) and one command. Run the command in Ubuntu. It creates branch `task/NN-short-name`, commits `Task NN: <short message>` under your name, runs the checks and pushes the branch.
+3. The agent returns `tbp-task-NN-out.zip` (save it to `C:\Users\Lakshay\Downloads\`) and one command. Run the command in Ubuntu. It puts the commit on the task's branch from `docs/plan/branches.tsv` (created beforehand by `scripts/create_branches.sh`), commits `Task NN: <short message>` under your name, runs the checks and pushes the branch.
 4. Paste the command output and `handoff/tasks/task_NN.md` into the reviewer chat (`REVIEWER_PROMPT.md`). It says ACCEPT or gives a fix list.
 5. On ACCEPT run `bash scripts/merge_task.sh NN "<quick test>"`: it rebases the branch on the latest `integration`, fast-forwards and pushes. On a conflict nothing is changed; ask the agent to redo the task on a fresh zip.
 
