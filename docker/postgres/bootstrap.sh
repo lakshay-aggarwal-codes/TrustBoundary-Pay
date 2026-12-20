@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bootstrap of the three databases and five roles (contract section 1, Architecture-v1 section 10.1,
-# lead ruling R-05). Idempotent. Runs as a PostgreSQL superuser.
+# lead rulings R-05 and R-10). Idempotent. Runs as a PostgreSQL superuser.
 #
 # Environment: PGHOST/PGPORT/PGUSER/PGPASSWORD (superuser connection; PGHOST may be a socket dir)
 #   TBP_UPSTREAM_DB_PASSWORD TBP_RAIL_DB_PASSWORD TBP_EXECUTOR_DB_PASSWORD
@@ -39,9 +39,10 @@ REVOKE TEMPORARY ON DATABASE upstream_db, rail_db, executor_db FROM PUBLIC;
 REVOKE CONNECT ON DATABASE postgres, template1 FROM PUBLIC;
 REVOKE TEMPORARY ON DATABASE postgres, template1 FROM PUBLIC;
 
--- the evaluator reads the evidence of all three databases; the observer reads only executor_db
+-- the evaluator reads the evidence of all three databases; the observer connects to executor_db (lock
+-- state) and rail_db (R-10: rail evidence views only, granted below) and never to upstream_db
 GRANT CONNECT ON DATABASE upstream_db, rail_db, executor_db TO tbp_eval_ro;
-GRANT CONNECT ON DATABASE executor_db TO tbp_obs_ro;
+GRANT CONNECT ON DATABASE executor_db, rail_db TO tbp_obs_ro;
 SQL
 
 # per database: schema public closed to PUBLIC, schema evidence open to tbp_eval_ro (SELECT only)
@@ -56,4 +57,13 @@ GRANT SELECT ON ALL TABLES IN SCHEMA evidence TO tbp_eval_ro;
 SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA evidence GRANT SELECT ON TABLES TO tbp_eval_ro', :'owner') \gexec
 SQL
 done
+# R-10 (finding F-03): the scenario driver reads the receipt of a rail debit as tbp_obs_ro, from schema
+# evidence in rail_db only. Read only, no access to schema public, nothing in upstream_db. The rail creates the
+# evidence views at startup, after this script, so the grant is by default privileges (objects that tbp_rail
+# creates in schema evidence later) plus the existing relations. selftest.sh asserts the exact visible set.
+run -d rail_db <<'SQL'
+GRANT USAGE ON SCHEMA evidence TO tbp_obs_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA evidence TO tbp_obs_ro;
+ALTER DEFAULT PRIVILEGES FOR ROLE tbp_rail IN SCHEMA evidence GRANT SELECT ON TABLES TO tbp_obs_ro;
+SQL
 echo "bootstrap: ok"
