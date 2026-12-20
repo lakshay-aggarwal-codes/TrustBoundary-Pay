@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict
 
 from tbp.contracts.enums import Severity
 from tbp.contracts.models import EvidenceBundle, Finding
+from tbp.evaluator.matrix import CELLS, compare, expected_matrix, observed_matrix
 from tbp.evaluator.metrics import aggregate_metrics, compute_metrics
 from tbp.evaluator.registry import Registry
 from tbp.evaluator.verdict import Verdict, judge
@@ -30,7 +31,9 @@ ASSUMPTIONS = [
 ]
 LIMITATIONS = [
     "Latency and window metrics are timestamp measurements (section 11.4); no verdict depends on them",
-    "guarantee_matrix.expected is empty: the section 7 matrix is hypotheses with no machine-readable form",
+    "guarantee_matrix.expected encodes the section 7 hypotheses as value sets; an observed PREVENTED is the "
+    "absence of a finding in the runs made, not a proof, and a mismatch is a hypothesis that the campaign "
+    "does not bear out, not an evaluator error",
     "Cells with fewer than 3 repetitions are reported with the repetitions actually run",
 ]
 
@@ -204,11 +207,15 @@ def build_results(
         if f.severity == Severity.VIOLATION
         and f.code not in b.scenario.manifest.expectations.expected_findings
     )
-    observed: dict[str, list[str]] = defaultdict(list)
+    by_cell: dict[str, list[Finding]] = defaultdict(list)
     for (u, r, _), rs in cells.items():
-        observed[f"{u}x{r}"].extend(
-            f.code for _, v in rs for f in v.findings if f.severity == Severity.VIOLATION
-        )
+        by_cell[f"{u}x{r}"].extend(f for _, v in rs for f in v.findings)
+    observed = observed_matrix(by_cell)
+    mismatches = compare(observed, by_cell)
+    limitations = list(LIMITATIONS)
+    not_run = [c for c in CELLS if c not in observed]
+    if not_run:
+        limitations.append("Guarantee matrix cells with no run, not compared: " + ", ".join(not_run))
     return Results(
         contract="v1",
         run_id=run_id,
@@ -230,10 +237,10 @@ def build_results(
         ),
         mutation=MutationSummary(control=Control(violations=control), mutants=mres),
         guarantee_matrix=GuaranteeMatrix(
-            expected={}, observed={k: sorted(set(v)) for k, v in observed.items()}, mismatches=[]
+            expected=expected_matrix(), observed=observed, mismatches=mismatches
         ),
         assumptions=list(ASSUMPTIONS),
-        limitations=list(LIMITATIONS),
+        limitations=limitations,
     )
 
 
@@ -278,6 +285,22 @@ def render_markdown(res: Results) -> str:
             f"| {m.id} | {m.scenario} | {m.cell} | {'yes' if m.detected else 'NO'} | "
             f"{', '.join(m.finding_codes)} |"
         )
+    gm = res.guarantee_matrix
+    L += ["", "## Guarantee matrix (section 7 hypotheses)", ""]
+    if gm.mismatches:
+        L += [
+            f"{len(gm.mismatches)} cells where the observed values differ from section 7.",
+            "",
+            "| Invariant | Cell | Kind | Contract text | Observed | Finding codes |",
+            "|---|---|---|---|---|---|",
+        ]
+        for m in gm.mismatches:
+            L.append(
+                f"| {m['invariant']} | {m['cell']} | {m['kind']} | {m['contract_text']} | "
+                f"{', '.join(m['observed'])} | {', '.join(m['finding_codes'])} |"
+            )
+    else:
+        L.append("No mismatch between observed and expected cells.")
     L += ["", "## Assumptions", ""] + [f"- {a}" for a in res.assumptions]
     L += ["", "## Limitations", ""] + [f"- {a}" for a in res.limitations]
     return "\n".join(L) + "\n"
