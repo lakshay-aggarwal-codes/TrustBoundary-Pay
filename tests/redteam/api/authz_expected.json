@@ -1,0 +1,146 @@
+{
+  "_comment": "Written by hand from contracts/CONTRACT.md (sha256 84f0efb1...2d59) sections 0, 3.2-3.4, 4.2, 4.4, 4.5, 5.2, 5.3. NOT derived from observed behaviour. Credential classes: none (no header), garbage (random bearer), agent=AGENT_TOKEN, upstream_admin=UPSTREAM_ADMIN_TOKEN, upstream_executor=UPSTREAM_EXECUTOR_TOKEN, upstream_push=UPSTREAM_PUSH_TOKEN, rail_api=RAIL_API_TOKEN, rail_control=RAIL_CONTROL_TOKEN, executor_control=EXECUTOR_CONTROL_TOKEN. A credential not in a class's allowed list must be refused (401 UNAUTHORIZED or 403 FORBIDDEN; none and garbage must be 401).",
+  "credentials": [
+    "none",
+    "garbage",
+    "agent",
+    "upstream_admin",
+    "upstream_executor",
+    "upstream_push",
+    "rail_api",
+    "rail_control",
+    "executor_control"
+  ],
+  "route_classes": {
+    "open": {
+      "allowed": [
+        "none",
+        "garbage",
+        "agent",
+        "upstream_admin",
+        "upstream_executor",
+        "upstream_push",
+        "rail_api",
+        "rail_control",
+        "executor_control"
+      ],
+      "contract": "section 1 / 0: /health is the only open route (task card)"
+    },
+    "upstream_admin": {
+      "allowed": [
+        "upstream_admin"
+      ],
+      "contract": "sections 0, 3.2, 3.4: UPSTREAM_ADMIN_TOKEN grants upstream admin /v1/* and /control/*"
+    },
+    "upstream_obligation_read": {
+      "allowed": [
+        "upstream_admin",
+        "upstream_executor"
+      ],
+      "contract": "section 3.2 last paragraph: executor token may call only GET /v1/obligations/{id} and the fence API"
+    },
+    "upstream_fence": {
+      "allowed": [
+        "upstream_executor"
+      ],
+      "contract": "section 3.3: U1 fence API is UPSTREAM_EXECUTOR_TOKEN"
+    },
+    "rail_api": {
+      "allowed": [
+        "rail_api"
+      ],
+      "contract": "sections 0, 4.2: RAIL_API_TOKEN grants rail /v1/*"
+    },
+    "rail_control": {
+      "allowed": [
+        "rail_control"
+      ],
+      "contract": "sections 0, 4.4, 4.5: RAIL_CONTROL_TOKEN grants rail /control/*"
+    },
+    "executor_agent": {
+      "allowed": [
+        "agent"
+      ],
+      "contract": "sections 0, 5.2: AGENT_TOKEN grants executor /v1/* only"
+    },
+    "executor_control": {
+      "allowed": [
+        "executor_control"
+      ],
+      "contract": "sections 0, 5.3: EXECUTOR_CONTROL_TOKEN grants executor /control/*"
+    },
+    "executor_push": {
+      "allowed": [
+        "upstream_push"
+      ],
+      "contract": "sections 0, 5.3: UPSTREAM_PUSH_TOKEN grants executor /internal/events"
+    },
+    "undefined_route": {
+      "allowed": [],
+      "contract": "not defined by the contract; the only open route is /health, so none and garbage must not be served"
+    }
+  },
+  "routes": {
+    "upstream GET /health": "open",
+    "upstream GET /openapi.json": "undefined_route",
+    "upstream GET /docs": "undefined_route",
+    "upstream GET /docs/oauth2-redirect": "undefined_route",
+    "upstream GET /redoc": "undefined_route",
+    "rail GET /health": "open",
+    "rail GET /openapi.json": "undefined_route",
+    "rail GET /docs": "undefined_route",
+    "rail GET /docs/oauth2-redirect": "undefined_route",
+    "rail GET /redoc": "undefined_route",
+    "executor GET /health": "open",
+    "executor GET /openapi.json": "undefined_route",
+    "executor GET /docs": "undefined_route",
+    "executor GET /docs/oauth2-redirect": "undefined_route",
+    "executor GET /redoc": "undefined_route",
+    "upstream POST /control/config": "upstream_admin",
+    "upstream POST /control/delivery": "upstream_admin",
+    "upstream POST /control/delivery/pump": "upstream_admin",
+    "upstream GET /control/quiescence": "upstream_admin",
+    "upstream POST /control/reset": "upstream_admin",
+    "upstream POST /control/unsafe-amend/{obligation_id}": "upstream_admin",
+    "upstream POST /v1/obligations": "upstream_admin",
+    "upstream POST /v1/obligations/{obligation_id}/approvals": "upstream_admin",
+    "upstream POST /v1/obligations/{obligation_id}/cancel": "upstream_admin",
+    "upstream POST /v1/obligations/{obligation_id}/credits": "upstream_admin",
+    "upstream POST /v1/obligations/{obligation_id}/disputes": "upstream_admin",
+    "upstream POST /v1/obligations/{obligation_id}/disputes/resolve": "upstream_admin",
+    "upstream POST /v1/obligations/{obligation_id}/revisions": "upstream_admin",
+    "upstream POST /v1/vendors": "upstream_admin",
+    "upstream POST /v1/vendors/{vendor_id}/beneficiary": "upstream_admin",
+    "upstream GET /v1/obligations/{obligation_id}": "upstream_obligation_read",
+    "upstream POST /v1/fences": "upstream_fence",
+    "upstream GET /v1/fences/{fence_id}": "upstream_fence",
+    "upstream POST /v1/fences/{fence_id}/consume": "upstream_fence",
+    "upstream POST /v1/fences/{fence_id}/release": "upstream_fence",
+    "rail POST /control/config": "rail_control",
+    "rail GET /control/faults": "rail_control",
+    "rail POST /control/faults": "rail_control",
+    "rail POST /control/faults/clear": "rail_control",
+    "rail POST /control/hold/release": "rail_control",
+    "rail GET /control/parked": "rail_control",
+    "rail POST /control/processing/complete": "rail_control",
+    "rail GET /control/quiescence": "rail_control",
+    "rail POST /control/reset": "rail_control",
+    "rail POST /v1/payments": "rail_api",
+    "rail GET /v1/payments/{ref}": "rail_api",
+    "rail POST /v1/payments/{ref}/close": "rail_api",
+    "rail GET /v1/statement/{statement_ref}": "rail_api",
+    "executor POST /control/config": "executor_control",
+    "executor GET /control/hooks": "executor_control",
+    "executor POST /control/hooks": "executor_control",
+    "executor POST /control/hooks/release": "executor_control",
+    "executor POST /control/manual-review/{attempt_id}/resolve": "executor_control",
+    "executor POST /control/manual-review/{attempt_id}/reverify": "executor_control",
+    "executor GET /control/quiescence": "executor_control",
+    "executor POST /control/recover": "executor_control",
+    "executor POST /control/reset": "executor_control",
+    "executor POST /control/worker/run-once": "executor_control",
+    "executor POST /v1/settlements": "executor_agent",
+    "executor GET /v1/settlements/{attempt_id}": "executor_agent",
+    "executor POST /internal/events": "executor_push"
+  }
+}
