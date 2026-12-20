@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from tbp.contracts.models import EventAckResponse, EventBatch, WireEvent
+from tbp.executor import held
 from tbp.executor.auth import require_push
 from tbp.executor.tables import EventAck, ProjectionApproval, ProjectionObligation
 
@@ -29,7 +30,7 @@ def apply_event(engine: Engine, event: WireEvent) -> bool:
                 mode="json", include=set(ProjectionApproval.__table__.c.keys())
             )
             session.execute(insert(ProjectionApproval).values(values).on_conflict_do_nothing())
-        applied = row is None or event.obligation_version > row.obligation_version
+        applied = row is None or held.event_applies(event.obligation_version, row.obligation_version)
         if applied:
             state = event.resulting_state.model_dump(
                 mode="json", include=set(ProjectionObligation.__table__.c.keys())

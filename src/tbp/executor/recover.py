@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, WorkerMode
 from tbp.contracts.models import ExecutorConfig
-from tbp.executor import admission, fences, hooks, state
+from tbp.executor import admission, fences, held, hooks, state
 from tbp.executor.quiescence import ACTIVITY, Busy
 from tbp.executor.rail_client import Rail, RailAnswer
 from tbp.executor.reservation_u1 import _adopt
@@ -219,6 +219,7 @@ class Reconciler:
                 attempt_id, config, S.MANUAL_REVIEW, "R1_REPLAY_BUDGET", {"action": "R1_BUDGET"}
             )
         verdict, observation = self._invalidation(attempt, config)
+        verdict = held.replay_verdict(verdict)
         evidence: dict[str, Any] = {
             "known_invalidation": verdict,
             "debit_evidence": "NONE_AVAILABLE",
@@ -241,7 +242,7 @@ class Reconciler:
         marker = {"action": "R1_REPLAY", "n": sent + 1, "trigger": "RECONCILER", **evidence}
         if not self._note(attempt_id, marker):  # commit the marker, only then send
             return 0
-        request = payment_request(attempt)
+        request = held.replay_request(payment_request(attempt))
         try:
             answer = self.rail.pay(request, config.rail_timeout_ms / 1000)
         except Exception:
@@ -290,6 +291,8 @@ class Reconciler:
                     detail,
                     receipt=receipt if isinstance(receipt, str) else None,
                 )
+            if held.r2_not_found_is_final(action, status):
+                return self._move(attempt_id, config, S.CANCELLED, "RAIL_FINAL_NOT_ACCEPTED", detail)
             if not self._note(attempt_id, detail):
                 return 0
             if not (action == "R2_GET" and status == "NOT_FOUND"):
@@ -333,7 +336,7 @@ class Reconciler:
         if snapshot is None:
             return 0
         if view.invalidated_by_useq is not None or view.current_valid_approval_id != snapshot.approval_id:
-            return move(S.CANCELLED, "FENCE_INVALIDATED", "RELEASE_PENDING")
+            return move(S.CANCELLED, "FENCE_INVALIDATED", held.fencing_disposition("RELEASE_PENDING"))
         _adopt(self.engine, config, attempt_id, view, {})
         return 1
 

@@ -13,7 +13,7 @@ from tbp.contracts import CONTRACT_VERSION
 from tbp.contracts.enums import WorkerMode
 from tbp.contracts.errors import install_error_handlers
 from tbp.contracts.models import Health
-from tbp.executor import db, reservation
+from tbp.executor import db, held, reservation
 from tbp.executor.auth import Tokens
 from tbp.executor.control import router as control_router
 from tbp.executor.events import router as events_router
@@ -42,6 +42,7 @@ def create_app(
         owned = app.state.engine is None
         if owned:
             app.state.engine = db.make_engine()
+        held.selected()  # an unknown TBP_HELD_MUTANT fails at startup, not mid-request
         db.apply_schema(app.state.engine)
         app.state.config = db.load_config(app.state.engine)
         db.sync_guards(app.state.engine, app.state.config.mutant)

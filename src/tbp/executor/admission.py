@@ -11,6 +11,7 @@ from typing import Any
 
 from tbp.contracts.enums import ObligationStatus
 from tbp.contracts.models import Mutant
+from tbp.executor import held
 from tbp.executor.tables import Attempt, ProjectionApproval, ProjectionObligation
 
 
@@ -47,6 +48,11 @@ def c5_sod(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | None:
     return None
 
 
+def c5_sod_self_only(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | None:
+    """Held-out H01: the agent-principal half of C5 is gone, self-approval is still refused."""
+    return Refusal("SOD_VIOLATION") if a.approver_id == a.submitted_by else None
+
+
 def c6_approval_identity(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | None:
     if p.valid_approval_id is None:
         return Refusal("NO_VALID_APPROVAL", {"reason": "NO_VALID_APPROVAL_ID"})
@@ -69,7 +75,7 @@ _SUSPEND_C6 = frozenset({"M01", "M02", "M03", "M09"})
 
 def active_guards(mutant: Mutant | None) -> list[tuple[str, Guard]]:
     return [
-        (name, guard)
+        (name, c5_sod_self_only if name == "C5" and held.on("H01") else guard)
         for name, removed_by, guard in GUARDS
         if mutant != removed_by and not (name == "C6" and mutant in _SUSPEND_C6)
     ]

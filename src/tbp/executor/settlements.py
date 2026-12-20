@@ -24,7 +24,7 @@ from tbp.contracts.models import (
     SettlementRequest,
     SettlementResponse,
 )
-from tbp.executor import admission, hooks
+from tbp.executor import admission, held, hooks
 from tbp.executor.auth import require_agent
 from tbp.executor.reservation_u1 import reserve_u1
 from tbp.executor.state import outcome_of
@@ -107,7 +107,7 @@ def _await_worker(
 def _blocking_attempt(session: Session, obligation_id: str) -> Attempt | None:
     return session.scalars(
         select(Attempt)
-        .where(Attempt.obligation_id == obligation_id, Attempt.state.in_(_BLOCKING))
+        .where(Attempt.obligation_id == obligation_id, Attempt.state.in_(held.blocking_states(_BLOCKING)))
         .order_by(Attempt.created_exec_seq.desc())
         .limit(1)
     ).first()
@@ -195,6 +195,8 @@ def create_settlement(
             )
     if refusal is None:
         hooks.fire("CP2")  # reservation, attempt and outbox row are committed
+        if response.attempt_id is not None:
+            held.add_late_outbox(request.app.state.engine, response.attempt_id)
     # raised after the block so the refusal row is committed before the HTTP response
     if refusal is not None:
         raise ContractError(refusal.code, "admission refused", details=refusal.details)

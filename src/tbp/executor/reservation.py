@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import AttemptState, UpstreamMode
 from tbp.contracts.models import SettlementResponse
-from tbp.executor import state
+from tbp.executor import held, state
 from tbp.executor.settlements import Admitted, to_response
 from tbp.executor.tables import Outbox
 
@@ -28,6 +28,7 @@ def reserve(session: Session, admitted: Admitted) -> SettlementResponse:
         currency=admitted.currency,
         beneficiary=admitted.beneficiary,
     )
-    session.add(Outbox(attempt_id=attempt.attempt_id))
+    if held.outbox_in_reservation():
+        session.add(Outbox(attempt_id=attempt.attempt_id))
     session.flush()
     return to_response(attempt, deduplicated=False)

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import ExecutorConfig, FenceView
-from tbp.executor import fences, hooks, state
+from tbp.executor import fences, held, hooks, state
 from tbp.executor.tables import Attempt, Outbox
 from tbp.executor.upstream_client import Answer, Upstream
 
@@ -106,8 +106,10 @@ def _adopt(
         attempt.amount_minor = overrides.get("amount_minor", snapshot.amount_minor)
         attempt.currency = snapshot.currency
         attempt.beneficiary = overrides.get("beneficiary", snapshot.beneficiary.model_dump(mode="json"))
-        session.add(Outbox(attempt_id=attempt_id))
+        if held.outbox_in_reservation():
+            session.add(Outbox(attempt_id=attempt_id))
     hooks.fire("CP2")  # reservation, attempt and outbox row are committed
+    held.add_late_outbox(engine, attempt_id)
 
 
 def _release_own_holder(engine: Engine, upstream: Upstream, config: ExecutorConfig, answer: Answer) -> bool:
