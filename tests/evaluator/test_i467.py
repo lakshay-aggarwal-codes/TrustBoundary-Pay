@@ -49,12 +49,14 @@ def test_eighteen_fixtures_on_disk() -> None:
 
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.stem)
 def test_fixture_yields_exactly_its_expected_codes(path: Path) -> None:
-    b = load_bundle(path)
-    assert codes(check_i4_i6_i7(b)) == [c for c in _expected(b) if c != "NOT_QUIESCENT"]
     from tbp.evaluator.rail import RAIL_CODES
 
-    # I1-I3 and quiescence add nothing else; the RAIL_* codes of task 27 are checked in test_i8mr.py
-    assert [c for c in codes(evaluate(b)) if c not in RAIL_CODES] == _expected(b)
+    b = load_bundle(path)
+    # Task 67: the manifests of the three rail-attributed fixtures now list their RAIL_* findings (and
+    # I7_REJECTED_WITHOUT_RAIL_RECORD), so the engine as a whole must reproduce the manifest exactly.
+    not_i467 = RAIL_CODES | {"NOT_QUIESCENT", "I7_REJECTED_WITHOUT_RAIL_RECORD"}
+    assert codes(check_i4_i6_i7(b)) == [c for c in _expected(b) if c not in not_i467]
+    assert codes(evaluate(b)) == _expected(b)
 
 
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.stem)

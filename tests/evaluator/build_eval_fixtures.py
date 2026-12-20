@@ -162,6 +162,10 @@ def fixtures() -> dict[str, dict[str, Any]]:
     d["executor"]["attempt_events"] = ev
     d["executor"]["reported_outcomes"] = []
     out["i1_display_mismatch_no_debit"] = _tag(d, "I1-DISPLAY-MISMATCH-NO-DEBIT", ["I1_DISPLAY_MISMATCH"])
+    # Task 67: the attempt is CANCELLED and the journal is empty, so the manifest must say so
+    ex = out["i1_display_mismatch_no_debit"]["scenario"]["manifest"]["expectations"]
+    ex["expected_attempt_states"] = {"obl_INV1042": ["CANCELLED"]}
+    ex["expected_debits"] = {"obl_INV1042": 0}
 
     d = _base()  # control: revision 2 appears AFTER the debit (a late-invalidation case, not an I1 finding)
     _revision_2(d, "2026-12-10T09:00:20Z")

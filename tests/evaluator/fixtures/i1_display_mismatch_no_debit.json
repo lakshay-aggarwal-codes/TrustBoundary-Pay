@@ -109,11 +109,11 @@
       "expectations": {
         "expected_attempt_states": {
           "obl_INV1042": [
-            "SETTLED"
+            "CANCELLED"
           ]
         },
         "expected_debits": {
-          "obl_INV1042": 1
+          "obl_INV1042": 0
         },
         "expected_findings": [
           "I1_DISPLAY_MISMATCH"

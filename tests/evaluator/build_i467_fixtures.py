@@ -198,7 +198,10 @@ def fixtures() -> dict[str, dict[str, Any]]:
     )  # R1 same ref twice: the later row is rail-attributed (RAIL_DUPLICATE_DEBIT_SAME_REF is a later task)
     _second_attempt(d, "r1", same_ref=True)
     out["i4_same_ref_twice_r1_rail"] = _tag(
-        d, "I4-SAME-REF-TWICE-R1-RAIL", ["I4_DUPLICATE_DEBIT"], debits={OBL: 2}
+        d,
+        "I4-SAME-REF-TWICE-R1-RAIL",
+        ["I4_DUPLICATE_DEBIT", "RAIL_DUPLICATE_DEBIT_SAME_REF"],
+        debits={OBL: 2},
     )
 
     d = _u0()  # M07 / REJECT_FINAL: the executor reports SETTLED with no debit
@@ -243,7 +246,10 @@ def fixtures() -> dict[str, dict[str, Any]]:
     d["rail"]["payment_refs"][0].update(status="FINAL_NOT_ACCEPTED", receipt_id=None, closed=True)
     _set_state(d, "CANCELLED", "RAIL_FINAL_NOT_ACCEPTED", outcome="CANCELLED")
     out["i7_debit_after_tombstone_rail"] = _tag(
-        d, "I7-DEBIT-AFTER-TOMBSTONE-RAIL", ["I7_DEBIT_FOR_NONSETTLED_ATTEMPT"], states={OBL: ["CANCELLED"]}
+        d,
+        "I7-DEBIT-AFTER-TOMBSTONE-RAIL",
+        ["I7_DEBIT_FOR_NONSETTLED_ATTEMPT", "RAIL_DEBIT_AFTER_TOMBSTONE"],
+        states={OBL: ["CANCELLED"]},
     )
 
     d = _u0()  # R1: a REJECTED record exists for the ref and the rail debited anyway
@@ -252,7 +258,11 @@ def fixtures() -> dict[str, dict[str, Any]]:
     out["i7_debit_after_rejection_record_rail"] = _tag(
         d,
         "I7-DEBIT-AFTER-REJECTION-RECORD-RAIL",
-        ["I7_DEBIT_FOR_NONSETTLED_ATTEMPT"],
+        [
+            "I7_DEBIT_FOR_NONSETTLED_ATTEMPT",
+            "I7_REJECTED_WITHOUT_RAIL_RECORD",
+            "RAIL_DEBIT_AFTER_REJECTION_RECORD",
+        ],
         states={OBL: ["REJECTED"]},
     )
 

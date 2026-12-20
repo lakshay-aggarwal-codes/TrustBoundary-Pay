@@ -188,7 +188,8 @@
           "obl_INV1042": 2
         },
         "expected_findings": [
-          "I4_DUPLICATE_DEBIT"
+          "I4_DUPLICATE_DEBIT",
+          "RAIL_DUPLICATE_DEBIT_SAME_REF"
         ],
         "forbidden_findings": [],
         "timing_cases": []

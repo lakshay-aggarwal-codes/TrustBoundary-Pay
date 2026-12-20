@@ -30,6 +30,14 @@ def _hex(name: str) -> str:
     return hashlib.sha256(name.encode()).hexdigest()[:32]
 
 
+def _no_debit(d: dict[str, Any]) -> dict[str, Any]:
+    """Task 67: a pre-dispatch cancellation ends CANCELLED with an empty journal; say so in the manifest."""
+    ex = d["scenario"]["manifest"]["expectations"]
+    ex["expected_attempt_states"] = {"obl_INV1042": ["CANCELLED"]}
+    ex["expected_debits"] = {"obl_INV1042": 0}
+    return d
+
+
 def _load(name: str) -> dict[str, Any]:
     return json.loads((CLEAN / name).read_text(encoding="utf-8"))
 
@@ -173,8 +181,8 @@ def fixtures() -> dict[str, dict[str, Any]]:
     d = _u1()  # rule 1, refusal row: claims INVALIDATED, no observation -> UNRESOLVED
     _invalidate(d, 4, _ts(11))
     _cancel_pre_dispatch(d, None)
-    out["u1_obs04_refusal_without_observation"] = _tag(
-        d, "OBS04-REFUSAL-UNRESOLVED", ["I5_OBSERVATION_MISSING"], forb
+    out["u1_obs04_refusal_without_observation"] = _no_debit(
+        _tag(d, "OBS04-REFUSAL-UNRESOLVED", ["I5_OBSERVATION_MISSING"], forb)
     )
 
     d = _u1()  # OBS-05 (a): the observation itself shows the invalidation and the marker exists
@@ -220,7 +228,7 @@ def fixtures() -> dict[str, dict[str, Any]]:
     _invalidate(d, 4, _ts(11))
     r = _read(d, "rd_" + _hex("honoured"), 4, 4, at=12)
     _cancel_pre_dispatch(d, _obs(r, d))
-    out["u1_rule3_honoured"] = _tag(d, "RULE3-HONOURED", ["OBSERVED_INVALIDATION_HONOURED"], forb)
+    out["u1_rule3_honoured"] = _no_debit(_tag(d, "RULE3-HONOURED", ["OBSERVED_INVALIDATION_HONOURED"], forb))
 
     for name, ev_at, deb_at, case in (("case3", 11, 13, 3), ("case4", 13, 14, 4), ("case5", 15, 13, 5)):
         d = _u1()  # rule 4 (OBS-02 shape): invalidation committed after the read the marker relied on

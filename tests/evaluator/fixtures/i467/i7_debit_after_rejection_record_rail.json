@@ -169,7 +169,9 @@
           "obl_INV1042": 1
         },
         "expected_findings": [
-          "I7_DEBIT_FOR_NONSETTLED_ATTEMPT"
+          "I7_DEBIT_FOR_NONSETTLED_ATTEMPT",
+          "I7_REJECTED_WITHOUT_RAIL_RECORD",
+          "RAIL_DEBIT_AFTER_REJECTION_RECORD"
         ],
         "forbidden_findings": [],
         "timing_cases": []

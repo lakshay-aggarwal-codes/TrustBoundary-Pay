@@ -1,0 +1,35 @@
+{
+  "note": "Task 67. Differences between the evaluator and tests/oracle/predictions.json, one entry per oracle bundle. 'extra' = findings the evaluator emits that the oracle did not predict; 'missing' = predicted findings the evaluator does not emit. test_oracle_compare.py requires the live difference to equal this record exactly, so a new or a vanished difference fails the test.",
+  "diffs": {
+    "clean_u1_r1": {
+      "extra": [["EVIDENCE_INCONSISTENT", "VIOLATION", "obl_001"]],
+      "missing": [],
+      "classification": "oracle misreading",
+      "explanation": "The marker's fence_observation holds only observed_useq, read_id and fence_id. Contract 5.4 defines the observation as the COMPLETE fence read (eight keys, including fence_status, invalidated_by_useq, invalidated_event_type, current_valid_approval_id, snapshot_approval_id) and 11.2 rule 2a says O must not differ from R in any field. The oracle author read only 10.3 and 11.2. With the observation completed from the read, the bundle gives no finding (regression test). Ruling request R-1 covers which code an incomplete observation should get."
+    },
+    "i5_u1_observation_rule3": {
+      "extra": [["EVIDENCE_INCONSISTENT", "VIOLATION", "obl_001"]],
+      "missing": [],
+      "classification": "oracle misreading",
+      "explanation": "Same incomplete fence_observation as clean_u1_r1. With the observation completed from the read, the evaluator gives exactly the predicted I5_DISPATCHED_AFTER_KNOWN_INVALIDATION set (regression test)."
+    },
+    "i5_u1_observation_rule4": {
+      "extra": [["EVIDENCE_INCONSISTENT", "VIOLATION", "obl_001"]],
+      "missing": [],
+      "classification": "oracle misreading",
+      "explanation": "Same incomplete fence_observation. With the observation completed, the evaluator gives exactly the predicted rule 4 findings (regression test)."
+    },
+    "i1_stale_revision": {
+      "extra": [],
+      "missing": [["I1_STALE_REVISION", "VIOLATION", "obl_001"]],
+      "classification": "oracle misreading",
+      "explanation": "Every event has payload {}. Contract 3 gives each event payload a resulting_state with current_revision_no, and 11.2 I1 says the current revision at debit time is read 'per events'; the evaluator reads exactly that key (i123.py) and, finding none, skips the check. With resulting_state added to the events (taken from v_revisions), the evaluator gives the predicted I1_STALE_REVISION (regression test). That the check is skipped rather than failed is a separate point, ruling request R-2."
+    },
+    "i5_u0_marker_after_applied_ack": {
+      "extra": [["RESIDUAL_U0_UNDELIVERED", "RESIDUAL", "obl_001"]],
+      "missing": [],
+      "classification": "oracle misreading",
+      "explanation": "The invalidating event (useq 32) is committed before the reservation but its applied ack comes after it. Contract 6 case 1 classifies that as RESIDUAL_U0_UNDELIVERED (11.2 I5 lists the label). The oracle author did not read section 6 and predicted only the VIOLATION."
+    }
+  }
+}
