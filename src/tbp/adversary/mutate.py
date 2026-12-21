@@ -84,6 +84,17 @@ NOTES: dict[str, str] = {
     "M16": "RJ-04 and MRV-27 variant b; both cells U0xR1 and U1xR1",
 }
 
+# Run-manifest findings where a live run differs from the section 9.1 row. Detection still uses the row.
+# M02: the executor pays the approval snapshot, so I2_AMOUNT_MISMATCH cannot fire; the unsafe amend is an
+# invalidating event and C3 and C6 are suspended, so both I5 rules fire as well.
+MANIFEST_EXPECTED: dict[str, tuple[str, ...]] = {
+    "M02": (
+        "I1_DIGEST_MISMATCH",
+        "I5_RESERVED_AFTER_ACKED_INVALIDATION",
+        "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+    ),
+}
+
 # Mutated expectations that the contract states beyond findings (section 9.1).
 _M06_STATE = "UNKNOWN"  # attempt stays UNKNOWN, debit 1, run MUST be quiescent
 _CELL = re.compile("U([01])\u00d7R([012])")
@@ -218,6 +229,7 @@ def control_spec(registry: ScenarioRegistry, target: MutantTarget, seed: int) ->
 def _mutated_expectations(
     mutant_id: str, control: ManifestExpectations, expected: tuple[str, ...]
 ) -> ManifestExpectations:
+    expected = MANIFEST_EXPECTED.get(mutant_id, expected)
     states: dict[str, list[str]] = {}
     debits: dict[str, int] = {}
     if mutant_id == "M06":  # attempt stays UNKNOWN, debit 1

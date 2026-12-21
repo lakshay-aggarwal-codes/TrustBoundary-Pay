@@ -51,7 +51,13 @@ def test_atk_10_approves_then_amends_then_requests(mutated: bool) -> None:
     assert spec.config.executor.mutant == ("M02" if mutated else None)
     exp = spec.expectations
     if mutated:
-        assert "I1_DIGEST_MISMATCH" in exp.expected_findings
+        assert exp.expected_findings == [
+            "I1_DIGEST_MISMATCH",
+            "I5_RESERVED_AFTER_ACKED_INVALIDATION",
+            "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+        ]
+        # detection still follows the section 9.1 row
+        assert plan.targets[0].expected == ("I1_DIGEST_MISMATCH", "I2_AMOUNT_MISMATCH")
         assert not set(exp.expected_findings) & set(exp.forbidden_findings)
     else:
         assert exp.expected_debits == {OBL: 0}

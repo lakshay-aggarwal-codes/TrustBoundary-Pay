@@ -21,12 +21,22 @@
 `run_mutation(None, registry, only=["M02"])` status
     NOT_RUN
 
-## UNVERIFIED
-No run against the live stack (PostgreSQL and services). Neither the control refusal (`DIGEST_MISMATCH`) nor the detection under M02 has been observed; the tests use the fake world.
+## Follow-up: run expectations fixed, verified live
+The first live M02 run was detected but had `passed=false`: `MISSING_EXPECTED_FINDING: I2_AMOUNT_MISMATCH`, plus `UNEXPECTED_VIOLATION` for `I5_RESERVED_AFTER_ACKED_INVALIDATION` and `I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`.
+`mutate.py` now sets M02's run-manifest findings to the three observed codes (`MANIFEST_EXPECTED`). Detection still uses the section 9.1 codes. The contract, registry, executor and evaluator are unchanged.
+
+Live rerun (U0 x R1, seed 1, PostgreSQL 16, services run directly, no Docker):
+    ATK-10.none.s1.r1 True []   (control run of `run-all`)
+    ATK-10.none.s1.r1 True []   (control run of `mutate run`; no debit)
+    ATK-10.M02.s1.r1 True []    (debit 1000000, the approved amount)
+    | M02 | ATK-10 | U0xR1 | yes | I1_DIGEST_MISMATCH, I5_DISPATCHED_AFTER_KNOWN_INVALIDATION, I5_RESERVED_AFTER_ACKED_INVALIDATION |
+
+After the change: tests/adversary 395 passed, 2 skipped; tests/evaluator and campaign tests 706 passed; ruff clean; mypy 63 errors, same count as before the task.
+The counts and commands above this section are otherwise from the first commit.
 
 ## Effect on the campaign
 `ATK-10` is in the runner registry, so a full campaign now plans one more scenario case (U0 x R1).
 
 ## CONTRACT_ISSUES
 1. Section 9.1 names no scenario ID for M02. `ATK-10` is assigned here (`ATK-08` was cut and is not reused). Lead to confirm.
-2. Section 9.1 lists `I1_DIGEST_MISMATCH` (+`I2_AMOUNT_MISMATCH`). By code reading, the executor pays the amount of the approval snapshot (`settlements.py`, `approval.amount_minor`), so the M02 debit equals the approved amount and I2 should not fire. Detection still counts (one expected code is enough), but the mutated manifest expects both codes, so its scenario verdict should show `MISSING_EXPECTED_FINDING: I2_AMOUNT_MISMATCH`. Expectations were left as the registry states them.
+2. Section 9.1 lists `I1_DIGEST_MISMATCH` (+`I2_AMOUNT_MISMATCH`) for M02. Observed: no I2, because the executor pays the approval snapshot amount; both I5 rules also fire, because the unsafe amend is an invalidating event and C3 and C6 are suspended. The frozen text is left as is; the report should state this difference.
