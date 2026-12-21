@@ -63,14 +63,15 @@ def _rail_codes(b: EvidenceBundle) -> list[Finding]:
     prof = b.meta.rail_profile
     by_ref = attempts_by_ref(b.executor.attempts)
     rows_of: dict[str, list[int]] = defaultdict(list)
-    for j in sorted(b.rail.journal, key=lambda x: x.journal_seq):
+    journal = sorted(b.rail.journal, key=lambda x: x.journal_seq)
+    for j in journal:
         rows_of[j.payment_ref].append(j.journal_seq)
 
     def obl(ref: str) -> str | None:
         atts = by_ref.get(ref)
         if atts:
             return atts[0].obligation_id
-        j = next((x for x in b.rail.journal if x.payment_ref == ref), None)
+        j = next((x for x in journal if x.payment_ref == ref), None)
         v = j.metadata.get("obligation_id") if j else None
         return v if isinstance(v, str) else None
 
