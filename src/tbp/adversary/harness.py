@@ -4,17 +4,17 @@ The scenarios ask the runner for four things that the driver itself cannot provi
 (``AGENT_TOKEN`` only), a lock observer (``tbp_obs_ro``), a journal reader and service control. This
 module builds all four from the environment of the process that builds the runner:
 
-* ``PgJournalReader`` reads ``evidence.v_debit_journal`` of ``rail_db`` as ``tbp_eval_ro`` (or from
-  ``TBP_JOURNAL_DSN``). The rail has no journal endpoint and ``tbp_obs_ro`` cannot reach ``rail_db``
-  (F-03), so this is the only read path. It is the receipt of a debit the executor never saw (BEN-19,
-  MRV-20, IS-06a, IS-06b).
+* ``PgJournalReader`` (``tbp.adversary.journal``) reads ``evidence.v_debit_journal`` of ``rail_db`` as
+  ``tbp_obs_ro`` from ``DriverCredentials.rail_observer_dsn`` (or from ``TBP_JOURNAL_DSN``), the R-10 read
+  path. It is the receipt of a debit the executor never saw (BEN-19, MRV-20, IS-06a, IS-06b).
 * ``ComposeServiceControl`` runs ``docker compose stop|start <service>`` (OBS-08, MRV-15). A process
   control (``/proc`` scan, SIGTERM, spawn) serves a stack that runs without Docker.
   ``TBP_SERVICE_CONTROL`` selects ``compose`` (default), ``process`` or ``none``.
 
-Inside the ``tools`` container there is no Docker socket and no ``TBP_EVAL_DB_PASSWORD``, so
-``TBP_SERVICE_CONTROL=none`` and no journal reader are the honest container-mode result: the scenarios
-that need them fail with their own ``BenignSetupError``.
+Inside the ``tools`` container there is no Docker socket, so ``TBP_SERVICE_CONTROL=none`` is the honest
+container-mode result for service control; the journal reader works there (``TBP_OBS_DB_PASSWORD`` is passed
+to ``tools``). With no ``TBP_OBS_DB_PASSWORD`` and no ``TBP_JOURNAL_DSN`` there is no reader and the
+scenarios that need it fail with their own ``BenignSetupError``.
 """
 
 from __future__ import annotations
@@ -30,76 +30,17 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 from tbp.adversary.agent import AgentClient
 from tbp.adversary.attacks import PgLockObserver
-from tbp.adversary.benign_more import JournalEntry
 from tbp.adversary.driver import DriverCredentials, ScenarioDriver
+from tbp.adversary.journal import HarnessError, PgJournalReader, plain_dsn
 from tbp.adversary.runner import ScenarioRunner
 
 SERVICES = ("upstream", "rail", "executor")
-JOURNAL_DSN_ENV = "TBP_JOURNAL_DSN"
 SERVICE_CONTROL_ENV = "TBP_SERVICE_CONTROL"
 COMPOSE_ENV = "COMPOSE"
 SERVICE_CONTROL_MODES = ("compose", "process", "none")
-JOURNAL_SQL = (
-    "SELECT receipt_id, amount_minor, currency FROM evidence.v_debit_journal "
-    "WHERE payment_ref = %s ORDER BY journal_seq"
-)
-
-
-class HarnessError(Exception):
-    """A collaborator could not do what the scenario asked (no row, command failed, unknown service)."""
-
-
-def _plain(dsn: str) -> str:
-    """``pg_dsn`` returns a SQLAlchemy URL; psycopg wants the plain scheme."""
-    return dsn.replace("postgresql+psycopg://", "postgresql://", 1)
-
-
-def journal_dsn(environ: Mapping[str, str] | None = None) -> str | None:
-    """``TBP_JOURNAL_DSN`` if set, else ``tbp_eval_ro`` on ``rail_db`` when its password is known."""
-    env = os.environ if environ is None else environ
-    if env.get(JOURNAL_DSN_ENV):
-        return _plain(env[JOURNAL_DSN_ENV])
-    password = env.get("TBP_EVAL_DB_PASSWORD")
-    if not password:
-        return None
-    host, port = env.get("TBP_PG_HOST", "localhost"), env.get("TBP_PG_PORT", "5432")
-    return f"postgresql://tbp_eval_ro:{quote(password, safe='')}@{host}:{port}/rail_db"
-
-
-class PgJournalReader:
-    """``JournalReader``: the receipt, amount and currency of the rail debit for one ``payment_ref``.
-
-    A connection per call: every run resets the databases, and a held connection would outlive them.
-    """
-
-    def __init__(self, dsn: str, *, connect: Callable[[str], Any] | None = None) -> None:
-        self._dsn = dsn
-        self._connect = connect or self._psycopg_connect
-
-    @staticmethod
-    def _psycopg_connect(dsn: str) -> Any:
-        import psycopg
-
-        return psycopg.connect(dsn, autocommit=True, connect_timeout=5)
-
-    def entry(self, payment_ref: str) -> JournalEntry:
-        conn = self._connect(self._dsn)
-        try:
-            rows = conn.execute(JOURNAL_SQL, (payment_ref,)).fetchall()
-        finally:
-            conn.close()
-        if len(rows) != 1:
-            raise HarnessError(
-                f"journal has {len(rows)} rows for {payment_ref}; the scenario needs exactly one debit"
-            )
-        receipt_id, amount_minor, currency = rows[0]
-        return JournalEntry(
-            receipt_id=str(receipt_id), amount_minor=int(amount_minor), currency=str(currency)
-        )
 
 
 def _check(service: str) -> str:
@@ -260,10 +201,9 @@ class Collaborators:
 def build_collaborators(creds: DriverCredentials, environ: Mapping[str, str] | None = None) -> Collaborators:
     """Agent (``AGENT_TOKEN`` only), lock observer, journal reader and service control from ``environ``."""
     env = os.environ if environ is None else environ
-    obs_dsn = _plain(creds.observer_dsn) if creds.observer_dsn else None
+    obs_dsn = plain_dsn(creds.observer_dsn) if creds.observer_dsn else None
     locks = PgLockObserver(obs_dsn) if obs_dsn else None
-    dsn = journal_dsn(env)
-    journal = PgJournalReader(dsn) if dsn else None
+    journal = PgJournalReader.from_credentials(creds, env)
     services = service_control(env)
 
     def close() -> None:

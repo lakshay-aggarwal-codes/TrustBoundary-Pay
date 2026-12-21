@@ -23,9 +23,9 @@ from tbp.adversary.harness import (
     PgJournalReader,
     ProcessServiceControl,
     build_collaborators,
-    journal_dsn,
     service_control,
 )
+from tbp.adversary.journal import journal_dsn
 
 # ------------------------------------------------------------------------------------- journal reader
 
@@ -70,22 +70,26 @@ def test_journal_entry_needs_exactly_one_debit(rows: list[tuple[Any, ...]]) -> N
     assert conn.closed
 
 
+RAIL_DSN = "postgresql+psycopg://tbp_obs_ro:p%40ss@db:5433/rail_db"
+
+
 def test_journal_dsn_prefers_explicit_dsn_and_plain_scheme() -> None:
-    env = {"TBP_JOURNAL_DSN": "postgresql+psycopg://u:p@h:1/d", "TBP_EVAL_DB_PASSWORD": "ignored"}
-    assert journal_dsn(env) == "postgresql://u:p@h:1/d"
+    env = {"TBP_JOURNAL_DSN": "postgresql+psycopg://u:p@h:1/d"}
+    assert journal_dsn(creds(rail_observer_dsn=RAIL_DSN), env) == "postgresql://u:p@h:1/d"
 
 
-def test_journal_dsn_from_eval_role_reads_rail_db_with_quoted_password() -> None:
-    env = {"TBP_EVAL_DB_PASSWORD": "p@ss/w:rd", "TBP_PG_HOST": "db", "TBP_PG_PORT": "5433"}
-    assert journal_dsn(env) == "postgresql://tbp_eval_ro:p%40ss%2Fw%3Ard@db:5433/rail_db"
+def test_journal_dsn_comes_from_the_drivers_rail_observer_role() -> None:
+    assert (
+        journal_dsn(creds(rail_observer_dsn=RAIL_DSN), {}) == "postgresql://tbp_obs_ro:p%40ss@db:5433/rail_db"
+    )
 
 
-def test_journal_dsn_default_host_and_port() -> None:
-    assert journal_dsn({"TBP_EVAL_DB_PASSWORD": "x"}) == "postgresql://tbp_eval_ro:x@localhost:5432/rail_db"
+def test_journal_dsn_never_falls_back_to_the_evaluator_role() -> None:
+    assert journal_dsn(creds(), {"TBP_EVAL_DB_PASSWORD": "x"}) is None
 
 
 def test_journal_dsn_none_without_credentials() -> None:
-    assert journal_dsn({}) is None
+    assert journal_dsn(creds(), {}) is None
 
 
 # --------------------------------------------------------------------------------- compose control
@@ -267,18 +271,19 @@ def test_compose_env_overrides_the_command() -> None:
     assert c._compose == ["docker-compose", "-p", "tbp"]
 
 
-def creds(observer_dsn: str | None = None) -> DriverCredentials:
+def creds(observer_dsn: str | None = None, rail_observer_dsn: str | None = None) -> DriverCredentials:
     return DriverCredentials(
         upstream_admin_token="u",
         rail_control_token="r",
         executor_control_token="e",
         observer_dsn=observer_dsn,
+        rail_observer_dsn=rail_observer_dsn,
     )
 
 
 def test_build_collaborators_host_mode_wires_agent_journal_and_services() -> None:
-    env = {"AGENT_TOKEN": "t", "TBP_EVAL_DB_PASSWORD": "p"}
-    c = build_collaborators(creds(), env)
+    env = {"AGENT_TOKEN": "t"}
+    c = build_collaborators(creds(rail_observer_dsn=RAIL_DSN), env)
     assert c.agent is not None
     assert isinstance(c.journal, PgJournalReader)
     assert isinstance(c.services, ComposeServiceControl)
@@ -307,7 +312,7 @@ def test_build_runner_wires_every_collaborator(tmp_path: Path) -> None:
         "RAIL_CONTROL_TOKEN": "r",
         "EXECUTOR_CONTROL_TOKEN": "e",
         "AGENT_TOKEN": "t",
-        "TBP_EVAL_DB_PASSWORD": "p",
+        "TBP_JOURNAL_DSN": "postgresql+psycopg://tbp_obs_ro:p@h:5432/rail_db",
     }
     runner, close = build_runner(tmp_path, None, env)
     assert runner._agent is not None

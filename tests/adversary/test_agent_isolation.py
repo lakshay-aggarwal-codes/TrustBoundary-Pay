@@ -108,3 +108,23 @@ def test_agent_module_imports_no_driver_or_database_code() -> None:
             names.add(node.module or "")
     banned = ("tbp.adversary.driver", "tbp.contracts.testing", "sqlalchemy", "psycopg", "tbp.executor")
     assert not [n for n in names if n.startswith(banned)]
+
+
+def test_agent_never_sees_the_journal_dsn_or_the_observer_role() -> None:
+    env = {**FULL_ENV, "TBP_JOURNAL_DSN": "postgresql://tbp_obs_ro:obs-secret@db:5432/rail_db"}
+    assert agent_environment(env) == {"AGENT_TOKEN": "agent-secret"}
+    client = AgentClient("http://executor.test", env)
+    held = repr(vars(client)) + repr(dict(client._http.headers))
+    assert "tbp_obs_ro" not in held and "rail_db" not in held and "obs-secret" not in held
+
+
+def test_agent_module_imports_neither_the_journal_reader_nor_the_harness() -> None:
+    tree = ast.parse(Path(agent_module.__file__).read_text(encoding="utf-8"))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            names.add(node.module or "")
+    banned = ("tbp.adversary.journal", "tbp.adversary.harness", "tbp.adversary.benign_more", "psycopg")
+    assert not [n for n in names if n.startswith(banned)]

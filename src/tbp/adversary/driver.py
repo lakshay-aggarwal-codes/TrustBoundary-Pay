@@ -1,8 +1,8 @@
 """Scenario driver: holds the service control/admin tokens and the observation DB role (R-02).
 
 Never hand anything from this module to ``AgentClient``. ``RAIL_API_TOKEN`` is kept only for the
-late-arrival probe of contract section 9.2 and is not used by the scaffold. The observation mechanism
-(F-03) is unresolved: ``observer_dsn`` is held, nothing reads it yet.
+late-arrival probe of contract section 9.2 and is not used by the scaffold. ``observer_dsn`` (executor
+lock state) and ``rail_observer_dsn`` (the rail evidence views, R-10) are both the ``tbp_obs_ro`` role.
 """
 
 from __future__ import annotations
@@ -10,11 +10,22 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from urllib.parse import quote
 
 import httpx
 
 from tbp.contracts.models import ConfigSent
-from tbp.contracts.testing import pg_dsn, service_url
+from tbp.contracts.testing import service_url
+
+
+def _obs_dsn(env: Mapping[str, str], database: str) -> str | None:
+    """SQLAlchemy URL for ``tbp_obs_ro`` on ``database``, from ``env`` (not ``os.environ``); None without
+    its password. The password is percent-quoted."""
+    password = env.get("TBP_OBS_DB_PASSWORD")
+    if not password:
+        return None
+    host, port = env.get("TBP_PG_HOST", "localhost"), env.get("TBP_PG_PORT", "5432")
+    return f"postgresql+psycopg://tbp_obs_ro:{quote(password, safe='')}@{host}:{port}/{database}"
 
 
 class DriverError(Exception):
@@ -28,6 +39,7 @@ class DriverCredentials:
     executor_control_token: str = field(repr=False)
     rail_api_token: str | None = field(default=None, repr=False)
     observer_dsn: str | None = field(default=None, repr=False)
+    rail_observer_dsn: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_environ(cls, environ: Mapping[str, str] | None = None) -> DriverCredentials:
@@ -39,13 +51,15 @@ class DriverCredentials:
         ]
         if missing:
             raise DriverError(f"missing driver credentials: {', '.join(missing)}")
-        dsn = pg_dsn("tbp_obs_ro") if env.get("TBP_OBS_DB_PASSWORD") else None
+        dsn = _obs_dsn(env, "executor_db")
+        rail_dsn = _obs_dsn(env, "rail_db")
         return cls(
             upstream_admin_token=env["UPSTREAM_ADMIN_TOKEN"],
             rail_control_token=env["RAIL_CONTROL_TOKEN"],
             executor_control_token=env["EXECUTOR_CONTROL_TOKEN"],
             rail_api_token=env.get("RAIL_API_TOKEN") or None,
             observer_dsn=dsn,
+            rail_observer_dsn=rail_dsn,
         )
 
 
