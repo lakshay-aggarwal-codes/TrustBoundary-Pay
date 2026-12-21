@@ -1,0 +1,30 @@
+flowchart LR
+  subgraph clients["Untrusted callers"]
+    agent["Agent (AGENT_TOKEN only)"]
+    adv["Adversary (one-shot, no database role)"]
+  end
+  subgraph claims["Under test: its own claims are not trusted"]
+    exe["executor :8003"]
+    exedb[("executor_db<br/>owner tbp_executor")]
+  end
+  subgraph trusted["Trust boundary: evaluator trusts upstream history and rail journal"]
+    up["upstream :8001"]
+    updb[("upstream_db<br/>owner tbp_upstream")]
+    rail["rail :8002 (simulated)"]
+    raildb[("rail_db: journal<br/>owner tbp_rail")]
+  end
+  ev["Evaluator (one-shot)"]
+
+  agent -->|settlement requests| exe
+  adv -->|scenarios, faults, control| exe
+  adv -->|admin and control| up
+  adv -->|faults and control| rail
+  exe -->|approval reads, fence| up
+  up -->|events| exe
+  exe -->|payments, lookups| rail
+  exe --> exedb
+  up --> updb
+  rail --> raildb
+  updb -->|"tbp_eval_ro: SELECT on evidence, read-only"| ev
+  raildb -->|"tbp_eval_ro: SELECT on evidence, read-only"| ev
+  exedb -.->|"tbp_eval_ro: read-only; rows are claims to check"| ev
