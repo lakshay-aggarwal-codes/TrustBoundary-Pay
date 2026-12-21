@@ -40,3 +40,9 @@ The counts and commands above this section are otherwise from the first commit.
 ## CONTRACT_ISSUES
 1. Section 9.1 names no scenario ID for M02. `ATK-10` is assigned here (`ATK-08` was cut and is not reused). Lead to confirm.
 2. Section 9.1 lists `I1_DIGEST_MISMATCH` (+`I2_AMOUNT_MISMATCH`) for M02. Observed: no I2, because the executor pays the approval snapshot amount; both I5 rules also fire, because the unsafe amend is an invalidating event and C3 and C6 are suspended. The frozen text is left as is; the report should state this difference.
+
+## Follow-up: executor restart wait (found by final campaign pass a on 8bd9be9)
+Pass a failed: the executor missed the 60 s health wait after a crash point (10 of 135 crash runs executed), and later cases got `Connection refused`.
+Cause (inferred from `restart: on-failure` and Docker's documented back-off, not observed): back-to-back exits grow the restart delay to 1 min.
+Change: `benign_more.wait_executor_up` keeps the executor up 10.5 s after it is healthy. Test: `tests/adversary/test_restart_wait.py`.
+UNVERIFIED with Docker.

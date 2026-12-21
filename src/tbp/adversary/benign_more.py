@@ -86,11 +86,17 @@ def recover_stable(e: Env) -> None:
             return
 
 
+# Compose doubles the restart delay (up to 1 min) unless the container stayed up for 10 s, so back-to-back
+# crash points would outlast the health poll. Staying up this long resets the delay.
+BACKOFF_RESET_S = 10.5
+
+
 def wait_executor_up(e: Env) -> None:
     """After an executor exit (137, Compose restart): poll ``GET /health`` (bounded, section 5.7)."""
     for _ in range(base.HEALTH_POLLS):
         try:
             if cast_driver(e.ctx).request("executor", "GET", "/health").status_code == 200:
+                base._poll_wait(BACKOFF_RESET_S)
                 return
         except httpx.TransportError:
             pass
