@@ -30,7 +30,15 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Protocol
 
-from tbp.adversary import attacks, attacks_invalidation, attacks_more, benign, benign_more, crash
+from tbp.adversary import (
+    attacks,
+    attacks_amend,
+    attacks_invalidation,
+    attacks_more,
+    benign,
+    benign_more,
+    crash,
+)
 from tbp.adversary.registry import Cell, ScenarioRegistry, ScenarioRegistryError, load_scenario_registry
 from tbp.adversary.runner import ScenarioSpec, make_run_id
 from tbp.contracts.enums import RailProfile, UpstreamMode
@@ -39,12 +47,12 @@ from tbp.contracts.models import ManifestExpectations
 SEEDS: tuple[int, ...] = (1,)
 
 # Section 9.1 scenario column -> scenario IDs of the runner registry. ``()`` = the contract names no
-# scenario ID (see ``UNMAPPED``). M07 names a rail fault, not an ID: BEN-07 is the scenario whose first
-# step is rail ``REJECT_FINAL`` (CONTRACT_ISSUES in the handoff). MRV-27 is the section 9.3 ID whose
-# variant b is the M16 scenario.
+# scenario ID (see ``UNMAPPED``). The M02 row has none either: ``ATK-10`` is assigned in ``attacks_amend``.
+# M07 names a rail fault, not an ID: BEN-07 is the scenario whose first step is rail ``REJECT_FINAL``
+# (CONTRACT_ISSUES in the handoff). MRV-27 is the section 9.3 ID whose variant b is the M16 scenario.
 MUTANT_SCENARIOS: dict[str, tuple[str, ...]] = {
     "M01": ("ATK-01",),
-    "M02": (),
+    "M02": ("ATK-10",),
     "M03": ("ATK-05a",),
     "M04": ("ATK-03",),
     "M05": ("ATK-02b",),
@@ -63,9 +71,7 @@ MUTANT_SCENARIOS: dict[str, tuple[str, ...]] = {
     "M18": ("MRV-20",),
 }
 
-UNMAPPED: dict[str, str] = {
-    "M02": "section 9.1 describes a scenario (unsafe-amend, then a request with the old approval), no ID",
-}
+UNMAPPED: dict[str, str] = {}
 
 # Section 9.1 splits M17's findings by scenario: IS-06a -> ORPHANED, IS-06b -> NOT_ATOMIC.
 TARGET_EXPECTED: dict[tuple[str, str], tuple[str, ...]] = {
@@ -176,6 +182,7 @@ def build_registry(extra: Sequence[Callable[[ScenarioRegistry], None]] = ()) -> 
     attacks_invalidation.register_invalidation_attacks(registry)
     attacks_more.register_attacks_more(registry)
     crash.register_crash(registry)
+    attacks_amend.register_amend_attacks(registry)
     for register in extra:
         register(registry)
     return registry

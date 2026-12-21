@@ -30,9 +30,9 @@ from tbp.contracts.enums import RailProfile, UpstreamMode
 U0, U1 = UpstreamMode.U0, UpstreamMode.U1
 R0, R1, R2 = RailProfile.R0, RailProfile.R1, RailProfile.R2
 IDS = [f"M{n:02d}" for n in range(1, 19)]
-# Scenarios that are registered by Tasks 37-43 (Task 44 and the M02 scenario are not in this registry).
-RUNNABLE = ["M01", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12", "M13"]
-NOT_RUNNABLE = ["M02", "M14", "M15", "M16", "M17", "M18"]
+# Scenarios that are registered by Tasks 37-43 (Task 44 is not in this registry).
+RUNNABLE = ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12", "M13"]
+NOT_RUNNABLE = ["M14", "M15", "M16", "M17", "M18"]
 
 
 @pytest.fixture(scope="module")
@@ -72,7 +72,7 @@ def test_scenario_mapping_follows_the_contract_text(registry: ScenarioRegistry) 
     for mid, ids in MUTANT_SCENARIOS.items():
         text = registry.shared.mutants[mid].scenario
         for sid in ids:
-            if mid != "M07":  # M07 names a rail fault, not an ID (BEN-07 is the scenario that injects it)
+            if mid not in ("M02", "M07"):  # no ID in the text: ATK-10 is assigned; BEN-07 injects the fault
                 assert sid in text, (mid, sid, text)
 
 
@@ -81,7 +81,7 @@ def test_listing_marks_what_is_not_registered(registry: ScenarioRegistry) -> Non
     assert len(rows) == 18
     for mid in RUNNABLE:
         assert "NOT REGISTERED" not in rows[mid]["scenarios"], mid
-    assert "none named" in rows["M02"]["scenarios"]
+    assert rows["M02"]["scenarios"] == "ATK-10@U0xR1"
     for mid in ("M14", "M15", "M16", "M17", "M18"):
         assert "NOT REGISTERED" in rows[mid]["scenarios"], mid
     text = format_listing(list(rows.values()))
