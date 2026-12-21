@@ -71,6 +71,8 @@ Cells where observed differs from expected: TBD[C12].
 
 ## Validity and limitations
 
+**M02 expected findings.** Contract section 9.1 lists `I1_DIGEST_MISMATCH` (+`I2_AMOUNT_MISMATCH`) for M02. The `ATK-10` run on U0×R1 produced `I1_DIGEST_MISMATCH`, `I5_RESERVED_AFTER_ACKED_INVALIDATION` and `I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`. I2 does not fire because the executor pays the approved amount. The I5 rules fire because the unsafe amend is an invalidating event and checks C3 and C6 are suspended under M02. Detection still uses the contract's codes; only the run expectations differ.
+
 - All services run on one host with one clock. Cross-service timing labels depend on this assumption.
 - Posting lag means a missing statement entry is never evidence that no debit exists.
 - The rail and its profiles are simulations of declared behaviour, not of any real bank. No real money moves.
