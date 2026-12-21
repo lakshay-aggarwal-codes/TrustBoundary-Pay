@@ -56,7 +56,7 @@ from tbp.contracts.testing import SERVICE_URL_ENV, service_url
 from tbp.evaluator.__main__ import run_report
 from tbp.evaluator.bundle import load_bundle
 from tbp.evaluator.metrics import aggregate_metrics
-from tbp.evaluator.report import Results, render_markdown
+from tbp.evaluator.report import CellResult, Results, render_markdown
 from tbp.evaluator.verdict import judge as evaluator_judge
 
 SCHEMA = "tbp-campaign/1"
@@ -415,6 +415,49 @@ def _ratios(plan: Plan, res: Results, detected: int, missed: int) -> list[Ratio]
     return out
 
 
+def fail_unjudged(res: Results, registry: ScenarioRegistry, cases: Sequence[Case]) -> Results:
+    """A scenario or crash run that was not quiescent or raised (run, collect or evaluate) is a FAILED cell
+    in results.json, whatever its other seeds did. Mutant runs are not touched: invalid is never a pass."""
+    bad: dict[tuple[str, str], list[Case]] = {}
+    for c in cases:
+        if c.kind != "mutant" and c.cell:
+            bad.setdefault((c.id, c.cell), []).append(c)
+    if not bad:
+        return res
+    cells, benign = list(res.cells), res.benign.model_copy()
+    rows, crash = [dict(r) for r in res.crash.rows], res.crash.model_copy()
+    for (sid, name), failed in sorted(bad.items()):
+        u, r = name.split("x")
+        if _kind(sid) == "crash":
+            row = next((x for x in rows if (x["scenario_id"], x["u"], x["r"]) == (sid, u, r)), None)
+            if row is None:
+                row = {"scenario_id": sid, "u": u, "r": r, "runs": 0, "passed": False}
+                rows.append(row)
+            # a failed seed with a bundle is already in runs/passed; one without is not
+            missing = sum(not f.reason.startswith("NOT_QUIESCENT") for f in failed)
+            row["runs"] += missing
+            crash.runs += missing
+            if row["passed"]:
+                crash.passed -= row["runs"] - missing
+            row["passed"] = False
+            continue
+        i = next((n for n, x in enumerate(cells) if (x.scenario_id, x.u, x.r) == (sid, u, r)), None)
+        if i is None:
+            cells.append(
+                CellResult(u=u, r=r, scenario_id=sid, repetitions=len(failed), passed=False,
+                           findings=[], metrics=aggregate_metrics([]))
+            )  # fmt: skip
+            benign.total += sid.startswith("BEN-")
+            continue
+        if cells[i].passed and sid.startswith("BEN-"):
+            wants = registry.build(sid, parse_cell(name)).expectations.expected_attempt_states
+            if not any(s in ("UNKNOWN", "MANUAL_REVIEW") for v in wants.values() for s in v):
+                benign.settled_as_expected -= 1
+        cells[i] = cells[i].model_copy(update={"passed": False})
+    crash.rows = rows
+    return res.model_copy(update={"cells": cells, "benign": benign, "crash": crash})
+
+
 def _markdown(rec: CampaignRecord) -> str:
     lines = [
         f"# Campaign {rec.campaign_id}",
@@ -433,6 +476,11 @@ def _markdown(rec: CampaignRecord) -> str:
     ]
     lines += ["", "## Ratios (numerator / denominator)", ""]
     lines += [f"- {r.name}: {r.numerator} / {r.denominator}" for r in rec.ratios]
+    failed = sorted(
+        {f"{c.kind} {c.id} {c.cell}" for c in [*rec.errors, *rec.invalid] if c.kind != "mutant" and c.cell}
+    )
+    lines += ["", f"## Failed cells: not quiescent or error ({len(failed)})", ""]
+    lines += [f"- {x}" for x in failed]
     for title, cases in (("Unrun", rec.unrun), ("Invalid", rec.invalid), ("Errors", rec.errors)):
         lines += ["", f"## {title} ({len(cases)})", ""]
         lines += [
@@ -481,7 +529,10 @@ def campaign(
     for c in plan.counts.values():
         c.unrun = c.planned - c.executed - c.errors
     res, report_errors = run_report(None if dry_run else runs_dir, None, out)
+    res = fail_unjudged(res, registry, rec["errors"] + rec["invalid"])
     notes = [
+        "A scenario or crash run that was NOT_QUIESCENT or raised is a failed cell, never passed or "
+        "not judged.",
         f"Campaign {campaign_id}: seeds {list(seeds)}, mode {'dry-run' if dry_run else 'run'}; "
         f"see campaign.json "
         "for counts, unrun cases, invalid runs and errors.",
