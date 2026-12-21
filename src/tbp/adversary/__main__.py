@@ -13,6 +13,7 @@ Usage::
         [--seeds 1,2,3] [--repetitions N] [--runs-dir D] [--collect]
     python -m tbp.adversary crash [--scenario ID]... [--cell UxR]... [--seeds 1,2,3] [--runs-dir D]
         [--collect]
+    python -m tbp.adversary fuzz [--runs N] [--seed S] [--mutant Mxx] [--replay S:I] [--out D]
     python -m tbp.adversary mutate list
     python -m tbp.adversary mutate run [--mutant ID]... [--seeds 1,2] [--runs-dir D] [--collect]
 """
@@ -28,7 +29,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from tbp.adversary import crash, manual_review, mutate
+from tbp.adversary import crash, fuzz, manual_review, mutate
 from tbp.adversary.driver import DriverCredentials, DriverError, ScenarioDriver
 from tbp.adversary.harness import CellFolderRunner, build_collaborators
 from tbp.adversary.registry import Cell, ScenarioRegistry, ScenarioRegistryError
@@ -171,7 +172,10 @@ def main(
     driver_factory: Callable[[], RunnerDriver] | None = None,
     runner_factory: RunnerFactory = default_runner,
 ) -> int:
-    a = _parser().parse_args(argv)
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["fuzz"]:  # its own parser; collects after every run
+        return fuzz.main(args[1:], collect_via_cli)
+    a = _parser().parse_args(args)
     if a.cmd == "mutate" and a.mcmd == "list":
         try:
             sys.stdout.write(mutate.format_listing(mutate.listing(registry_factory())))
