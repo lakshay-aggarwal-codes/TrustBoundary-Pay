@@ -25,7 +25,7 @@ RUN_ADV := $(PY) -m tbp.adversary
 RUN_EVAL := $(PY) -m tbp.evaluator
 endif
 
-.PHONY: help env up down reset reset-hard lint test-contract test selftest-bootstrap smoke run-all eval crash mutate
+.PHONY: help env up down reset reset-hard lint test-contract test selftest-bootstrap smoke run-all eval crash mutate repro
 
 help:
 	@echo "targets: env up down reset reset-hard lint test-contract test C=<component> selftest-bootstrap smoke run-all eval crash mutate"
@@ -91,3 +91,7 @@ mutate:
 	$(RUN_ADV) mutate run
 	$(RUN_EVAL) report
 
+
+# Task 88: the campaign scope twice, then a verdict diff (docs/reproduce.md).
+repro:
+	bash scripts/repro.sh

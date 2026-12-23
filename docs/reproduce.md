@@ -45,3 +45,26 @@ dry-run plan equals the recorded campaign plan
 ## Re-running the whole campaign from the clean clone
 
 The script prints the clone directory (`== done: <directory>`) and leaves its stack down. In that directory, run `export COMPOSE="docker compose -p tbp_cc" COMPOSE_PROJECT_NAME=tbp_cc && make up` first, and `make down` afterwards. To tie the recorded numbers to one commit, run the campaign command from `README.md` in that directory with its `.env` loaded, then compare `results/` with the committed one. That run was not done in the writing session.
+
+## Reproducing the campaign (Task 88)
+
+Needs Docker with the compose plugin, and ports 8001, 8002, 8003 and the database port free. Do not run it while anything else uses the `tbp` stack: each pass resets the databases.
+
+```bash
+git clone https://github.com/lakshay-aggarwal-codes/TrustBoundary-Pay.git tbp && cd tbp && git switch integration
+python3 -m venv .venv && .venv/bin/python -m pip install -c constraints.txt -e ".[dev]"
+make env
+make repro
+```
+
+A clone on a machine that already has the `tbp_tbp_pgdata` volume needs its own project, as explained above: `export COMPOSE="docker compose -p tbp_cc" COMPOSE_PROJECT_NAME=tbp_cc` before `make repro`.
+
+Expected last line: `REPRO PASS sha=<commit> scope=docs/campaign/final_scope.txt seeds=1,2,3 campaign_rc=<a>,<b>`. PASS says that both passes produced the same verdicts, not that every cell passed; `campaign_rc=1` means a pass had failed cells, listed in `artifacts/repro/a/out/campaign.md`. Time: about 70 minutes per pass (Task 80 estimate).
+
+A short trial of the machinery, which is not a reproduction of the results:
+
+```bash
+printf 'BEN-01\nATK-01\n' > /tmp/scope.txt && REPRO_SCOPE=/tmp/scope.txt REPRO_SEEDS=1 make repro
+```
+
+`python3 scripts/manifest.py` writes `results/manifest.json` (hashes, commit, image digests, Python, `pip freeze` hash, seeds, scope). Run it with `.venv/bin/python` on a clean tree, and again after `results/` changes. Its seeds come from `results/campaign.json`.
