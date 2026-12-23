@@ -198,11 +198,9 @@ def _noise(n: int) -> str:
     return "".join(rng.choices("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=n))
 
 
-F_NUL = "F-82-01: a NUL byte in {ref} answers 500 INTERNAL_ERROR"
-F_LONG = "F-82-02: close of a 6000 character ref answers 500 (lookup of the same ref does not)"
 F_SLASH = "F-82-03: GET {ref}%2F answers 307 to the ref without the slash, no error envelope"
-KNOWN_LOOKUP = {"null_suffix": F_NUL, "null_only": F_NUL, "encoded_slash": F_SLASH}
-KNOWN_CLOSE = {"null_suffix": F_NUL, "null_only": F_NUL, "long_6000": F_LONG}
+KNOWN_LOOKUP = {"encoded_slash": F_SLASH}
+KNOWN_CLOSE: dict[str, str] = {}
 
 
 def _cases(known: dict[str, str]) -> list[Any]:

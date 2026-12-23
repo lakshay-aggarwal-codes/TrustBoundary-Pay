@@ -6,9 +6,9 @@ public capability.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Path, Request
 
 from tbp.contracts.enums import RailPaymentStatus, RailProfile
 from tbp.contracts.errors import ContractError
@@ -19,9 +19,15 @@ from tbp.rail.ledger import close_ref, lookup_ref
 
 router = APIRouter(dependencies=[Depends(require_api)])
 
+# Not the pay_<hex32> shape: the contract never validates it. Only what the database cannot store is refused:
+# PostgreSQL text holds no NUL, and a btree index row is limited to about 2700 bytes.
+REF_MAX_LENGTH = 512
+REF_PATTERN = r"^[^\x00]*$"
+Ref = Annotated[str, Path(max_length=REF_MAX_LENGTH, pattern=REF_PATTERN)]
+
 
 @router.get("/v1/payments/{ref}", response_model=None)
-def get_payment(ref: str, request: Request) -> Any:
+def get_payment(ref: Ref, request: Request) -> Any:
     if request.app.state.profile is not RailProfile.R2:
         raise ContractError("STATUS_UNSUPPORTED", "GET /v1/payments/{ref} exists under R2 only")
     state = lookup_ref(get_engine(request), ref, getattr(request.app.state, "lookup_hook", None))
@@ -31,7 +37,7 @@ def get_payment(ref: str, request: Request) -> Any:
 
 
 @router.post("/v1/payments/{ref}/close", response_model=None)
-def close_payment(ref: str, request: Request) -> Any:
+def close_payment(ref: Ref, request: Request) -> Any:
     if request.app.state.profile is not RailProfile.R2:
         raise ContractError("CLOSE_UNSUPPORTED", "POST /v1/payments/{ref}/close exists under R2 only")
     state = close_ref(get_engine(request), ref)

@@ -23,6 +23,7 @@ from tbp.rail.auth import require_api
 from tbp.rail.control import get_engine
 from tbp.rail.ledger import StepResult, atomic_step, r0_step
 from tbp.rail.parking import Held
+from tbp.rail.refs import REF_MAX_LENGTH
 
 router = APIRouter(dependencies=[Depends(require_api)])
 
@@ -85,6 +86,8 @@ def respond(result: StepResult) -> Response:
 
 @router.post("/v1/payments", response_model=None)
 def create_payment(body: PaymentRequest, request: Request) -> Response:
+    if "\x00" in body.payment_ref or len(body.payment_ref) > REF_MAX_LENGTH:
+        raise ContractError("VALIDATION_ERROR", "payment_ref is too long or contains NUL")
     if body.currency != CURRENCY:
         raise ContractError("UNSUPPORTED_CURRENCY", f"currency must be {CURRENCY}")
     if body.amount_minor > BIGINT_MAX:

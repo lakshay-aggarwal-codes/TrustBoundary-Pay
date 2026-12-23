@@ -41,6 +41,7 @@ from .tables import vendors as vnd
 router = APIRouter(prefix="/v1")
 EngineDep = Annotated[Engine, Depends(get_engine)]
 Admin = [Depends(require_admin)]
+BIGINT_MAX = 2**63 - 1  # the amount columns are bigint
 
 
 def _require_inr(currency: str) -> None:
@@ -49,6 +50,8 @@ def _require_inr(currency: str) -> None:
 
 
 def _require_amounts(gross: int, net: int) -> None:
+    if gross > BIGINT_MAX:
+        raise ContractError("INVALID_AMOUNT", "gross_minor exceeds the supported range")
     if not 1 <= net <= gross:
         raise ContractError(
             "INVALID_AMOUNT",
