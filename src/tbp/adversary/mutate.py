@@ -239,9 +239,18 @@ def _variant_specs() -> dict[str, ScenarioSpec]:
     return {str(s.config.executor.mutant): s for s in attacks_more.mutant_variants()}
 
 
-def control_spec(registry: ScenarioRegistry, target: MutantTarget, seed: int) -> ScenarioSpec:
-    spec = registry.build(target.scenario_id, target.cell)
+# A target whose registered scenario already carries the mutant has another scenario as its unmutated control
+# (contract 9.1: MRV-02 for MRV-04, RJ-03 for RJ-04). Every other target is its own control.
+CONTROL_OF: dict[str, str] = {"MRV-04": "MRV-02", "RJ-04": "RJ-03"}
+
+
+def _spec(registry: ScenarioRegistry, scenario_id: str, target: MutantTarget, seed: int) -> ScenarioSpec:
+    spec = registry.build(scenario_id, target.cell)
     return dataclasses.replace(spec, seed=seed, repetition=1)
+
+
+def control_spec(registry: ScenarioRegistry, target: MutantTarget, seed: int) -> ScenarioSpec:
+    return _spec(registry, CONTROL_OF.get(target.scenario_id, target.scenario_id), target, seed)
 
 
 def _mutated_expectations(
@@ -270,7 +279,7 @@ def mutant_spec(registry: ScenarioRegistry, mutant_id: str, target: MutantTarget
     if mutant_id in variants and target.cell == (UpstreamMode.U0, RailProfile.R1):
         spec = variants[mutant_id]
         return dataclasses.replace(spec, seed=seed, repetition=1)
-    base = control_spec(registry, target, seed)
+    base = _spec(registry, target.scenario_id, target, seed)
     executor = base.config.executor.model_copy(update={"mutant": mutant_id})
     return dataclasses.replace(
         base,
