@@ -58,7 +58,10 @@ def test_coverage_needs_half_of_states_and_crash_points() -> None:
 def _judged(tmp_path: Path, codes: list[str], oracle: list[str]) -> dict[str, object]:
     findings = [{"code": c, "severity": "VIOLATION"} for c in codes]
     (tmp_path / "verdict.json").write_text(json.dumps({"findings": findings, "quiescent": True}))
-    bundle = {"executor": {"attempts": [{"state": "SETTLED"}], "attempt_events": []}}
+    bundle = {
+        "executor": {"attempts": [{"state": "SETTLED", "obligation_id": "obl_FUZZ-A"}], "attempt_events": []},
+        "upstream": {"obligations": [{"obligation_id": "obl_FUZZ-A"}]},
+    }
     (tmp_path / "bundle.json").write_text(json.dumps(bundle))
     record: dict[str, object] = {"oracle": oracle}
     fuzz.judge_record(record, tmp_path)
@@ -94,3 +97,14 @@ def test_compose_executor_is_stopped_then_started() -> None:
 
     fuzz.bring_up(ComposeServiceControl(run=run))
     assert calls == [["stop", "executor"], ["start", "executor"]]
+
+
+def test_foreign_obligation_marks_the_run_contaminated(tmp_path: Path) -> None:
+    record = _judged(tmp_path, [], [])
+    assert record["foreign"] == []
+    bundle = json.loads((tmp_path / "bundle.json").read_text())
+    bundle["executor"]["attempts"].append({"state": "SETTLED", "obligation_id": "obl_look3"})
+    (tmp_path / "bundle.json").write_text(json.dumps(bundle))
+    again: dict[str, object] = {"oracle": []}
+    fuzz.judge_record(again, tmp_path)
+    assert again["status"] == "CONTAMINATED" and again["foreign"] == ["obl_look3"]

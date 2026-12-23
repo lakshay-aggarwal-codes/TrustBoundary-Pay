@@ -69,3 +69,9 @@ before the first run, and stops after 5 errors in a row. One unit test added.
 
 Tests (host processes): `python3 -m pytest tests/adversary` -> `400 passed, 2 skipped`; ruff check clean;
 `fuzz --runs 40 --seed 1` -> PASS 39, FAIL 1 (1:17), ERROR 0. UNVERIFIED on Compose.
+
+## Contamination check
+A Compose 200-run on 8433413 gave 12 FAIL, 2 of them judge disagreements, citing obligations the fuzzer never
+creates (`obl_BEN01-A`, `obl_look3`, `obl_sod14`). The same four plans pass on an idle stack. Cause unknown.
+The fuzzer now marks a run CONTAMINATED and exits 2 when the bundle or journal holds an obligation other than
+`obl_FUZZ-A` and `obl_FUZZ-B`. Run it with nothing else using the stack.

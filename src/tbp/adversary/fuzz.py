@@ -381,11 +381,15 @@ def judge_record(record: dict[str, Any], run_dir: Path) -> None:
     """Add the evaluator's answer (verdict.json, bundle.json) to ``record`` and set its status."""
     try:
         verdict = _read(run_dir / "verdict.json")
-        executor = _read(run_dir / "bundle.json")["executor"]
+        bundle = _read(run_dir / "bundle.json")
+        executor = bundle["executor"]
     except (OSError, ValueError, KeyError):
         record["status"] = "ERROR"
         record.setdefault("error", "no verdict or bundle for this run")
         return
+    seen = {a["obligation_id"] for a in executor["attempts"]}
+    seen |= {o["obligation_id"] for o in bundle["upstream"].get("obligations", [])}
+    record["foreign"] = sorted(set(record.get("foreign", [])) | (seen - set(OBLIGATIONS)))
     findings = verdict["findings"]
     record["codes"] = sorted({f["code"] for f in findings})
     record["violations"] = sorted({f["code"] for f in findings if f["severity"] == "VIOLATION"})
@@ -395,6 +399,8 @@ def judge_record(record: dict[str, Any], run_dir: Path) -> None:
     record["disagreement"] = bool(record["oracle"]) != bool(set(record["violations"]) & ORACLE_SCOPE)
     if record.get("error"):
         record["status"] = "ERROR"
+    elif record["foreign"]:  # someone else used the stack during this run: the verdict means nothing
+        record["status"] = "CONTAMINATED"
     elif not verdict["quiescent"]:
         record["status"] = "NOT_QUIESCENT"
     elif record["violations"] or record["oracle"] or record["disagreement"]:
@@ -475,7 +481,10 @@ def main(argv: Sequence[str], collect: Callable[[Path], None]) -> int:
             }
 
             def judge_and_collect(run_dir: Path, run: _Run = run, record: dict[str, Any] = record) -> None:
-                record["oracle"] = fuzz_oracle.check(fuzz_oracle.read_journal(dsn), run.approvals)
+                debits = fuzz_oracle.read_journal(dsn)
+                own = [d for d in debits if d.obligation_id in OBLIGATIONS or d.obligation_id is None]
+                record["foreign"] = sorted({d.obligation_id for d in debits if d not in own})
+                record["oracle"] = fuzz_oracle.check(own, run.approvals)
                 collect(run_dir)
 
             runner = CellFolderRunner(
@@ -518,7 +527,10 @@ def main(argv: Sequence[str], collect: Callable[[Path], None]) -> int:
     name = "coverage.json" if not (a.mutant or a.replay) else f"coverage.{label}.json"
     (a.out / name).write_text(json.dumps(cov, indent=2) + "\n", encoding="utf-8")
     (work / "fuzz.json").write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
-    counts = {k: sum(r["status"] == k for r in records) for k in ("PASS", "FAIL", "NOT_QUIESCENT", "ERROR")}
+    counts = {
+        k: sum(r["status"] == k for r in records)
+        for k in ("PASS", "FAIL", "NOT_QUIESCENT", "CONTAMINATED", "ERROR")
+    }
     failing = [r["replay"] for r in records if r["status"] != "PASS"]
     summary = {
         "mutant": a.mutant,
@@ -536,7 +548,7 @@ def main(argv: Sequence[str], collect: Callable[[Path], None]) -> int:
     if a.mutant:
         summary["caught_runs"] = caught
     sys.stdout.write(json.dumps(summary) + "\n")
-    if counts["ERROR"] or counts["NOT_QUIESCENT"]:
+    if counts["ERROR"] or counts["NOT_QUIESCENT"] or counts["CONTAMINATED"]:
         return 2
     if a.mutant:  # 0 caught, 1 not caught, 2 no unmutated run to compare with
         return 2 if caught is None else 0 if caught else 1
