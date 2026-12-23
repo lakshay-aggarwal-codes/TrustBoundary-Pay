@@ -41,10 +41,14 @@ Local PostgreSQL 16 with the services as host processes, the executor restarted 
 
 6 of 8 caught, 6 judged, all controls without violations. H03 and H05 are invalid under 9.1 (neither detected nor missed), although H03 showed the expected code. M01 to M18: 11 of 13 judged, from the task card. No interval.
 
-## Open
-- Step 4 (final K and classification) needs the lead's `results/heldout.md`: UNVERIFIED.
-- H03: the second attempt cannot become SETTLED (unique index `attempts_one_settled`, worker answers 500), so the run does not become quiescent, as HELD-03 step 5 describes.
-- H05: HELD-05 names NOT_QUIESCENT as one of its two possible outcomes.
+## Official run (Compose, git 8eb0b91, seed 1, results/heldout.md)
+Held-out: 6 of 8 caught; 6 judged, all 6 detected; all controls without violations. M01 to M18: 11 of 13 judged (task card). No interval.
+
+No held-out mutant is MISSED, so no miss is classified as evaluator gap, scenario gap, equivalent or spec error. The two not caught are invalid runs (NOT_QUIESCENT):
+- H03: I4_DUPLICATE_DEBIT was reported, but the second attempt cannot become SETTLED (index `attempts_one_settled`), so the run stays not quiescent and is not counted.
+- H05: the attempt stays RESERVED, so the run is not quiescent. FALSE_REJECTION is emitted for quiescent runs only; HELD-05 names NOT_QUIESCENT as a possible outcome.
+
+Limits: scenarios were written from the specs. After a local trial, one harness change was made for H03 (discard the connection dropped after a 500). No spec or expected code changed.
 
 ## CONTRACT_ISSUES
 None.
