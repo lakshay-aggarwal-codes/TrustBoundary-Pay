@@ -183,7 +183,9 @@ def build_results(
         codes = sorted({f.code for _, v in rs for f in v.findings})
         want = set(entry.expected_findings) if entry else set()
         viol = {f.code for _, v in rs for f in v.findings if f.severity == Severity.VIOLATION}
-        detected = bool(want & set(codes)) if want else bool(viol)
+        found = bool(want & set(codes)) if want else bool(viol)
+        quiescent = all(b.meta.quiescent for b, _ in rs)
+        detected = found and quiescent  # contract 9.1: a non-quiescent run is invalid, never a detection
         b0 = rs[0][0]
         mres.append(
             MutantResult(
@@ -191,12 +193,16 @@ def build_results(
                 target_invariant=entry.removes if entry else "",
                 scenario=b0.meta.scenario_id,
                 cell=f"{b0.meta.upstream_mode}x{b0.meta.rail_profile}",
-                quiescent=all(b.meta.quiescent for b, _ in rs),
+                quiescent=quiescent,
                 detected=detected,
                 finding_codes=codes,
                 explanation_if_missed=""
                 if detected
-                else "no expected finding observed; classify in results/disagreements.md",
+                else (
+                    "a run of the mutant was not quiescent: invalid, not detected (contract 9.1)"
+                    if found
+                    else "no expected finding observed; classify in results/disagreements.md"
+                ),
             )
         )
     control = sum(

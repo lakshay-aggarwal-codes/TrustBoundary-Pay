@@ -300,7 +300,7 @@ def test_a_not_quiescent_bundle_is_never_a_pass_in_verdict_or_report(tmp_path: P
     assert res.benign.settled_as_expected == 0
 
 
-@finding("F-13", "a NOT_QUIESCENT (invalid) mutant run that carries a violation is reported detected=true")
+# F-13 is fixed in src/tbp/evaluator/report.py (Task 96b); the test is now a plain regression test.
 def test_a_not_quiescent_mutant_run_is_not_counted_as_detected(tmp_path: Path) -> None:
     data = raw("mrv29a_no_record_unrecorded")  # carries an I7 violation
     data["meta"]["quiescent"] = False
