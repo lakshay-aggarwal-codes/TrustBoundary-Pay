@@ -9,8 +9,10 @@ and stay strict xfail. No expectation is edited to go green.
 
 Writers covered: ``render_markdown`` (results.md), ``Results.model_dump_json`` (results.json),
 ``scripts/campaign.py`` ``_markdown`` (campaign.md) and ``environment``, ``scripts/campaign_summary.py``
-(SUMMARY.md), ``tbp.evaluator.explain.render``. No CSV, HTML or dashboard writer exists in this tree;
-``test_inject_no_unlisted_writer`` fails if one appears, so it cannot go uncovered.
+(SUMMARY.md), ``tbp.evaluator.explain.render``. The analysis script's writers (analysis.md,
+analysis.json, pairing.csv) are covered by ``test_injection_analysis.py`` (Task 96e). No other CSV, HTML or
+dashboard writer exists in this tree; ``test_inject_no_unlisted_writer`` fails if one appears, so it
+cannot go uncovered.
 """
 
 from __future__ import annotations
@@ -349,14 +351,25 @@ def test_inject_pipeline_bundle_free_text() -> None:
     assert not bad, "; ".join(bad)
 
 
+# Writers with their own injection tests; a file may be listed only together with the test that covers it.
+COVERED_WRITERS = {
+    "scripts/analysis/analyze.py": "tests/redteam/evidence/test_injection_analysis.py",
+    "scripts/analysis/test_analyze.py": "tests/redteam/evidence/test_injection_analysis.py",
+}
+
+
 def test_inject_no_unlisted_writer() -> None:
     """No CSV, HTML or dashboard writer in src/ or scripts/. If one appears it needs its own tests."""
+    for writer, covering in COVERED_WRITERS.items():
+        assert (REPO / writer).is_file(), f"{writer} is listed as covered but does not exist"
+        assert (REPO / covering).is_file(), f"{writer} is listed as covered by a missing {covering}"
     pat = re.compile(r"\.csv|csv\.writer|pairing\.csv|<html|build_dashboard|dashboard", re.I)
     hits = []
     for root in ("src", "scripts"):
         for p in (REPO / root).rglob("*"):
             if p.suffix in (".py", ".sh") and pat.search(p.read_text(encoding="utf-8", errors="replace")):
-                hits.append(str(p.relative_to(REPO)))
+                hits.append(p.relative_to(REPO).as_posix())
+    hits = [h for h in hits if h not in COVERED_WRITERS]
     assert not hits, f"writers not covered by this suite: {hits}"
 
 
