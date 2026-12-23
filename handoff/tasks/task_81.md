@@ -4,7 +4,7 @@
 - `src/tbp/adversary/fuzz.py` (new): `python -m tbp.adversary fuzz [--runs N] [--seed S] [--mutant Mxx] [--replay S:I] [--out D]`.
 - `src/tbp/adversary/fuzz_oracle.py` (new): second judge over `evidence.v_debit_journal`; imports no evaluator code.
 - `src/tbp/adversary/__main__.py`: routes `fuzz`.
-- `tests/adversary/test_fuzz.py` (new): 7 unit tests.
+- `tests/adversary/test_fuzz.py` (new): 8 unit tests.
 
 ## Use
 Load `.env` first (`set -a; . ./.env; set +a`). Every run is collected before the next reset, then
@@ -57,3 +57,15 @@ No evaluator code or expectation was changed.
   not drawn. Mutants that need them are unlikely to be caught.
 - The oracle checks debit count, amount, currency and beneficiary against any recorded approval of the
   obligation; it does not check that the approval was still valid.
+
+## Fix after the first Compose run
+`fuzz --runs 200 --seed 1` on Compose gave 200 ERROR.
+- Runs 0-83: the database volume did not give `tbp_obs_ro` CONNECT on `rail_db` (R-10 grant). Rerunning
+  `docker/postgres/bootstrap.sh` inside the postgres container adds it and keeps the data.
+- Run 84 onwards: the executor did not answer `/health` after a crash, and later runs got connection refused.
+  Likely cause (not confirmed): the growing `on-failure` restart delay.
+Changes: the fuzzer now runs `compose stop` and `start` on the executor after an exit, reads the journal once
+before the first run, and stops after 5 errors in a row. One unit test added.
+
+Tests (host processes): `python3 -m pytest tests/adversary` -> `400 passed, 2 skipped`; ruff check clean;
+`fuzz --runs 40 --seed 1` -> PASS 39, FAIL 1 (1:17), ERROR 0. UNVERIFIED on Compose.

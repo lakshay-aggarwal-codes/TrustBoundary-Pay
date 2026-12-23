@@ -20,6 +20,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
@@ -30,8 +31,13 @@ from tbp.adversary import fuzz_oracle
 from tbp.adversary.benign import Env, cast_driver
 from tbp.adversary.benign_more import recover_stable, wait_executor_up
 from tbp.adversary.driver import DriverCredentials, DriverError, ScenarioDriver
-from tbp.adversary.harness import CellFolderRunner, ProcessServiceControl, build_collaborators
-from tbp.adversary.journal import journal_dsn
+from tbp.adversary.harness import (
+    CellFolderRunner,
+    ComposeServiceControl,
+    ProcessServiceControl,
+    build_collaborators,
+)
+from tbp.adversary.journal import HarnessError, journal_dsn
 from tbp.adversary.registry import ALL_CELLS, Cell
 from tbp.adversary.runner import RunContext, RunnerError, ScenarioRunner, ScenarioSpec, Step
 from tbp.contracts.enums import AttemptState, DeliveryMode, RailFault, WorkerMode
@@ -51,6 +57,7 @@ from tbp.contracts.models import (
 )
 
 SCENARIO_ID = "FUZZ"
+MAX_ERRORS_IN_A_ROW = 5
 DEFAULT_OUT = Path("artifacts") / "fuzz"
 CRASH_POINTS = ("CP1", "CP2", "CP3", "CP4", "CP5", "CP6", "CPR")
 STATES = tuple(str(s) for s in AttemptState)
@@ -157,6 +164,16 @@ def _admin(e: Env, svc: str, path: str, body: object) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else {}
 
 
+def bring_up(services: object) -> None:
+    """Start the executor again after an exit. Compose's ``on-failure`` delay doubles on rapid exits (up to a
+    minute), longer than the health poll; ``stop`` then ``start`` cancels the pending delay and resets it."""
+    if isinstance(services, ComposeServiceControl):
+        services.stop("executor")
+        services.start("executor")
+    elif isinstance(services, ProcessServiceControl):
+        services.start("executor")
+
+
 def _restart(e: Env, run: _Run) -> None:
     point = run.armed or "unarmed"
     if run.armed is None:
@@ -164,8 +181,7 @@ def _restart(e: Env, run: _Run) -> None:
     run.hit.add(point)
     run.armed = None
     e.ctx.barrier(f"crash_{point}")
-    if isinstance(e.ctx.services, ProcessServiceControl):
-        e.ctx.services.start("executor")  # under Compose, `restart: on-failure` does this
+    bring_up(e.ctx.services)
     wait_executor_up(e)
     recover_stable(e)
 
@@ -435,6 +451,12 @@ def main(argv: Sequence[str], collect: Callable[[Path], None]) -> int:
     except DriverError as exc:
         sys.stderr.write(f"fuzz failed: {exc}\n")
         return 2
+    try:
+        fuzz_oracle.read_journal(dsn)  # fail before the first run, not once per run
+    except Exception as exc:
+        driver.close()
+        sys.stderr.write(f"fuzz failed: the oracle cannot read the rail journal: {exc}\n")
+        return 2
     shutil.rmtree(work, ignore_errors=True)
     collab = build_collaborators(creds)
     records: list[dict[str, Any]] = []
@@ -464,11 +486,19 @@ def main(argv: Sequence[str], collect: Callable[[Path], None]) -> int:
             except Exception as exc:  # one broken run must not lose the others; it is reported as ERROR
                 record["error"] = f"{type(exc).__name__}: {exc}"
                 paths.append(None)
-                if isinstance(collab.services, ProcessServiceControl):
-                    collab.services.start("executor")
+                try:
+                    bring_up(collab.services)
+                    wait_executor_up(Env(RunContext(driver, s, lambda: datetime.now(UTC)), "FUZZ"))
+                except (RunnerError, HarnessError) as down:
+                    sys.stderr.write(f"fuzz: executor not restored: {down}\n")
             record["crash_points"] = sorted(run.hit)
             records.append(record)
             sys.stderr.write(f"fuzz {s}:{i} {record.get('error', 'ran')}\n")
+            if len(records) >= MAX_ERRORS_IN_A_ROW and all(
+                "error" in r for r in records[-MAX_ERRORS_IN_A_ROW:]
+            ):
+                sys.stderr.write(f"fuzz: stopped after {MAX_ERRORS_IN_A_ROW} errors in a row\n")
+                break
     finally:
         driver.close()
         collab.close()

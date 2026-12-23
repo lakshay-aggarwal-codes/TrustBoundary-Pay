@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from tbp.adversary import fuzz, fuzz_oracle
+from tbp.adversary.harness import ComposeServiceControl
 
 BEN = {"account_number": "A1", "ifsc": "TBPB0000001", "account_name": "V"}
 OK = {"obligation_id": "o1", "amount_minor": 100, "currency": "INR", "beneficiary": BEN}
@@ -78,3 +79,18 @@ def test_mutant_is_caught_only_by_codes_the_unmutated_run_lacks(tmp_path: Path) 
     baseline.write_text(json.dumps(runs))
     mutated = [{"replay": "1:0", "violations": ["A"]}, {"replay": "1:1", "violations": ["B"]}]
     assert fuzz.caught_runs(mutated, baseline) == ["1:1"]
+
+
+def test_compose_executor_is_stopped_then_started() -> None:
+    calls: list[list[str]] = []
+
+    class Done:
+        returncode = 0
+        stderr = ""
+
+    def run(cmd: list[str], **_: object) -> Done:
+        calls.append(cmd[-2:])
+        return Done()
+
+    fuzz.bring_up(ComposeServiceControl(run=run))
+    assert calls == [["stop", "executor"], ["start", "executor"]]
