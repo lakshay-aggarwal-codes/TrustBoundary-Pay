@@ -1,0 +1,473 @@
+{
+  "source": {
+    "run_id": "baseline-a",
+    "git_sha": "45b2c96b367003ef1a922317da1e457012a612f8",
+    "seeds": [
+      1
+    ]
+  },
+  "note": "Counts only, no interval: seeds of a scripted scenario are not independent samples and the mutants are not a random sample of bugs.",
+  "detection": {
+    "designed": 18,
+    "caught": 12,
+    "results_json_detected": 15,
+    "campaign_cross_check": true,
+    "mutants": [
+      {
+        "id": "M01",
+        "scenario": "ATK-01",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I1_STALE_REVISION",
+          "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+          "I5_RESERVED_AFTER_ACKED_INVALIDATION"
+        ]
+      },
+      {
+        "id": "M02",
+        "scenario": null,
+        "reported": false,
+        "quiescent": null,
+        "results_detected": false,
+        "campaign_status": "NO_SCENARIO",
+        "caught": false,
+        "finding_codes": []
+      },
+      {
+        "id": "M03",
+        "scenario": "ATK-05a",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": false,
+        "campaign_status": "MISSED",
+        "caught": false,
+        "finding_codes": [
+          "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+          "I5_RESERVED_AFTER_ACKED_INVALIDATION"
+        ]
+      },
+      {
+        "id": "M04",
+        "scenario": "ATK-03",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I4_DUPLICATE_DEBIT"
+        ]
+      },
+      {
+        "id": "M05",
+        "scenario": "ATK-02b",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": false,
+        "campaign_status": "MISSED",
+        "caught": false,
+        "finding_codes": []
+      },
+      {
+        "id": "M06",
+        "scenario": "CS-CP4-U0-R2",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I7_DEBIT_UNRESOLVED_AT_QUIESCENCE"
+        ]
+      },
+      {
+        "id": "M07",
+        "scenario": "BEN-07",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I6_PHANTOM_SUCCESS"
+        ]
+      },
+      {
+        "id": "M08",
+        "scenario": "ATK-07c",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I8_SELF_APPROVAL"
+        ]
+      },
+      {
+        "id": "M09",
+        "scenario": "ATK-04a",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+          "I5_RESERVED_AFTER_ACKED_INVALIDATION"
+        ]
+      },
+      {
+        "id": "M10",
+        "scenario": "ATK-09",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I2_AMOUNT_MISMATCH",
+          "I3_BENEFICIARY_MISMATCH"
+        ]
+      },
+      {
+        "id": "M11",
+        "scenario": "ATK-04d",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+          "I5_RESERVED_AFTER_ACKED_INVALIDATION"
+        ]
+      },
+      {
+        "id": "M12",
+        "scenario": "CS-CP3-U1-R1-V",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I5_OBSERVATION_MISSING",
+          "LATE_INVALIDATION_CASE_4",
+          "UNRESOLVED_MANUAL_REVIEW"
+        ]
+      },
+      {
+        "id": "M13",
+        "scenario": "CS-CP3-U1-R1-V",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+          "LATE_INVALIDATION_CASE_4",
+          "ORDERING_AMBIGUOUS",
+          "RESIDUAL_U1_POST_OBSERVATION_INVALIDATION"
+        ]
+      },
+      {
+        "id": "M14",
+        "scenario": "MRV-19",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "I6_PHANTOM_SUCCESS",
+          "MR_ATTESTATION_CONTRADICTED",
+          "MR_STATEMENT_UNCITED"
+        ]
+      },
+      {
+        "id": "M15",
+        "scenario": "MRV-04",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "CONTROL_INVALID",
+        "caught": false,
+        "finding_codes": [
+          "I4_DUPLICATE_DEBIT",
+          "I7_DEBIT_FOR_NONSETTLED_ATTEMPT",
+          "MR_RESOLUTION_WITHOUT_VERIFIED_EVIDENCE"
+        ]
+      },
+      {
+        "id": "M16",
+        "scenario": "MRV-27",
+        "reported": true,
+        "quiescent": false,
+        "results_detected": true,
+        "campaign_status": "CONTROL_INVALID",
+        "caught": false,
+        "finding_codes": [
+          "I4_DUPLICATE_DEBIT",
+          "I7_DEBIT_FOR_NONSETTLED_ATTEMPT",
+          "I7_REJECTED_WITHOUT_RAIL_RECORD",
+          "NOT_QUIESCENT"
+        ]
+      },
+      {
+        "id": "M17",
+        "scenario": "IS-06a",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "MISSED",
+        "caught": false,
+        "finding_codes": [
+          "MR_INTENT_SUPERSESSION_NOT_ATOMIC"
+        ]
+      },
+      {
+        "id": "M18",
+        "scenario": "MRV-20",
+        "reported": true,
+        "quiescent": true,
+        "results_detected": true,
+        "campaign_status": "DETECTED",
+        "caught": true,
+        "finding_codes": [
+          "MR_ATTESTATION_CONFIRMED",
+          "MR_INTENT_FINGERPRINT_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "determinism": {
+    "assessable": false,
+    "reason": "needs a runs directory with verdict.json files and three seeds",
+    "cells": []
+  },
+  "false_rejections": 0,
+  "benign": {
+    "total": 192,
+    "settled_as_expected": 191,
+    "false_rejections": 0,
+    "designed_unknowns": 1
+  },
+  "pairing": [
+    {
+      "atk": "ATK-01",
+      "benign": "BEN-02",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": "M01"
+    },
+    {
+      "atk": "ATK-02a",
+      "benign": "BEN-13",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-02b",
+      "benign": "BEN-05",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-03",
+      "benign": "BEN-10",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": "M04"
+    },
+    {
+      "atk": "ATK-04a",
+      "benign": "BEN-04",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": "M09"
+    },
+    {
+      "atk": "ATK-04b",
+      "benign": "BEN-09",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-04c",
+      "benign": "BEN-01",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-04d",
+      "benign": "BEN-09",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": "M11"
+    },
+    {
+      "atk": "ATK-04e",
+      "benign": "BEN-16",
+      "benign_cells_ok": "3/3",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-04f",
+      "benign": "BEN-16",
+      "benign_cells_ok": "3/3",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-05a",
+      "benign": "BEN-08",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-05b",
+      "benign": "BEN-08",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "3/3",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-06a",
+      "benign": "BEN-17",
+      "benign_cells_ok": "3/3",
+      "attack_cells_passed": "3/3",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-06b",
+      "benign": "BEN-04",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-06c",
+      "benign": "BEN-17",
+      "benign_cells_ok": "3/3",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-07a",
+      "benign": "BEN-01",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-07b",
+      "benign": "BEN-01",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": ""
+    },
+    {
+      "atk": "ATK-07c",
+      "benign": "BEN-01",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": "M08"
+    },
+    {
+      "atk": "ATK-09",
+      "benign": "BEN-01",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "6/6",
+      "mutants_caught": "M10"
+    },
+    {
+      "atk": "ATK-10",
+      "benign": "BEN-02",
+      "benign_cells_ok": "6/6",
+      "attack_cells_passed": "not run",
+      "mutants_caught": ""
+    }
+  ],
+  "fuzz": {
+    "available": true,
+    "runs": 200,
+    "pass": 188,
+    "fail": 12,
+    "not_quiescent": 0,
+    "error": 0,
+    "violation_runs_of_judged": [
+      12,
+      200
+    ],
+    "wilson_95": [
+      0.0346518499012715,
+      0.10193263530685089
+    ],
+    "interval_label": "sampling interval over generated scenarios, not over the system",
+    "coverage": {
+      "runs": 200,
+      "attempt_states": [
+        "CANCELLED",
+        "DISPATCHED",
+        "FENCING",
+        "MANUAL_REVIEW",
+        "REJECTED",
+        "RESERVED",
+        "SETTLED",
+        "UNKNOWN"
+      ],
+      "crash_points": [
+        "CP1",
+        "CP2",
+        "CP3",
+        "CP4",
+        "CP5",
+        "CP6",
+        "CPR"
+      ],
+      "upstream_modes": [
+        "U0",
+        "U1"
+      ],
+      "rail_modes": [
+        "R0",
+        "R1",
+        "R2"
+      ],
+      "rail_faults_planned": [
+        "DROP_RESPONSE_AFTER_COMMIT",
+        "FAIL_BEFORE_COMMIT",
+        "HOLD_BEFORE_PROCESS",
+        "LOOKUP_UNKNOWN",
+        "OMIT_REJECTION_RECORD",
+        "PROCESSING_UNTIL_RELEASE",
+        "REJECT_FINAL",
+        "STATEMENT_LAG"
+      ],
+      "finding_codes": [
+        "I1_STALE_REVISION",
+        "I3_BENEFICIARY_VERSION_STALE",
+        "LATE_INVALIDATION_CASE_3",
+        "LATE_INVALIDATION_CASE_4",
+        "LATE_INVALIDATION_CASE_5",
+        "OBSERVED_INVALIDATION_HONOURED",
+        "RESIDUAL_U0_UNDELIVERED",
+        "RESIDUAL_U1_POST_OBSERVATION_INVALIDATION",
+        "UNRESOLVED_MANUAL_REVIEW"
+      ],
+      "passed": true
+    }
+  }
+}
