@@ -41,3 +41,7 @@
 92	docs/research-report	lead	docs	R7	Claude 2	P0	Fill final report	59,72,80,87,88,90	task/92-fill-final-report
 93	review/independent-reviews	T8	docs	R8	Gemini	P0	Record release review	92	task/93-record-release-review
 94	docs/release	lead	chore	R9	ChatGPT	P0	Add release files	93	task/94-add-release-files
+96a	fix/red-team-findings	T3	fix	R5	-	P0	Fix version placement	none	-
+96b	fix/red-team-findings	lead	fix	R5	-	P0	Detected needs quiescence	none	-
+96c	fix/red-team-findings	T5	fix	R5	-	P0	Fix M15 M16 controls	none	-
+96d	fix/red-team-findings	lead	fix	R5	-	P0	Add digest type guard	none	-
