@@ -177,26 +177,7 @@ def hand_cases() -> list[tuple[str, dict[str, Any]]]:
 
 
 # classification of every disagreement found: key = hand case name -> (finding id, classification, why)
-_F1 = (
-    "F-71-01",
-    "library lacks a type guard (low, the request models are strict)",
-    "revision_digest accepts float, str, bool and None where the contract types int or str and digests them "
-    "to a distinct value; the models refuse those forms (test_money_number_forms_at_the_model), so no API "
-    "path"
-    " reaches it",
-)
-KNOWN: dict[str, tuple[str, str, str]] = {
-    name: _F1
-    for name in (
-        "precision_string",
-        "float_100_0",
-        "float_1e2",
-        "string_100",
-        "bool_true",
-        "none_money",
-        "none_text",
-    )
-}
+KNOWN: dict[str, tuple[str, str, str]] = {}  # F-71-01 is fixed in src/tbp/contracts/digest.py (Task 96d)
 
 
 def _short(case: dict[str, Any]) -> dict[str, Any]:

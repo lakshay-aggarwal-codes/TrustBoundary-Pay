@@ -26,7 +26,23 @@ def revision_digest(
     obligation_id: str,
     vendor_id: str,
 ) -> str:
-    """``"sha256:" + sha256(canon(obj))``; excludes revision_no, credits, beneficiary."""
+    """``"sha256:" + sha256(canon(obj))``; excludes revision_no, credits, beneficiary.
+
+    Money is an ``int`` (``bool`` is not one) and the rest are ``str``; any other type is a
+    ``TypeError``, because
+    ``100`` and ``100.0`` or ``"100"`` would otherwise digest to different values for the same amount.
+    """
+    for name, value in (
+        ("currency", currency),
+        ("invoice_number", invoice_number),
+        ("obligation_id", obligation_id),
+        ("vendor_id", vendor_id),
+    ):
+        if not isinstance(value, str):
+            raise TypeError(f"{name} must be str, got {type(value).__name__}")
+    for name, amount in (("gross_minor", gross_minor), ("net_payable_minor", net_payable_minor)):
+        if isinstance(amount, bool) or not isinstance(amount, int):
+            raise TypeError(f"{name} must be int, got {type(amount).__name__}")
     obj = {
         "currency": currency,
         "gross_minor": gross_minor,
