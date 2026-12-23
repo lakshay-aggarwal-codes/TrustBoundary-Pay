@@ -46,3 +46,4 @@
 96c	fix/red-team-findings	T5	fix	R5	-	P0	Fix M15 M16 controls	none	-
 96d	fix/red-team-findings	lead	fix	R5	-	P0	Add digest type guard	none	-
 96e	fix/red-team-findings	T11	test	R5	-	P0	Cover analysis writers	none	-
+96f	fix/red-team-findings	lead	fix	R5	-	P0	Reject unstorable input values	none	-
