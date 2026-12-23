@@ -64,16 +64,7 @@ PG_SKIP = {
     "executor POST /control/worker/run-once",
 }
 # route key -> (finding id, classification, reason)
-KNOWN: dict[str, tuple[str, str, str]] = {
-    f"{svc} GET {path}": (
-        "F-63-01",
-        "contract gap",
-        "FastAPI's built-in documentation routes answer 200 to a caller with no credential; the contract "
-        "defines /health as the only open route",
-    )
-    for svc in SERVICES
-    for path in ("/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc")
-}
+KNOWN: dict[str, tuple[str, str, str]] = {}
 
 
 def _app(service: str, engine: sa.Engine) -> FastAPI:
@@ -115,7 +106,9 @@ def enumerate_routes(service: str) -> set[str]:
     return found
 
 
-ALL_ROUTES = sorted(r for s in SERVICES for r in enumerate_routes(s))
+# Paths expected to be absent are probed all the same: no app lists them, and none may serve them.
+ABSENT = {r for r, c in EXPECTED["routes"].items() if c == "undefined_route"}
+ALL_ROUTES = sorted({r for s in SERVICES for r in enumerate_routes(s)} | ABSENT)
 
 
 def _send(client: TestClient, key: str, credential: str) -> Any:
@@ -183,7 +176,8 @@ def test_authz_every_route_is_in_expected_json() -> None:
 
 
 def test_authz_expected_json_has_no_stale_route() -> None:
-    stale = [r for r in EXPECTED["routes"] if r not in ALL_ROUTES]
+    served = {r for s in SERVICES for r in enumerate_routes(s)}
+    stale = [r for r in EXPECTED["routes"] if r not in served | ABSENT]
     assert not stale, f"authz_expected.json lists routes the apps do not have: {stale}"
 
 

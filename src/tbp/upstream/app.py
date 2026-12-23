@@ -38,7 +38,9 @@ def create_app(
         yield
         delivery.close()
 
-    app = FastAPI(title="TrustBoundary-Pay upstream", lifespan=lifespan)
+    app = FastAPI(
+        title="TrustBoundary-Pay upstream", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+    )
     app.state.engine = eng
     app.state.settings = cfg
     app.state.delivery = delivery

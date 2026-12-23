@@ -74,7 +74,9 @@ def create_app(
                 app.state.engine.dispose()
                 app.state.engine = None
 
-    app = FastAPI(title="TrustBoundary-Pay executor", lifespan=lifespan)
+    app = FastAPI(
+        title="TrustBoundary-Pay executor", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+    )
     app.state.engine = engine
     app.state.tokens = tokens if tokens is not None else Tokens.from_env()
     app.state.config = db.DEFAULT_CONFIG

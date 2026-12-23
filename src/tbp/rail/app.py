@@ -57,7 +57,9 @@ def create_app(*, engine: Engine | None = None, tokens: Tokens | None = None) ->
                 app.state.engine.dispose()
                 app.state.engine = None
 
-    app = RailApp(title="TrustBoundary-Pay rail", lifespan=lifespan)
+    app = RailApp(
+        title="TrustBoundary-Pay rail", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+    )
     app.state.engine = engine
     app.state.tokens = tokens if tokens is not None else Tokens.from_env()
     app.state.profile = RailProfile(db.DEFAULT_CONFIG["profile"])
