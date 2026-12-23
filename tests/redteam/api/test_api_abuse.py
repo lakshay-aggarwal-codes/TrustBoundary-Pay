@@ -449,18 +449,19 @@ def evaluator(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def attempts_per_obligation() -> dict[str, int] | None:
-    """Read-only look at ``executor_db`` through the observer role; None when that role is not configured."""
-    if not os.environ.get("TBP_OBS_DB_PASSWORD"):
+    """Read-only look at ``executor_db`` as ``tbp_eval_ro`` (the observer has no executor views); None when
+    that role is not configured."""
+    if not os.environ.get("TBP_EVAL_DB_PASSWORD"):
         return None
     import sqlalchemy as sa
 
     from tbp.contracts.testing import pg_dsn
 
-    engine = sa.create_engine(pg_dsn("tbp_obs_ro"))
+    engine = sa.create_engine(pg_dsn("tbp_eval_ro", "executor_db"))
     try:
         with engine.connect() as conn:
             rows = conn.execute(
-                sa.text("select obligation_id, count(*) from attempts group by obligation_id")
+                sa.text("select obligation_id, count(*) from evidence.v_attempts group by obligation_id")
             ).all()
     finally:
         engine.dispose()
