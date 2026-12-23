@@ -24,7 +24,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 
-from tbp.contracts.enums import Severity
+from tbp.contracts.enums import Severity, UpstreamEventType
 from tbp.contracts.models import (
     ApprovalRow,
     AttemptRow,
@@ -76,9 +76,14 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
     revisions = {(r.obligation_id, r.revision_no): r for r in up.revisions}
     events_by_obl: dict[str, list[EventRow]] = defaultdict(list)
     events_by_useq: dict[int, EventRow] = {}
+    fanout_by_vendor: dict[str, list[EventRow]] = defaultdict(list)
     for e in up.events:
         events_by_obl[e.obligation_id].append(e)
         events_by_useq[e.useq] = e
+        if e.event_type == UpstreamEventType.BENEFICIARY_CHANGED:
+            fanout_by_vendor[e.vendor_id].append(e)
+    for fanout in fanout_by_vendor.values():
+        fanout.sort(key=lambda x: x.useq)
     history: dict[str, list[tuple[int, int]]] = defaultdict(list)
     for h in up.vendor_beneficiary_history:
         history[h.vendor_id].append((h.effective_useq, h.beneficiary_version))
@@ -91,7 +96,16 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
         best: int | None = None
         for eff, ver in history.get(vendor_id or "", []):
             ev = events_by_useq.get(eff)
-            placed = eff == 0 or (ev is not None and ev.committed_at < when)  # type: ignore[operator]
+            if eff == 0:
+                placed = True
+            elif ev is not None:
+                placed = ev.committed_at < when  # type: ignore[operator]
+            else:
+                # Upstream gives a changed version a useq that no event carries; it takes effect
+                # with the first
+                # later BENEFICIARY_CHANGED event of that vendor (ruling T70-1, upstream/admin.py).
+                later = next((x for x in fanout_by_vendor.get(vendor_id or "", []) if x.useq > eff), None)
+                placed = later is not None and later.committed_at < when  # type: ignore[operator]
             if placed and (best is None or ver > best):
                 best = ver
         return best
