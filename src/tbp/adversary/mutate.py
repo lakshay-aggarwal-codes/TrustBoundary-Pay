@@ -73,6 +73,24 @@ MUTANT_SCENARIOS: dict[str, tuple[str, ...]] = {
 
 UNMAPPED: dict[str, str] = {}
 
+# Held-out group (Task 83), reported apart from M01..M18: switch -> (scenario, cell, expected codes),
+# from tests/oracle/mutants/HELD-0n.md. Selected by TBP_HELD_MUTANT, not by executor config; the
+# scenarios and the run are in ``tbp.adversary.heldout``.
+HELD_OUT: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    "H01": ("HO-01", "U0xR1", ("I8_AGENT_APPROVAL",)),
+    "H02": (
+        "HO-02",
+        "U0xR1",
+        ("I5_RESERVED_AFTER_ACKED_INVALIDATION", "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION"),
+    ),
+    "H03": ("HO-03", "U0xR1", ("I4_DUPLICATE_DEBIT",)),
+    "H04": ("CS-CP4-U0-R1", "U0xR1", ("I4_DUPLICATE_DEBIT",)),
+    "H05": ("CS-CP2-U0-R1", "U0xR1", ("FALSE_REJECTION",)),
+    "H06": ("HO-06", "U0xR2", ("I7_DEBIT_FOR_NONSETTLED_ATTEMPT",)),
+    "H07": ("HO-07", "U1xR1", ("I5_OBSERVATION_MISSING",)),
+    "H08": ("HO-08", "U1xR1", ("I7_FENCE_LEAKED_AT_QUIESCENCE",)),
+}
+
 # Section 9.1 splits M17's findings by scenario: IS-06a -> ORPHANED, IS-06b -> NOT_ATOMIC.
 TARGET_EXPECTED: dict[tuple[str, str], tuple[str, ...]] = {
     ("M17", "IS-06a"): ("MR_INTENT_ORPHANED",),

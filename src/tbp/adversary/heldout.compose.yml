@@ -1,0 +1,5 @@
+# Override used only by ``python -m tbp.adversary.heldout``: passes the held-out switch to the executor.
+services:
+  executor:
+    environment:
+      TBP_HELD_MUTANT: ${TBP_HELD_MUTANT:-}
