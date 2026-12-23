@@ -12,6 +12,7 @@ Scope: the `integration` snapshot archive (no `.git`, taken before Task 83 was m
 | S-4 | The Dockerfile runs `pip install .` without `constraints.txt`, so image versions can differ from the audited ones | Low | Lead infrastructure | Follow-up: install with `-c constraints.txt` |
 | S-5 | `load_bundle` reads the whole file before the 64 MiB check; `run.json` has no size check and its parser accepts NaN and Infinity | Low (local input) | Evaluator | Follow-up: check size first, reject constants |
 | S-6 | `collect` and `report` follow symlinks inside the given run directory when writing `bundle.json` and `verdict.json` | Low (local input) | Evaluator | Accepted: the run directory is written by the same user |
+| S-8 | `.env` has mode 777 on the lead's checkout under `/mnt/c`, so `chmod 600` from `make env` does not hold | Low (one-user laptop, local simulator secrets) | Lead infrastructure | Accepted; keep the clone in the WSL filesystem if the machine is shared |
 | S-7 | bandit: 33 Low and 7 Medium, 0 High | Info | All | Reviewed below |
 
 ## Checklist
@@ -19,7 +20,7 @@ Scope: the `integration` snapshot archive (no `.git`, taken before Task 83 was m
 | Line | Result | Evidence |
 |---|---|---|
 | `.env` git-ignored | PASS | `.gitignore` lines `.env`, `.env.*`, `!.env.example` |
-| `.env` mode 600 | UNVERIFIED on the lead's machine | `make env` runs `chmod 600`; a Windows drive under `/mnt/c` may not keep it |
+| `.env` mode 600 | FAIL (S-8) | lead's machine: `stat -c %a .env` printed 777 |
 | Published ports on 127.0.0.1 | PASS | `docker-compose.yml`: postgres, upstream, rail, executor all bind `127.0.0.1` |
 | No default or empty token | PASS | `.env.example` values are empty; compose uses `${VAR:?}`; executor and rail reject an empty expected token; upstream refuses to start with empty tokens |
 | Task 47 role-grant tests | FAIL (S-1) | 56 passed, 1 failed; `selftest.sh` 36 PASS, 0 FAIL |
@@ -28,7 +29,7 @@ Scope: the `integration` snapshot archive (no `.git`, taken before Task 83 was m
 | Bundle loader rejects oversize and non-finite input | PASS with S-5 | NaN, Infinity, 1e400 and 64 MiB + 1 byte were all rejected with `BundleError` |
 | Containers not root | PASS for the `tbp` image (`USER tbp`, uid 10001); UNVERIFIED for `postgres:16` at run time | `Dockerfile` |
 | Secrets in the working tree | PASS | gitleaks, below |
-| Secrets in git history | UNVERIFIED | the archive has no `.git` |
+| Secrets in git history | PASS (pattern search only) | lead's machine: no commit of `.env`; `git log -p --all` has 0 lines matching `(TOKEN\|PASSWORD)=` followed by 32 hex characters |
 
 ## bandit triage
 - B608 (4): `evaluator/collect.py`, `executor/quiescence.py`, `upstream/db.py` (2). Each interpolates a constant or a fixed choice; values are bound parameters. No action.
