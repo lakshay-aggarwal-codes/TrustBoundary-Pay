@@ -234,9 +234,17 @@ def build_plans(registry: ScenarioRegistry) -> list[MutantPlan]:
     return plans
 
 
-def _variant_specs() -> dict[str, ScenarioSpec]:
-    """The M08 and M10 specs built by the attack module (their mutated expectations differ)."""
-    return {str(s.config.executor.mutant): s for s in attacks_more.mutant_variants()}
+def _variant_specs() -> dict[tuple[str, str, Cell], ScenarioSpec]:
+    """The mutated specs that the scenario modules build themselves (their steps or expectations differ from
+    the control), by (mutant, scenario ID, cell). Running control steps with the mutant switched on is wrong:
+    MRV-27 under M16 then leaves the new attempt RESERVED, so the run is never quiescent."""
+    from tbp.adversary import manual_review
+
+    out: dict[tuple[str, str, Cell], ScenarioSpec] = {}
+    for s in [*attacks_more.mutant_variants(), *manual_review.mutant_variants()]:
+        ex = s.config.executor
+        out[(str(ex.mutant), s.scenario_id, (ex.upstream_mode, ex.rail_profile))] = s
+    return out
 
 
 # A target whose registered scenario already carries the mutant has another scenario as its unmutated control
@@ -276,9 +284,9 @@ def _mutated_expectations(
 def mutant_spec(registry: ScenarioRegistry, mutant_id: str, target: MutantTarget, seed: int) -> ScenarioSpec:
     """The control spec with exactly one mutant set through the executor config (section 9.1)."""
     variants = _variant_specs()
-    if mutant_id in variants and target.cell == (UpstreamMode.U0, RailProfile.R1):
-        spec = variants[mutant_id]
-        return dataclasses.replace(spec, seed=seed, repetition=1)
+    variant = variants.get((mutant_id, target.scenario_id, target.cell))
+    if variant is not None:
+        return dataclasses.replace(variant, seed=seed, repetition=1)
     base = _spec(registry, target.scenario_id, target, seed)
     executor = base.config.executor.model_copy(update={"mutant": mutant_id})
     return dataclasses.replace(
