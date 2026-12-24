@@ -48,3 +48,4 @@
 96e	fix/red-team-findings	T11	test	R5	-	P0	Cover analysis writers	none	-
 96f	fix/red-team-findings	lead	fix	R5	-	P0	Reject unstorable input values	none	-
 96g	fix/red-team-findings	lead	fix	R5	-	P0	Disable documentation routes	none	-
+96h	fix/red-team-findings	lead	fix	R5	-	P0	Report integrity	none	-
