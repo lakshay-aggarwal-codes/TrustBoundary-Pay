@@ -50,3 +50,4 @@
 96g	fix/red-team-findings	lead	fix	R5	-	P0	Disable documentation routes	none	-
 96h	fix/red-team-findings	lead	fix	R5	-	P0	Report integrity	none	-
 96i	fix/red-team-findings	lead	fix	R5	-	P0	Count repeated runs	none	-
+96j	fix/red-team-findings	lead	fix	R5	-	P0	Use mutant variants	none	-
