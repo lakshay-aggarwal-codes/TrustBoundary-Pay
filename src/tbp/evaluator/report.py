@@ -174,7 +174,16 @@ def build_results(
             elif fr == 0 and all(v.passed for _, v in runs):
                 settled += 1
     crash_rows = [
-        {"scenario_id": sid, "u": u, "r": r, "runs": len(rs), "passed": all(v.passed for _, v in rs)}
+        {
+            "scenario_id": sid,
+            "u": u,
+            "r": r,
+            "runs": len(rs),
+            "passed": all(v.passed for _, v in rs),
+            "violations": sorted(
+                {f.code for _, v in rs for f in v.findings if f.severity == Severity.VIOLATION}
+            ),
+        }
         for (u, r, sid), rs in sorted(crash.items())
     ]
     mres: list[MutantResult] = []
@@ -279,6 +288,12 @@ def render_markdown(res: Results) -> str:
         "",
         f"{res.crash.passed}/{res.crash.runs} runs passed over {res.crash.registry_cells} registry cells.",
         "",
+        *[
+            f"- {row['scenario_id']} {row['u']}x{row['r']}: {', '.join(row['violations'])}"
+            for row in res.crash.rows
+            if row.get("violations")
+        ],
+        *([""] if any(row.get("violations") for row in res.crash.rows) else []),
         "## Mutation",
         "",
         f"Control violations: {res.mutation.control.violations}.",

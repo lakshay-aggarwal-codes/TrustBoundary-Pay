@@ -126,6 +126,9 @@ class ScenarioRunner:
         mutant = str(ex.mutant) if ex.mutant is not None else None
         run_id = make_run_id(spec.scenario_id, mutant, spec.seed, spec.repetition)
         timings: dict[str, int | float] = {}
+        stale = run_dir_for(run_id, self._runs_dir)
+        for name in ("bundle.json", "verdict.json"):  # outputs of an earlier run must not outlive it
+            (stale / name).unlink(missing_ok=True)
 
         t = self._clock()
         self._driver.reset()

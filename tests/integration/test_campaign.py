@@ -11,7 +11,6 @@ import functools
 import hashlib
 import importlib.util
 import json
-import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -96,7 +95,13 @@ class Harness:
         self.hook = hook
 
         def collect(d: Path) -> None:
-            shutil.copy(BUNDLE, d / "bundle.json")  # stands in for collection (needs PostgreSQL: UNVERIFIED)
+            # stands in for collection (needs PostgreSQL: UNVERIFIED); like the real one it takes the bundle's
+            # meta and scenario manifest from this run's run.json
+            run = RunManifest.model_validate_json((d / "run.json").read_text(encoding="utf-8"))
+            data = json.loads(BUNDLE.read_text(encoding="utf-8"))
+            data["meta"] = run.meta().model_dump(mode="json")
+            data["scenario"]["manifest"] = run.manifest.model_dump(mode="json")
+            (d / "bundle.json").write_text(json.dumps(data), encoding="utf-8")
 
         runner = ScenarioRunner(self.driver, runs_dir, collect=collect, clock=self.clock, wait=lambda s: None)
         return runner, lambda: None

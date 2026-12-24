@@ -113,7 +113,12 @@ def test_run_all_then_report_writes_results(tmp_path: Path) -> None:
     rc, _ = _run(tmp_path, "--scenario", "BEN-01", "--cell", "U0xR1")
     assert rc == 0
     (run_dir,) = (tmp_path / "runs").iterdir()
-    shutil.copy(BUNDLE, run_dir / "bundle.json")  # stands in for collect (needs PostgreSQL: UNVERIFIED)
+    # stands in for collect (needs PostgreSQL: UNVERIFIED); meta and manifest come from this run.json
+    run = RunManifest.model_validate_json((run_dir / "run.json").read_text(encoding="utf-8"))
+    data = json.loads(BUNDLE.read_text(encoding="utf-8"))
+    data["meta"] = run.meta().model_dump(mode="json")
+    data["scenario"]["manifest"] = run.manifest.model_dump(mode="json")
+    (run_dir / "bundle.json").write_text(json.dumps(data), encoding="utf-8")
     out = tmp_path / "results"
     rc = evaluator_main(["report", "--runs-dir", str(tmp_path / "runs"), "--out", str(out)])
     assert rc == 0

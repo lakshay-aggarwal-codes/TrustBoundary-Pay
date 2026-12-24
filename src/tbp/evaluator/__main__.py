@@ -7,12 +7,21 @@ import json
 import sys
 from pathlib import Path
 
-from tbp.contracts.models import EvidenceBundle
+from tbp.contracts.models import EvidenceBundle, RunManifest
 from tbp.evaluator.bundle import BundleError, load_bundle
 from tbp.evaluator.collect import Fetch, collect_run_dir
 from tbp.evaluator.registry import RegistryError, load_registry
 from tbp.evaluator.report import Results, build_results, render_markdown
 from tbp.evaluator.verdict import Verdict, judge
+
+
+def _matches_run_json(run_dir: Path, bundle: EvidenceBundle) -> bool:
+    """A bundle counts only if it was collected for the run.json beside it (meta and scenario manifest)."""
+    try:
+        run = RunManifest.model_validate_json((run_dir / "run.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bundle.meta == run.meta() and bundle.scenario.manifest == run.manifest
 
 
 def run_report(
@@ -41,12 +50,23 @@ def run_report(
             paths.append((d, bp))
     if bundle_dir is not None:
         paths += [(None, p) for p in sorted(bundle_dir.glob("*.json"))]
+    first_of: dict[tuple[str, str, str, str], str] = {}
     for d_, bp in paths:
         try:
             b = load_bundle(bp)
         except BundleError as exc:
             errors.append(f"{bp}: {exc}")
             continue
+        label = d_.name if d_ is not None else str(bp)
+        if d_ is not None and not _matches_run_json(d_, b):
+            errors.append(f"{label}: bundle.json does not match run.json (stale); collect it again")
+            continue
+        m = b.meta
+        key = (m.run_id, str(m.upstream_mode), str(m.rail_profile), str(m.executor_mode))
+        if key in first_of:
+            errors.append(f"{label}: duplicate of {first_of[key]} (same run_id and cell); not counted")
+            continue
+        first_of[key] = label
         v = judge(b)
         bundles.append(b)
         verdicts.append(v)
