@@ -50,7 +50,7 @@ def run_report(
             paths.append((d, bp))
     if bundle_dir is not None:
         paths += [(None, p) for p in sorted(bundle_dir.glob("*.json"))]
-    first_of: dict[tuple[str, str, str, str], str] = {}
+    first_of: dict[tuple[str, str], str] = {}
     for d_, bp in paths:
         try:
             b = load_bundle(bp)
@@ -61,10 +61,12 @@ def run_report(
         if d_ is not None and not _matches_run_json(d_, b):
             errors.append(f"{label}: bundle.json does not match run.json (stale); collect it again")
             continue
-        m = b.meta
-        key = (m.run_id, str(m.upstream_mode), str(m.rail_profile), str(m.executor_mode))
+        # A copy has the same run.json and bundle. A second real run of one cell (the campaign keeps those
+        # in ".2" folders) differs in its timings and its evidence, so it counts.
+        run_text = (d_ / "run.json").read_text(encoding="utf-8") if d_ is not None else ""
+        key = (run_text, b.model_dump_json())
         if key in first_of:
-            errors.append(f"{label}: duplicate of {first_of[key]} (same run_id and cell); not counted")
+            errors.append(f"{label}: copy of {first_of[key]} (identical run and evidence); not counted")
             continue
         first_of[key] = label
         v = judge(b)

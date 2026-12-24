@@ -47,7 +47,7 @@ def test_x3_copies_of_one_run_folder_count_once(tmp_path: Path) -> None:
         shutil.copytree(runs / "r1", runs / n)
     res, errors = run_report(runs, None, tmp_path / "o2", fetch=_fake_fetch(_bundle(_clean())))
     assert res.cells[0].repetitions == 1
-    assert len(errors) == 2 and all("duplicate of r1" in e for e in errors)
+    assert len(errors) == 2 and all("copy of r1" in e for e in errors)
 
 
 def test_x4_a_failed_crash_row_names_its_violation_codes() -> None:
@@ -58,3 +58,15 @@ def test_x4_a_failed_crash_row_names_its_violation_codes() -> None:
     (row,) = res.crash.rows
     assert row["passed"] is False and "I1_STALE_REVISION" in row["violations"]
     assert "I1_STALE_REVISION" in render_markdown(res)
+
+
+def test_x3_a_second_real_run_of_the_same_cell_is_counted(tmp_path: Path) -> None:
+    """The campaign keeps a repeat of one run_id and cell (a shared control run) in a ``.2`` folder."""
+    runs = _collected_run(tmp_path)
+    shutil.copytree(runs / "r1", runs / "r1.2")
+    run = json.loads((runs / "r1.2" / "run.json").read_text())
+    run["timings"]["scenario_ms"] = run["timings"].get("scenario_ms", 0) + 1  # its own run, own timings
+    (runs / "r1.2" / "run.json").write_text(json.dumps(run))
+    res, errors = run_report(runs, None, tmp_path / "o2", fetch=_fake_fetch(_bundle(_clean())))
+    assert errors == [] and res.cells[0].repetitions == 2
+    assert (runs / "r1.2" / "verdict.json").is_file()
