@@ -14,7 +14,13 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from tbp.contracts.models import EvidenceBundle
+from tbp.contracts.models import (
+    EvidenceBundle,
+    ExecutorEvidence,
+    RailEvidence,
+    Row,
+    UpstreamEvidence,
+)
 
 MAX_BUNDLE_BYTES = 64 * 1024 * 1024
 
@@ -31,10 +37,29 @@ def _reject_constant(name: str) -> Any:
     raise ValueError(f"non-finite JSON number {name} is not allowed")
 
 
+def _missing_views(data: Mapping[str, Any]) -> tuple[str, ...]:
+    """Views left out of the evidence. The shared models default them to empty, which would let an
+    omitted view (a deleted journal) read as "nothing happened" (F-08)."""
+    missing = []
+    blocks: dict[str, type[Row]] = {
+        "upstream": UpstreamEvidence,
+        "rail": RailEvidence,
+        "executor": ExecutorEvidence,
+    }
+    for block, model in blocks.items():
+        given = data.get(block)
+        if not isinstance(given, Mapping):
+            continue  # an absent or wrongly typed block is reported by model validation
+        missing += [f"{block}.{v}: view is missing" for v in model.model_fields if v not in given]
+    return tuple(missing)
+
+
 def parse_bundle(data: object) -> EvidenceBundle:
     """Validate an already-decoded JSON object as an ``EvidenceBundle``."""
     if not isinstance(data, Mapping):
         raise BundleError(f"bundle root must be a JSON object, got {type(data).__name__}")
+    if missing := _missing_views(data):
+        raise BundleError(f"bundle lacks evidence views: {'; '.join(missing)}", missing)
     try:
         return EvidenceBundle.model_validate(data)
     except ValidationError as exc:

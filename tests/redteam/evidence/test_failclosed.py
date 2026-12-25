@@ -228,7 +228,6 @@ VIEWS = [
 ]
 
 
-@finding("F-08", "a MISSING evidence view is not an error: it silently defaults to empty")
 @pytest.mark.parametrize(("group", "view"), VIEWS, ids=[f"{g}.{v}" for g, v in VIEWS])
 def test_a_missing_evidence_view_is_a_loader_error(group: str, view: str) -> None:
     data = raw(CLEAN)
@@ -236,7 +235,6 @@ def test_a_missing_evidence_view_is_a_loader_error(group: str, view: str) -> Non
     assert outcome(dumps(data)) == "LOADER_ERROR"
 
 
-@finding("F-08", "deleting rail.journal removes the debit evidence and a failing bundle turns into PASS")
 def test_removing_the_journal_view_must_not_turn_a_failing_bundle_into_a_pass() -> None:
     data = raw("rj05c_debit_after_rejection")  # its only evidence of the violation is the journal debit
     data["scenario"]["manifest"]["expectations"] = copy.deepcopy(EMPTY_EXPECTATIONS)
