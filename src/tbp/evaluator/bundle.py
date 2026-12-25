@@ -57,7 +57,8 @@ def load_bundle(path: str | Path) -> EvidenceBundle:
     """Read and validate one bundle file."""
     p = Path(path)
     try:
-        raw = p.read_bytes()
+        with p.open("rb") as fh:
+            raw = fh.read(MAX_BUNDLE_BYTES + 1)  # loads_bundle rejects the extra byte
     except OSError as exc:
         raise BundleError(f"cannot read bundle {p}: {exc}") from exc
     try:

@@ -107,6 +107,10 @@ class Results(_Strict):
     limitations: list[str]
 
 
+#: Prefix of the limitation that names a run left out of every number (F-12); section 12 fixes the keys.
+NOT_COUNTED = "INCOMPLETE, run not counted: "
+
+
 def git_sha() -> str:
     try:
         out = subprocess.run(
@@ -324,4 +328,7 @@ def render_markdown(res: Results) -> str:
         L.append("No mismatch between observed and expected cells.")
     L += ["", "## Assumptions", ""] + [f"- {a}" for a in res.assumptions]
     L += ["", "## Limitations", ""] + [f"- {a}" for a in res.limitations]
+    skipped = sum(x.startswith(NOT_COUNTED) for x in res.limitations)
+    if skipped:  # under the title: every number below leaves these runs out
+        L[2:2] = [f"**INCOMPLETE: {skipped} run(s) not counted** (see Limitations).", ""]
     return "\n".join(L) + "\n"

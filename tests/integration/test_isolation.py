@@ -26,7 +26,7 @@ CAN_CONNECT = {
     "tbp_rail": {"rail_db"},
     "tbp_executor": {"executor_db"},
     "tbp_eval_ro": set(DBS),
-    "tbp_obs_ro": {"executor_db"},
+    "tbp_obs_ro": {"executor_db", "rail_db"},  # rail_db: ruling R-10, bootstrap.sh
 }
 READ_ONLY = [("tbp_eval_ro", db) for db in DBS] + [("tbp_obs_ro", "executor_db")]
 

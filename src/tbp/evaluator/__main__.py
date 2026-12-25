@@ -11,7 +11,7 @@ from tbp.contracts.models import EvidenceBundle, RunManifest
 from tbp.evaluator.bundle import BundleError, load_bundle
 from tbp.evaluator.collect import Fetch, collect_run_dir
 from tbp.evaluator.registry import RegistryError, load_registry
-from tbp.evaluator.report import Results, build_results, render_markdown
+from tbp.evaluator.report import NOT_COUNTED, Results, build_results, render_markdown
 from tbp.evaluator.verdict import Verdict, judge
 
 
@@ -22,6 +22,11 @@ def _matches_run_json(run_dir: Path, bundle: EvidenceBundle) -> bool:
     except (OSError, ValueError):
         return False
     return bundle.meta == run.meta() and bundle.scenario.manifest == run.manifest
+
+
+def _one_line(exc: Exception, folder: Path) -> str:
+    """The error without the folder's own path and line breaks, so results do not depend on the machine."""
+    return " ".join(str(exc).replace(f"{folder}/", "").split())[:300]
 
 
 def run_report(
@@ -45,7 +50,7 @@ def run_report(
                 try:
                     collect_run_dir(d, fetch)
                 except Exception as exc:
-                    errors.append(f"{d.name}: collection failed: {exc}")
+                    errors.append(f"{d.name}: collection failed: {_one_line(exc, d)}")
                     continue
             paths.append((d, bp))
     if bundle_dir is not None:
@@ -55,7 +60,7 @@ def run_report(
         try:
             b = load_bundle(bp)
         except BundleError as exc:
-            errors.append(f"{bp}: {exc}")
+            errors.append(f"{d_.name if d_ else bp.name}: {_one_line(exc, bp.parent)}")
             continue
         label = d_.name if d_ is not None else str(bp)
         if d_ is not None and not _matches_run_json(d_, b):
@@ -79,6 +84,7 @@ def run_report(
     except RegistryError:
         registry = None
     res = build_results(bundles, registry, sha=sha, verdicts=verdicts)
+    res.limitations = [*res.limitations, *(NOT_COUNTED + e for e in errors)]
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(res.model_dump_json(indent=1) + "\n")
     (out / "results.md").write_text(render_markdown(res))

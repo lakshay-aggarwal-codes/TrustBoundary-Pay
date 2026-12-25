@@ -351,10 +351,6 @@ def test_a_run_whose_evidence_cannot_be_collected_is_an_error_and_never_a_pass(
     assert main(["report", "--runs-dir", str(runs), "--out", str(tmp_path / "o2")]) == 2
 
 
-@finding(
-    "F-12",
-    "the error of a failed collection is only on stderr/exit code: results.json is a clean empty report",
-)
 def test_results_json_itself_records_that_a_run_could_not_be_collected(tmp_path: Path) -> None:
     runs = tmp_path / "runs"
     (runs / "r2").mkdir(parents=True)

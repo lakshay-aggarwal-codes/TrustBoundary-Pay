@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from tbp.contracts.models import EvidenceBundle, RunManifest
-from tbp.evaluator.bundle import BundleError, parse_bundle
+from tbp.evaluator.bundle import MAX_BUNDLE_BYTES, BundleError, _reject_constant, parse_bundle
 
 Fetch = Callable[[str, str, tuple[str, ...]], list[dict[str, Any]]]
 EVAL_ROLE = "tbp_eval_ro"
@@ -247,7 +247,11 @@ def collect_run_dir(run_dir: str | Path, fetch: Fetch | None = None) -> Path:
     """Write ``bundle.json`` next to ``run.json`` and return its path."""
     d = Path(run_dir)
     try:
-        run_json = json.loads((d / "run.json").read_text())
+        with (d / "run.json").open("rb") as fh:
+            raw = fh.read(MAX_BUNDLE_BYTES + 1)
+        if len(raw) > MAX_BUNDLE_BYTES:
+            raise BundleError(f"run.json larger than {MAX_BUNDLE_BYTES} bytes")
+        run_json = json.loads(raw, parse_constant=_reject_constant)
     except (OSError, ValueError) as exc:
         raise BundleError(f"cannot read {d / 'run.json'}: {exc}") from exc
     bundle = collect_bundle(run_json, fetch if fetch is not None else pg_fetch())
