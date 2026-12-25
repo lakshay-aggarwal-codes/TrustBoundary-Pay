@@ -38,6 +38,7 @@ from tbp.adversary import (
     benign,
     benign_more,
     crash,
+    manual_review,
 )
 from tbp.adversary.registry import Cell, ScenarioRegistry, ScenarioRegistryError, load_scenario_registry
 from tbp.adversary.runner import ScenarioSpec, make_run_id
@@ -235,15 +236,19 @@ def build_plans(registry: ScenarioRegistry) -> list[MutantPlan]:
 
 
 def _variant_specs() -> dict[tuple[str, str, Cell], ScenarioSpec]:
-    """The mutated specs that the scenario modules build themselves (their steps or expectations differ from
-    the control), by (mutant, scenario ID, cell). Running control steps with the mutant switched on is wrong:
-    MRV-27 under M16 then leaves the new attempt RESERVED, so the run is never quiescent."""
-    from tbp.adversary import manual_review
+    """The scenarios built for a mutant by the scenario modules, keyed by (mutant, scenario id, cell).
 
+    M08 and M10 come from ``attacks_more``; M14, M16, M17 and M18 from ``manual_review``. Their steps and
+    mutated expectations differ from the unmutated scenario of the same ID (for M16 the registered MRV-27 is
+    variant a, whose steps assert the control behaviour and never run the worker after the fresh request).
+    """
     out: dict[tuple[str, str, Cell], ScenarioSpec] = {}
-    for s in [*attacks_more.mutant_variants(), *manual_review.mutant_variants()]:
-        ex = s.config.executor
-        out[(str(ex.mutant), s.scenario_id, (ex.upstream_mode, ex.rail_profile))] = s
+    for spec in [*attacks_more.mutant_variants(), *manual_review.mutant_variants()]:
+        executor = spec.config.executor
+        key = (str(executor.mutant), spec.scenario_id, (executor.upstream_mode, executor.rail_profile))
+        if key in out:
+            raise ScenarioRegistryError(f"two variant scenarios for {key}")
+        out[key] = spec
     return out
 
 
@@ -283,8 +288,7 @@ def _mutated_expectations(
 
 def mutant_spec(registry: ScenarioRegistry, mutant_id: str, target: MutantTarget, seed: int) -> ScenarioSpec:
     """The control spec with exactly one mutant set through the executor config (section 9.1)."""
-    variants = _variant_specs()
-    variant = variants.get((mutant_id, target.scenario_id, target.cell))
+    variant = _variant_specs().get((mutant_id, target.scenario_id, target.cell))
     if variant is not None:
         return dataclasses.replace(variant, seed=seed, repetition=1)
     base = _spec(registry, target.scenario_id, target, seed)
