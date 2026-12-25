@@ -55,3 +55,4 @@
 96l	fix/red-team-findings	lead	fix	R5	-	P0	Print plain values in analysis	none	-
 96m	fix/red-team-findings	lead	fix	R5	-	P0	Make pairing cells safe	none	-
 96n	fix/red-team-findings	lead	fix	R5	-	P0	Name uncounted runs	none	-
+96o	fix/red-team-findings	lead	fix	R5	-	P0	Require evidence views	none	-
