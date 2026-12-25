@@ -36,9 +36,18 @@ def load(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+_CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+
+
 def safe_cell(value: str) -> str:
-    """Stop a spreadsheet from reading a cell as a formula."""
-    return "'" + value if value.startswith(("=", "+", "-", "@")) else value
+    """Make a CSV cell safe to open in a spreadsheet and to print.
+
+    Terminal-control, line-separator and bidi characters (ESC, NUL, CR, U+2028 and U+2029, U+202A to U+202E,
+    U+2066 to U+2069) become ``?``. A cell that starts with a character a spreadsheet reads as a formula
+    (``= + - @`` or a tab) gets a leading apostrophe. A line feed stays: the csv module quotes it.
+    """
+    value = _CONTROL.sub("?", value)
+    return "'" + value if value.startswith(("=", "+", "-", "@", "\t")) else value
 
 
 _PLAIN = re.compile(r"[A-Za-z0-9_./, -]{0,200}")

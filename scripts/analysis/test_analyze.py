@@ -155,3 +155,21 @@ def test_markdown_keeps_its_shape_for_a_hostile_value(value: str) -> None:
     assert [ln.count("|") for ln in rows] == [ln.count("|") for ln in ref]
     for bad in ("<script", "<img", "](", "![", "javascript:", "onerror", "\x1b", "\x00", "\r", "\u202e"):
         assert bad not in hostile, bad
+
+
+@pytest.mark.parametrize(
+    "value", ["\tx", "\x1b[31mred\x1b[0m", "a\rb", "a\x00b", "abc\u202egpj.exe", "a\u2028b", "\rcmd"]
+)
+def test_csv_cells_have_no_control_character_or_tab_start(value: str) -> None:
+    out = analyze.safe_cell(value)
+    assert not out.startswith(("=", "+", "-", "@", "\t", "\r"))
+    for bad in ("\x1b", "\x00", "\r", "\u202e", "\u2028"):
+        assert bad not in out
+    assert out.startswith("'") if value.startswith("\t") else True
+
+
+def test_csv_cells_keep_what_a_spreadsheet_needs() -> None:
+    assert analyze.safe_cell("3/4") == "3/4"
+    assert analyze.safe_cell("M01 M04") == "M01 M04"
+    assert analyze.safe_cell("a\nb") == "a\nb"  # the csv module quotes a line feed
+    assert analyze.safe_cell("=cmd") == "'=cmd"

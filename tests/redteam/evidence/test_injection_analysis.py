@@ -50,18 +50,9 @@ JSON_BAD_CHARS = {k: v for k, v in BAD_CHARS.items() if k in ("ESC", "NUL", "RLO
 TOKENS = ("<script", "<img", "](", "![", "javascript:", "onerror")
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
-# (writer, hostile name) -> finding. Filled from the first run; every entry stays a strict xfail.
+# (writer, hostile name) -> finding. Empty: F-96e-01 to F-96e-03 are fixed (Tasks 96l, 96m). A confirmed
+# finding is listed here and stays a strict xfail; no expectation is edited to go green.
 KNOWN: dict[tuple[str, str], str] = {}
-KNOWN[("pairing.csv", "tab")] = (
-    "F-96e-02 pairing.csv: safe_cell guards = + - @ but not a leading tab, which a spreadsheet also reads "
-    "as a formula start"
-)
-KNOWN.update(
-    {
-        ("pairing.csv", n): "F-96e-03 pairing.csv: terminal-control and bidi characters reach the file"
-        for n in ("ansi", "crlf", "rlo", "nul")
-    }
-)
 
 
 def _load(name: str, path: Path) -> ModuleType:
