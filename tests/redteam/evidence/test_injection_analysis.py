@@ -51,27 +51,7 @@ TOKENS = ("<script", "<img", "](", "![", "javascript:", "onerror")
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 # (writer, hostile name) -> finding. Filled from the first run; every entry stays a strict xfail.
-_MD_MSG = (
-    "F-96e-01 analysis.md: data written unescaped (tables break, markup and control characters pass); "
-    "the same cause as F-64-01 to F-64-03"
-)
-_MD_FAIL = (
-    "script",
-    "close_script",
-    "img",
-    "mdlink",
-    "mdimage",
-    "pipe",
-    "newline",
-    "cmd",
-    "ansi",
-    "crlf",
-    "rlo",
-    "nul",
-)
-KNOWN: dict[tuple[str, str], str] = {
-    (w, n): _MD_MSG for w in ("analysis.md", "analysis.md-e2e") for n in _MD_FAIL
-}
+KNOWN: dict[tuple[str, str], str] = {}
 KNOWN[("pairing.csv", "tab")] = (
     "F-96e-02 pairing.csv: safe_cell guards = + - @ but not a leading tab, which a spreadsheet also reads "
     "as a formula start"

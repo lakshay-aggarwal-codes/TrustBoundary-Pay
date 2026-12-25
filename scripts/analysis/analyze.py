@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -37,6 +39,23 @@ def load(path: Path) -> Any:
 def safe_cell(value: str) -> str:
     """Stop a spreadsheet from reading a cell as a formula."""
     return "'" + value if value.startswith(("=", "+", "-", "@")) else value
+
+
+_PLAIN = re.compile(r"[A-Za-z0-9_./, -]{0,200}")
+
+
+def text(value: object) -> str:
+    """A data value as it may appear in analysis.md: printed only if it is plain, else a marker.
+
+    Run IDs, scenario IDs, codes, statuses and counts are plain (letters, digits and ``_ . / , -`` and space,
+    at most 200 characters). Anything else (markup, a pipe, a line break, a control or bidi character) is not
+    printed: the marker carries a digest so the value can be found in analysis.json, where it is escaped.
+    """
+    raw = "" if value is None else str(value)
+    if _PLAIN.fullmatch(raw):
+        return raw
+    digest = hashlib.sha256(raw.encode("utf-8", "surrogatepass")).hexdigest()[:12]
+    return f"INVALID_VALUE(sha256:{digest})"
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
@@ -171,23 +190,24 @@ def analyze(
 
 def markdown(a: dict[str, Any]) -> str:
     s, d, t, f = a["source"], a["detection"], a["determinism"], a["fuzz"]
+    seeds = ", ".join(text(x) for x in s["seeds"]) if isinstance(s["seeds"], list) else text(s["seeds"])
     out = [
         "# Campaign analysis",
         "",
-        f"Source: run `{s['run_id']}`, git `{s['git_sha']}`, seeds {s['seeds']}.",
+        f"Source: run `{text(s['run_id'])}`, git `{text(s['git_sha'])}`, seeds [{seeds}].",
         "",
         "## Detection",
-        f"{d['caught']} of {d['designed']} designed mutants caught. {a['note']}",
-        f"`results.json` marks {d['results_json_detected']} as detected; a mutant counts here only on a "
-        "quiescent run"
+        f"{text(d['caught'])} of {text(d['designed'])} designed mutants caught. {NOTE}",
+        f"`results.json` marks {text(d['results_json_detected'])} as detected; "
+        "a mutant counts here only on a quiescent run"
         + (" that campaign.json also reports DETECTED." if d["campaign_cross_check"] else "."),
         "",
         "| Mutant | Scenario | Caught | Campaign status | Finding codes |",
         "|---|---|---|---|---|",
     ]
     out += [
-        f"| {m['id']} | {m['scenario'] or 'not reported'} | {'yes' if m['caught'] else 'no'} | "
-        f"{m['campaign_status'] or ''} | {', '.join(m['finding_codes'])} |"
+        f"| {text(m['id'])} | {text(m['scenario'] or 'not reported')} | {'yes' if m['caught'] else 'no'} | "
+        f"{text(m['campaign_status'])} | {', '.join(text(c) for c in m['finding_codes'])} |"
         for m in d["mutants"]
     ]
     out += ["", "## Determinism"]
@@ -198,38 +218,40 @@ def markdown(a: dict[str, Any]) -> str:
         out.append(
             f"{same} of {len(t['cells'])} cells identical; {len(differ)} differ; {missing} lack a seed."
         )
-        out += [f"- differs: {c['scenario_id']} {c['u']}x{c['r']}" for c in differ]
+        out += [f"- differs: {text(c['scenario_id'])} {text(c['u'])}x{text(c['r'])}" for c in differ]
     else:
-        out.append(f"Not assessed: {t['reason']}.")
+        out.append(f"Not assessed: {text(t['reason'])}.")
     b = a["benign"]
     out += [
         "",
         "## False rejections",
-        f"{a['false_rejections']} false rejections; {b['settled_as_expected']} of {b['total']} benign runs "
-        f"settled as expected; {b['designed_unknowns']} designed unknowns.",
+        f"{text(a['false_rejections'])} false rejections; {text(b['settled_as_expected'])} of "
+        f"{text(b['total'])} benign runs settled as expected; "
+        f"{text(b['designed_unknowns'])} designed unknowns.",
         "",
         "## Pairing (proposed, for the lead to confirm)",
         "| " + " | ".join(COLUMNS) + " |",
         "|---" * len(COLUMNS) + "|",
     ]
-    out += ["| " + " | ".join(r[c] for c in COLUMNS) + " |" for r in a["pairing"]]
+    out += ["| " + " | ".join(text(r[c]) for c in COLUMNS) + " |" for r in a["pairing"]]
     out += ["", "## Fuzz"]
     if f["available"]:
         k, n = f["violation_runs_of_judged"]
         out.append(
-            f"{f['runs']} runs: {f['pass']} pass, {f['fail']} fail, {f['not_quiescent']} not quiescent, "
-            f"{f['error']} errors."
+            f"{text(f['runs'])} runs: {text(f['pass'])} pass, {text(f['fail'])} fail, "
+            f"{text(f['not_quiescent'])} not quiescent, {text(f['error'])} errors."
         )
         if f["wilson_95"]:
             lo, hi = f["wilson_95"]
             out.append(
-                f"Violations in {k} of {n} judged runs; 95% Wilson {lo:.3f} to {hi:.3f} ({FUZZ_LABEL})."
+                f"Violations in {text(k)} of {text(n)} judged runs; 95% Wilson {lo:.3f} to {hi:.3f} "
+                f"({FUZZ_LABEL})."
             )
         c = f["coverage"]
         if c:
             out.append(
                 f"Coverage: {len(c['attempt_states'])} attempt states, {len(c['crash_points'])} crash "
-                f"points, passed: {c['passed']}."
+                f"points, passed: {text(c['passed'])}."
             )
     else:
         out.append("No fuzz output found; nothing is reported.")

@@ -93,3 +93,65 @@ def test_formula_cells_are_quoted_in_the_csv(tmp_path: Path, start: str) -> None
     assert analyze.main(args) == 0
     with (out / "pairing.csv").open(newline="") as fh:
         assert next(csv.DictReader(fh))["atk"] == f"'{start}cmd"
+
+
+HOSTILE = [
+    "<script>alert(1)</script>",
+    '"><img src=x onerror=1>',
+    "[x](javascript:alert(1))",
+    "![x](http://127.0.0.1/p.png)",
+    "a|b",
+    "a\nb|c",
+    "a\r\nb",
+    "=cmd|' /C calc'!A0",
+    "\x1b[31mred\x1b[0m",
+    "abc\u202egpj.exe",
+    "a\x00b",
+    "x" * 201,
+]
+
+
+@pytest.mark.parametrize(
+    "value", ["M01", "ATK-07c", "U0xR1", "3/4", "M01 M04", "not run", "run-2026.12_1", 7, None]
+)
+def test_plain_values_are_printed_as_they_are(value: object) -> None:
+    assert analyze.text(value) == ("" if value is None else str(value))
+
+
+@pytest.mark.parametrize("value", HOSTILE)
+def test_a_value_that_is_not_plain_is_replaced_by_a_marker(value: str) -> None:
+    out = analyze.text(value)
+    assert out.startswith("INVALID_VALUE(sha256:")
+    assert out.endswith(")")
+    assert all(c.isalnum() or c in "_():" for c in out)
+
+
+@pytest.mark.parametrize("value", HOSTILE)
+def test_markdown_keeps_its_shape_for_a_hostile_value(value: str) -> None:
+    def build(v: str) -> str:
+        results = {
+            **RESULTS,
+            "run_id": v,
+            "cells": [cell(v), cell("BEN-02")],
+            "mutation": {"mutants": [{**mutant("M01", True), "scenario": v, "finding_codes": [v, "X"]}]},
+        }
+        det = analyze.detection(results, None)
+        a = {
+            "source": {"run_id": v, "git_sha": v, "seeds": [1, 2, 3]},
+            "note": analyze.NOTE,
+            "detection": det,
+            "determinism": {"assessable": False, "reason": v, "cells": []},
+            "false_rejections": 0,
+            "benign": results["benign"],
+            "pairing": [{c: v for c in analyze.COLUMNS}],
+            "fuzz": {"available": False},
+        }
+        return analyze.markdown(a)
+
+    hostile, benign = build(value), build("BENIGNVALUE")
+    assert hostile.count("\n") == benign.count("\n")
+    rows = [ln for ln in hostile.split("\n") if ln.startswith("|")]
+    ref = [ln for ln in benign.split("\n") if ln.startswith("|")]
+    assert [ln.count("|") for ln in rows] == [ln.count("|") for ln in ref]
+    for bad in ("<script", "<img", "](", "![", "javascript:", "onerror", "\x1b", "\x00", "\r", "\u202e"):
+        assert bad not in hostile, bad
