@@ -52,3 +52,5 @@
 96i	fix/red-team-findings	lead	fix	R5	-	P0	Count repeated runs	none	-
 96j	fix/red-team-findings	lead	fix	R5	-	P0	Use mutant variants	none	-
 96k	fix/red-team-findings	T5	fix	R5	-	P0	Run mutant scenario variants	none	-
+96l	fix/red-team-findings	lead	fix	R5	-	P0	Print plain values in analysis	none	-
+96m	fix/red-team-findings	lead	fix	R5	-	P0	Make pairing cells safe	none	-
