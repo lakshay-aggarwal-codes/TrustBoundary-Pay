@@ -5,6 +5,7 @@
 # The `postgres` container holds every role password by design and is not checked.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+sha="$(git rev-parse --short HEAD)"
 read -r -a COMPOSE <<<"${COMPOSE:-docker compose}"
 
 fail() { echo "CONTAINER COLLECTION FAIL: $*"; exit 1; }
@@ -59,4 +60,4 @@ rows.update({f"{k}.{n}": len(v) for k, d in data.items() if isinstance(d, dict) 
 print("bundle rows:", {k: v for k, v in rows.items() if v})
 sys.exit(0 if any("attempt" in k and v for k, v in rows.items()) and any("journal" in k and v for k, v in rows.items()) else 1)
 PY
-echo "CONTAINER COLLECTION PASS sha=$(git rev-parse --short HEAD) run=$run_dir"
+echo "CONTAINER COLLECTION PASS sha=$sha run=$run_dir"
