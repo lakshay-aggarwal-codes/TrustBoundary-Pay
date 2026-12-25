@@ -94,3 +94,8 @@ X3 copied run: cells [] crash [{'scenario_id': 'CS-CP4-U0-R1', 'u': 'U0', 'r': '
 X4 row [{'scenario_id': 'CS-CP4-U0-R1', 'u': 'U0', 'r': 'R1', 'runs': 1, 'passed': False}] | codes anywhere in results: False | control violations 0
 X5 M04 quiescent False detected True ['I4_DUPLICATE_DEBIT', 'I6_RECEIPT_MISMATCH', 'NOT_QUIESCENT']
 ```
+
+## Status after later fixes
+X1: closed in the pipeline by Task 96h; a hand-edited run folder with the same identity is still accepted.
+X2: fixed by Task 96n. X3, X4: fixed by Task 96h. X5: fixed by Task 96b.
+The attacker was not independent, and gate GR stays open.
