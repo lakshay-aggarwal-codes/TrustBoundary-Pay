@@ -1,6 +1,6 @@
 # Red-team report: counts, survivors, residual risk
 
-Tree: `integration` snapshot `3e97b83`. Contract SHA-256 `84f0efb1...2a59`. All attacks target only the local
+Tree: `integration` snapshot `52b2472`. Contract SHA-256 `84f0efb1...2a59`. All attacks target only the local
 simulators and the evaluator of this repository. Counts only. "Here" means the re-run for this report, without
 PostgreSQL or Docker; tests that need the stack were skipped and are UNVERIFIED here.
 
@@ -18,7 +18,7 @@ an `xfail` is a strict expected failure, that is, a confirmed gap.
 | Bundle tampering (56; A) | 159 applicable cells here (49 not applicable) | 132 | 27 | none | Open: F-56-01 to 03 |
 | Held-out mutants (65, 77, 83; A) | 8 run, 6 judged (git `8eb0b91`, seed 1) | 6 | 0 missed, 2 not judged | none | H03, H05 not quiescent |
 | Authorization matrix (63; C) | 72 here | 71 (1 skipped) | 0 | 96g | F-63-01 fixed |
-| Output injection, report writers (64; D) | 91 here | 54 | 37 xfail | 96o (results.md) | Open: F-64-02 to 07 |
+| Output injection, report writers (64, 96q; D) | 105 here | 90 | 15 xfail | 96o, 96p, 96q | Open: F-64-03, 05, 06, 07 |
 | Output injection, analysis writers (96e; D) | 69 here | 69 | 0 | 96l, 96m | Fixed |
 | Digest, amount, identity (71; B) | 42 here, 24 skipped | 18 | 0 in the cases run | 96d | F-71-01 fixed |
 | API abuse and storm (78; B) | 75 in Task 78: 9 skipped | 64 | 2 xfail | none | Open: F-78-01 |
@@ -43,7 +43,7 @@ Rows that this report cannot close:
 | N3 bundle carries its own expectations | 96h compares the bundle with `run.json`, not with the registry | Open. Needs a lead ruling (Task 66) |
 | N4 duplicate keys, deep nesting | Same as F-04 and F-03 | Open, no fix task |
 | N5, N6 late landing, write across reset | No test or fix found in the handoffs | Open, UNVERIFIED |
-| N7 agent-written string in reports | Covered for `results.md` by 96o; other writers not shown | Open, UNVERIFIED |
+| N7 agent-written string in reports | Covered for `results.md`, explain and `campaign.md` by 96o to 96q; `SUMMARY.md` is not | Open, UNVERIFIED |
 | D1 dashboard injection | Task 91 not done; no dashboard writer exists | Not run |
 | E3 all 45 crash cells | No final-campaign result is committed under `results/` | UNVERIFIED |
 
@@ -59,14 +59,14 @@ Rows that this report cannot close:
 | F-10, F-11 | `report` over nothing exits 0; a folder without `run.json` is skipped silently | Open, carried |
 | F-56-01, F-56-02 | Deleting an upstream event or fence row is not flagged; F-56-02 can turn a leak into PASS | Open, needs a ruling |
 | F-56-03 | An invented ack for a non-existent event changes no verdict | Accepted as an expected-table error (Task 56); cross-check is the lead's choice |
-| F-64-02, 03, 04 | `campaign.md`, `SUMMARY.md`, explain output write data unescaped | Open; follow-ups are named (96p to 96r) in the 96o handoff but have no manifest row |
+| F-64-03 | `SUMMARY.md` writes data unescaped | Open, carried; no manifest row |
 | F-64-05, 06, 07 | Raw U+202E in `results.json`; free-text IDs accepted; URL userinfo copied to `campaign.json` | Open, carried |
 | F-78-01 | Unparseable body answers 400 `HTTP_ERROR`, a code the contract does not list | Open, carried |
 | F-82-03 | `{ref}%2F` answers 307 with no error envelope | Open, carried |
 | H03, H05 | Held-out mutants end not quiescent, so are neither detected nor missed (contract 9.1) | Carried; report them as not judged |
 
 Closed since first reported: F-08 (missing evidence view is now a `BundleError`, `bundle.py`), F-12 (96n),
-F-13 (96b), F-63-01 (96g), F-64-01 (96o), F-71-01 (96d), F-82-01 and F-82-02 (96f), F-96e-01 to 03 (96l, 96m),
+F-13 (96b), F-63-01 (96g), F-64-01 (96o), F-64-02 (96q), F-64-04 (96p), F-71-01 (96d), F-82-01 and F-82-02 (96f), F-96e-01 to 03 (96l, 96m),
 and the Task 85 attempts X1 (96h), X2 (96n), X3 (96h, 96i), X4 (96h), X5 (96b). A hand-edited run folder with
 the same identity and manifest is still accepted (96n); that needs write access to the evidence.
 
@@ -75,6 +75,9 @@ information only.
 
 The manifest lists `96o` twice (`Require evidence views` and `Print plain values in results.md`); only the
 second has a handoff.
+
+The Task 86 evaluator review (gate G2) also leaves its gate open (criteria 3, 6 and 10). It reports an
+untested survivor at `src/tbp/evaluator/i123.py:99` (initial beneficiary version placement).
 
 ## Residual risk
 
