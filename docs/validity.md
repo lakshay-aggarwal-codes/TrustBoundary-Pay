@@ -57,3 +57,9 @@ This project produces a table of what a reference executor did against a simulat
 - **Generality beyond this executor.** One reference executor (B1) is evaluated. A pass says nothing about another implementation.
 - **That A1 or A3 hold anywhere else.** They are assumptions of this setup; A3 in particular is never established by any component.
 - **Completeness.** A scripted adversary and a fixed scenario registry cannot show that no other flaw exists.
+
+## Red-team results
+
+Counts, surviving findings and residual risk are in [redteam/REDTEAM_REPORT.md](redteam/REDTEAM_REPORT.md).
+Several findings are still open, some can affect a verdict (F-09, F-56-02), and the attacker report is not
+independent.
