@@ -42,12 +42,15 @@ Baseline for this run: the repository snapshot supplied with the task plus the T
 
 ## Survivors after (36)
 
+Recheck 2026-12-26: `i123.py:99` (`if eff == 0` to `False`), untested after Task 70, is now killed by `test_i123_vendor_version_placement.py`. The former line 95 is line 109; line 107 is classified below.
+
 No survivor is left in a decision function of I1 to I4 or I6, and every one of those is classified: the two in `i123.py` are equivalent (reasons below). I7 and I4 have no survivor. The `I5_*` and `MR_*` survivors (`check_i5`, `_is_refusal`, `_attestation`, `_mr`, `_intents`, `_fingerprints`, `_fr`, `_beneficiary_same`) were **not analysed in this task**: they are listed as `open`, neither classified as equivalent nor killed.
 
 | File:line | Function | Operator | Mutation | Class |
 |---|---|---|---|---|
 | i123.py:67 | _current_revision_at | cmp | 0:Gt->GtE | equivalent: `e.useq > best[0]` versus `>=` differ only for two events with the same `useq`; `useq` is unique per event (contract: one event per useq), so the comparison never sees a tie. |
-| i123.py:95 | check_i1_i2_i3 | cmp | 0:Gt->GtE | equivalent: `ver > best` versus `>=` differ only when `ver == best`, and then `best = ver` assigns the value it already has. |
+| i123.py:109 | check_i1_i2_i3 | cmp | 0:Gt->GtE | equivalent: `ver > best` versus `>=` differ only when `ver == best`, and then `best = ver` assigns the value it already has. |
+| i123.py:107 | check_i1_i2_i3 | cmp | 0:Gt->GtE | equivalent: `x.useq > eff` versus `>=` differ only for an event with `useq == eff`, and this branch is reached only when no event has that useq. |
 | i5.py:89 | _is_refusal | boolop | And->Or | open (untested or equivalent, not analysed) |
 | i5.py:89 | _is_refusal | cmp | 0:Eq->NotEq | open (untested or equivalent, not analysed) |
 | i5.py:89 | _is_refusal | cmp | 0:Eq->NotEq | open (untested or equivalent, not analysed) |
