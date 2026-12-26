@@ -55,6 +55,7 @@ from tbp.contracts.enums import RailProfile, UpstreamMode
 from tbp.contracts.testing import SERVICE_URL_ENV, service_url
 from tbp.evaluator.__main__ import run_report
 from tbp.evaluator.bundle import load_bundle
+from tbp.evaluator.mdtext import plain, prose
 from tbp.evaluator.metrics import aggregate_metrics
 from tbp.evaluator.report import CellResult, Results, render_markdown
 from tbp.evaluator.verdict import judge as evaluator_judge
@@ -460,31 +461,36 @@ def fail_unjudged(res: Results, registry: ScenarioRegistry, cases: Sequence[Case
 
 def _markdown(rec: CampaignRecord) -> str:
     lines = [
-        f"# Campaign {rec.campaign_id}",
+        f"# Campaign {plain(rec.campaign_id)}",
         "",
-        f"Mode {rec.mode}; git {rec.git_sha} (dirty: {rec.git_dirty}); contract sha256 "
-        f"{rec.contract_sha256}; "
-        f"seeds {rec.seeds}. Generated from campaign.json; do not edit.",
+        f"Mode {plain(rec.mode)}; git {plain(rec.git_sha)} (dirty: {rec.git_dirty}); contract sha256 "
+        f"{plain(rec.contract_sha256)}; "
+        f"seeds [{', '.join(plain(x) for x in rec.seeds)}]. Generated from campaign.json; do not edit.",
         "",
         "| Kind | Planned | Executed | Valid | Invalid | Errors | Unrun | Not selected |",
         "|---|---|---|---|---|---|---|---|",
     ]
     lines += [
-        f"| {k} | {c.planned} | {c.executed} | {c.valid} | {c.invalid} | {c.errors} | {c.unrun} "
+        f"| {plain(k)} | {c.planned} | {c.executed} | {c.valid} | {c.invalid} | {c.errors} | {c.unrun} "
         f"| {c.not_selected} |"
         for k, c in rec.counts.items()
     ]
     lines += ["", "## Ratios (numerator / denominator)", ""]
-    lines += [f"- {r.name}: {r.numerator} / {r.denominator}" for r in rec.ratios]
+    lines += [f"- {plain(r.name)}: {r.numerator} / {r.denominator}" for r in rec.ratios]
     failed = sorted(
-        {f"{c.kind} {c.id} {c.cell}" for c in [*rec.errors, *rec.invalid] if c.kind != "mutant" and c.cell}
+        {
+            f"{plain(c.kind)} {plain(c.id)} {plain(c.cell)}"
+            for c in [*rec.errors, *rec.invalid]
+            if c.kind != "mutant" and c.cell
+        }
     )
     lines += ["", f"## Failed cells: not quiescent or error ({len(failed)})", ""]
     lines += [f"- {x}" for x in failed]
     for title, cases in (("Unrun", rec.unrun), ("Invalid", rec.invalid), ("Errors", rec.errors)):
         lines += ["", f"## {title} ({len(cases)})", ""]
         lines += [
-            f"- {c.kind} {c.id} {c.cell or ''} {'' if c.seed is None else f's{c.seed}'}: {c.reason}"
+            f"- {plain(c.kind)} {plain(c.id)} {plain(c.cell) if c.cell else ''} "
+            f"{'' if c.seed is None else f's{c.seed}'}: {prose(c.reason)}"
             for c in cases
         ]
     return "\n".join(lines) + "\n"

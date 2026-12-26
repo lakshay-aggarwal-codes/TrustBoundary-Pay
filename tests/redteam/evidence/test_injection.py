@@ -86,7 +86,6 @@ _MD_FAIL = (
 )
 _MSG = "data written unescaped (tables break, markup and control characters pass)"
 _FINDING = {
-    "campaign.md": f"F-64-02 campaign.md: {_MSG}",
     "SUMMARY.md": f"F-64-03 SUMMARY.md: {_MSG}",
 }
 # (writer, hostile name) -> finding; every entry failed in the first run and stays a strict xfail.
