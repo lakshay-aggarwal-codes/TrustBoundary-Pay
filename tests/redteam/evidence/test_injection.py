@@ -88,9 +88,6 @@ _MSG = "data written unescaped (tables break, markup and control characters pass
 _FINDING = {}
 # (writer, hostile name) -> finding; every entry failed in the first run and stays a strict xfail.
 KNOWN: dict[tuple[str, str], str] = {(w, n): msg for w, msg in _FINDING.items() for n in _MD_FAIL}
-KNOWN[("results.json", "rlo")] = (
-    "F-64-05 results.json carries a raw U+202E (the JSON writer does not escape non-ASCII)"
-)
 
 
 # --- helpers ------------------------------------------------------------------------------------------------

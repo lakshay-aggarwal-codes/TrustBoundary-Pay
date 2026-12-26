@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict
 from tbp.contracts.enums import Severity
 from tbp.contracts.models import EvidenceBundle, Finding
 from tbp.evaluator.matrix import CELLS, compare, expected_matrix, observed_matrix
-from tbp.evaluator.mdtext import plain, prose
+from tbp.evaluator.mdtext import escape_json_unsafe, plain, prose
 from tbp.evaluator.metrics import aggregate_metrics, compute_metrics
 from tbp.evaluator.registry import Registry
 from tbp.evaluator.verdict import Verdict, judge
@@ -106,6 +106,10 @@ class Results(_Strict):
     guarantee_matrix: GuaranteeMatrix
     assumptions: list[str]
     limitations: list[str]
+
+    def model_dump_json(self, **kwargs: Any) -> str:
+        """The JSON text with bidi, separator and other invisible characters written as escapes (F-64-05)."""
+        return escape_json_unsafe(super().model_dump_json(**kwargs))
 
 
 #: Prefix of the limitation that names a run left out of every number (F-12); section 12 fixes the keys.

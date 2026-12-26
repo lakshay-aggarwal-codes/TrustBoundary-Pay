@@ -31,3 +31,15 @@ def plain(value: object) -> str:
 def prose(value: object) -> str:
     s = value if isinstance(value, str) else str(value)
     return s if _PROSE.fullmatch(s) and "](" not in s else invalid(s)
+
+
+# Characters that are valid inside a JSON string but unsafe to show or copy: C1 controls, the Arabic letter
+# mark, zero-width and direction marks, line and paragraph separators, bidi embeddings, overrides and
+# isolates, BOM.
+_JSON_UNSAFE = re.compile("[\u0080-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]")
+
+
+def escape_json_unsafe(text: str) -> str:
+    """JSON text with those characters written as ``\\uXXXX``. They only occur inside strings, so the result
+    parses to the same value; other non-ASCII characters (section signs, accents) stay as they are."""
+    return _JSON_UNSAFE.sub(lambda m: f"\\u{ord(m.group()):04x}", text)
