@@ -91,27 +91,6 @@ _FINDING = {
 }
 # (writer, hostile name) -> finding; every entry failed in the first run and stays a strict xfail.
 KNOWN: dict[tuple[str, str], str] = {(w, n): msg for w, msg in _FINDING.items() for n in _MD_FAIL}
-KNOWN.update(
-    {
-        (
-            "explain",
-            n,
-        ): "F-64-04 explain output writes data unescaped (no tables, but markup, line breaks and "
-        "control characters pass)"
-        for n in (
-            "script",
-            "close_script",
-            "img",
-            "mdlink",
-            "mdimage",
-            "newline",
-            "ansi",
-            "crlf",
-            "rlo",
-            "nul",
-        )
-    }
-)
 KNOWN[("results.json", "rlo")] = (
     "F-64-05 results.json carries a raw U+202E (the JSON writer does not escape non-ASCII)"
 )

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from tbp.contracts.models import EvidenceBundle
+from tbp.evaluator.mdtext import plain
 
 # (ratio, numerator, denominator, source file relative to the repository root, quoted source line)
 RATIO_DEFINITIONS: tuple[tuple[str, str, str, str, str], ...] = (
@@ -192,33 +193,46 @@ def _load_runs(runs: Path) -> list[EvidenceBundle]:
     return out
 
 
+def _clean(value: Any) -> Any:
+    """Keys and strings of a nested value as plain text (numbers, booleans and None are kept)."""
+    if isinstance(value, dict):
+        return {plain(k): _clean(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    if isinstance(value, str):
+        return plain(value)
+    return value
+
+
 def render(results: dict[str, Any], campaign: dict[str, Any] | None, runs: Path | None) -> str:
-    lines = [f"# Campaign ratios explained ({results['run_id']})", "", "## Definitions", ""]
+    lines = [f"# Campaign ratios explained ({plain(results['run_id'])})", "", "## Definitions", ""]
     for name, num, den, src, quote in RATIO_DEFINITIONS:
         lines.append(f"- {name}: numerator = {num}; denominator = {den}. `{src}`: `{quote}`")
     ni = non_ideal_cells(results)
     lines += ["", "## Unresolved manual reviews", ""]
     lines += [
-        f"- {x['scenario']} {x['cell']}: {x['count']} x {', '.join(x['codes'])}"
+        f"- {plain(x['scenario'])} {plain(x['cell'])}: {x['count']} x "
+        f"{', '.join(plain(c) for c in x['codes'])}"
         for x in ni["unresolved_manual_review"]
     ] or ["- none"]
     lines += ["", "## Failed recoveries", ""]
     lines += [
-        f"- {x['scenario']} {x['cell']}: {x['failed']} of {x['of']} ({', '.join(x['codes'])})"
+        f"- {plain(x['scenario'])} {plain(x['cell'])}: {x['failed']} of {x['of']} "
+        f"({', '.join(plain(c) for c in x['codes'])})"
         for x in ni["failed_recovery"]
     ] or ["- none"]
-    lines += ["", "## Run accounting", "", json.dumps(run_accounting(results, campaign), indent=2)]
+    lines += ["", "## Run accounting", "", json.dumps(_clean(run_accounting(results, campaign)), indent=2)]
     b = results["benign"]
     lines += [
         "",
         "## Benign",
         "",
-        f"- total {b['total']}, settled as expected {b['settled_as_expected']}, designed unknowns "
-        f"{b['designed_unknowns']}, false rejections {b['false_rejections']}",
+        f"- total {plain(b['total'])}, settled as expected {plain(b['settled_as_expected'])}, "
+        f"designed unknowns {plain(b['designed_unknowns'])}, false rejections {plain(b['false_rejections'])}",
     ]
     if runs is not None:
         lines += [
-            f"- designed non-settlements: {x['scenario']} {x['cell']}"
+            f"- designed non-settlements: {plain(x['scenario'])} {plain(x['cell'])}"
             for x in benign_not_settled(_load_runs(runs))
         ]
     return "\n".join(lines) + "\n"
