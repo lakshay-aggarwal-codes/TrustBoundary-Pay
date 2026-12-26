@@ -66,3 +66,4 @@
 96v	fix/red-team-findings	lead	fix	R5	-	P0	Print plain values in SUMMARY.md	none	-
 96w	fix/red-team-findings	lead	fix	R5	-	P0	Update clean clone plan count	none	-
 96x	fix/red-team-findings	lead	fix	R5	-	P0	Escape unsafe characters in results.json	none	-
+96y	fix/red-team-findings	lead	fix	R5	-	P0	Reject free text in bundle ids	none	-
