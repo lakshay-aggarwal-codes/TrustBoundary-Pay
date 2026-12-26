@@ -2,6 +2,16 @@
 
 Everything the demo shows is either run live on the local stack or read from `results/`. Anything not run live is said to be recorded. Paths below are for the lead's machine; change the first `cd` on another machine.
 
+## Recorded demo and dashboard
+
+`docs/demo/dashboard.html` shows the committed `results/results.json` and `results/analysis.json`. The
+90-second narration is in [demo/recording_script.md](demo/recording_script.md). Rebuild the page whenever those
+files change, and quote numbers from the page rather than from section 5 below, which describes an older run:
+
+```bash
+cd "/mnt/c/Users/Lakshay/Desktop/TrustBoundary-Pay" && git branch --show-current && git status --porcelain && python3 scripts/build_dashboard.py
+```
+
 ## Before the audience arrives (about 3 minutes, UNVERIFIED timing)
 
 ```bash
