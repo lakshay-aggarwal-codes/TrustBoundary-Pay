@@ -2,7 +2,7 @@
 
 Lane: Owning lane | Branch: `fix/red-team-findings` (long-lived; the lead adds a manifest row `96a`, `96b`, ... to `docs/plan/branches.tsv` per finding, with type `fix`) | Path check: `scripts/check_allowed_paths.sh <T3|T4|T2|T1|T5>`
 Phase: Whenever a finding needs a fix
-Allowed paths: `scripts/campaign_summary.py`, `tests/redteam/evidence/test_summary_md_safe.py`, `tests/redteam/evidence/test_injection.py`, `handoff/tasks/task_96r.md`
+Allowed paths: `scripts/campaign_summary.py`, `tests/redteam/evidence/test_summary_md_safe.py`, `tests/redteam/evidence/test_injection.py`, `handoff/tasks/task_96v.md`
 Needs accepted first: the finding is reproduced in a handoff
 Read only: the finding's reproduction (a test or command) and the contract sentence it violates
 

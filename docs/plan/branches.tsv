@@ -63,4 +63,4 @@
 96s	fix/red-team-findings	lead	fix	R5	-	P0	Record evaluator crashes	none	-
 96t	fix/red-team-findings	lead	fix	R5	-	P0	Cover initial vendor version	none	-
 96u	fix/red-team-findings	lead	fix	R5	-	P0	Classify failing fixtures	none	-
-96r	fix/red-team-findings	lead	fix	R5	-	P0	Print plain values in SUMMARY.md	none	-
+96v	fix/red-team-findings	lead	fix	R5	-	P0	Print plain values in SUMMARY.md	none	-
