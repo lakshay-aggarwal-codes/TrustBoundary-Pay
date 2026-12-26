@@ -318,11 +318,6 @@ def test_inject_pipeline_bundle_free_text() -> None:
     assert not bad, "; ".join(bad)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F-64-06 the bundle loader accepts free text in scenario_id and run_id (no pattern); results.md "
-    "now prints such values as INVALID_VALUE, the other writers are still open",
-)
 def test_bundle_loader_rejects_free_text_ids() -> None:
     from tbp.evaluator.bundle import loads_bundle
 
