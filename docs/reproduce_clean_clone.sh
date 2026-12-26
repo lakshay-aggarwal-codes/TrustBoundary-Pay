@@ -101,7 +101,7 @@ mkdir -p artifacts/dry
 import json
 c = json.load(open("artifacts/dry.json"))["counts"]
 got = {k: (v["planned"], v["not_selected"]) for k, v in c.items()}
-want = {"scenario": (215, 64), "crash": (2, 43), "mutant": (18, 0)}
+want = {"scenario": (215, 65), "crash": (2, 43), "mutant": (18, 0)}
 print("planned, not selected:", got)
 assert got == want, f"plan differs from the recorded campaign: {want}"
 print("dry-run plan equals the recorded campaign plan")

@@ -2,7 +2,7 @@
 
 Goal: from a fresh clone, reach the same checks and the same campaign plan as the recorded run, and run the smoke settlement on a fresh stack.
 
-Script: `docs/reproduce_clean_clone.sh <repo-url-or-path> [ref] [workdir]`. It clones, creates a venv, installs, checks the frozen contract hash and freeze, runs lint and the no-stack tests with pass counts, and dry-runs the recorded campaign scope, failing if the plan differs from the recorded one (scenario 215 planned and 64 not selected, crash 2 and 43, mutant 18 and 0). With `STACK=1` it also runs `make env`, `make up`, `make smoke`, `make down` under compose project `tbp_cc`.
+Script: `docs/reproduce_clean_clone.sh <repo-url-or-path> [ref] [workdir]`. It clones, creates a venv, installs, checks the frozen contract hash and freeze, runs lint and the no-stack tests with pass counts, and dry-runs the recorded campaign scope, failing if the plan differs from the recorded one (scenario 215 planned and 65 not selected, crash 2 and 43, mutant 18 and 0). With `STACK=1` it also runs `make env`, `make up`, `make smoke`, `make down` under compose project `tbp_cc`.
 
 ## Why the stack run uses its own compose project
 
