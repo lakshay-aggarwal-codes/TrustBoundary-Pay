@@ -77,7 +77,6 @@ def test_a_raising_rule_never_yields_pass_and_the_error_is_visible(
     assert any(f"boom-{rule}" in r for r in verdict.reasons)
 
 
-@finding("F-01", "run_report does not catch a raising rule: the whole report aborts, nothing is recorded")
 @pytest.mark.parametrize("rule", RULES)
 def test_report_records_a_raising_rule_as_an_error_and_not_as_a_pass(
     rule: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -89,7 +88,6 @@ def test_report_records_a_raising_rule_as_an_error_and_not_as_a_pass(
     assert not any(c.passed for c in res.cells)
 
 
-@finding("F-02", "after a crashed report the previous results.json stays on disk and still says passed")
 def test_a_crashed_report_does_not_leave_a_stale_passing_results_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -105,6 +103,23 @@ def test_a_crashed_report_does_not_leave_a_stale_passing_results_file(
         pass
     still = (out / "results.json").read_text(encoding="utf-8") if (out / "results.json").exists() else ""
     assert still != good, "a stale passing results.json from an earlier run survived the crash"
+
+
+def test_a_report_that_dies_while_building_leaves_no_old_results(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    out = tmp_path / "out"
+    bdir = _write_bundle_dir(tmp_path / "b", one=raw(CLEAN))
+    run_report(None, bdir, out)
+
+    def die(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("boom-build")
+
+    monkeypatch.setattr("tbp.evaluator.__main__.build_results", die)
+    with pytest.raises(RuntimeError):
+        run_report(None, bdir, out)
+    assert not (out / "results.json").exists()
+    assert not (out / "results.md").exists()
 
 
 # --------------------------------------------------------------------------- 2. degenerate input

@@ -43,6 +43,9 @@ def run_report(
     verdicts: list[Verdict] = []
     errors: list[str] = []
     paths: list[tuple[Path | None, Path]] = []
+    # F-02: drop the last report first, so a report that dies cannot leave an old pass behind.
+    for name in ("results.json", "results.md"):
+        (out / name).unlink(missing_ok=True)
     if runs_dir is not None and runs_dir.is_dir():
         for d in sorted(p for p in runs_dir.iterdir() if (p / "run.json").is_file()):
             bp = d / "bundle.json"
@@ -57,6 +60,8 @@ def run_report(
         paths += [(None, p) for p in sorted(bundle_dir.glob("*.json"))]
     first_of: dict[tuple[str, str], str] = {}
     for d_, bp in paths:
+        if d_ is not None:
+            (d_ / "verdict.json").unlink(missing_ok=True)
         try:
             b = load_bundle(bp)
         except BundleError as exc:
@@ -74,7 +79,11 @@ def run_report(
             errors.append(f"{label}: copy of {first_of[key]} (identical run and evidence); not counted")
             continue
         first_of[key] = label
-        v = judge(b)
+        try:
+            v = judge(b)
+        except Exception as exc:  # F-01: record the failed run and go on; it never counts as a pass
+            errors.append(f"{label}: evaluation failed: {type(exc).__name__}: {_one_line(exc, bp.parent)}")
+            continue
         bundles.append(b)
         verdicts.append(v)
         if d_ is not None:
