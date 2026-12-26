@@ -347,6 +347,7 @@ def test_bundle_loader_rejects_free_text_ids() -> None:
 
 # Writers with their own injection tests; a file may be listed only together with the test that covers it.
 COVERED_WRITERS = {
+    "scripts/build_dashboard.py": "docs/demo/test_dashboard.py",
     "scripts/analysis/analyze.py": "tests/redteam/evidence/test_injection_analysis.py",
     "scripts/analysis/test_analyze.py": "tests/redteam/evidence/test_injection_analysis.py",
 }
