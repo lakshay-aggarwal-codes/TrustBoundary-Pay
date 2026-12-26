@@ -86,7 +86,6 @@ _MD_FAIL = (
 )
 _MSG = "data written unescaped (tables break, markup and control characters pass)"
 _FINDING = {
-    "results.md": f"F-64-01 results.md: {_MSG}",
     "campaign.md": f"F-64-02 campaign.md: {_MSG}",
     "SUMMARY.md": f"F-64-03 SUMMARY.md: {_MSG}",
 }
@@ -322,11 +321,6 @@ def test_inject_writer_output(writer: str, name: str) -> None:
     assert not bad, f"{writer} with {name}: " + "; ".join(bad)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F-64-06 the bundle loader accepts free text in scenario_id and run_id (no pattern), so hostile "
-    "values reach results.md",
-)
 def test_inject_pipeline_bundle_free_text() -> None:
     """Hostile values in a real bundle: either validation rejects the bundle or the writers stay safe."""
     from tbp.evaluator.bundle import loads_bundle
@@ -349,6 +343,28 @@ def test_inject_pipeline_bundle_free_text() -> None:
         if any(c in out for c in BAD_CHARS.values()) or _shape(out) != _shape(ref):
             bad.append(f"{name}: accepted by the bundle loader and unsafe in results.md")
     assert not bad, "; ".join(bad)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="F-64-06 the bundle loader accepts free text in scenario_id and run_id (no pattern); results.md "
+    "now prints such values as INVALID_VALUE, the other writers are still open",
+)
+def test_bundle_loader_rejects_free_text_ids() -> None:
+    from tbp.evaluator.bundle import loads_bundle
+
+    base = json.loads((REPO / "tests/evaluator/fixtures/i8mr/i8_control.json").read_text(encoding="utf-8"))
+    accepted = []
+    for name in ("script", "mdlink", "pipe", "newline", "ansi", "rlo"):
+        doc = json.loads(json.dumps(base))
+        doc["meta"]["scenario_id"] = HOSTILE[name]
+        doc["meta"]["run_id"] = HOSTILE[name]
+        try:
+            loads_bundle(json.dumps(doc))
+        except ValueError:
+            continue
+        accepted.append(name)
+    assert not accepted, f"the loader accepted hostile ids: {accepted}"
 
 
 # Writers with their own injection tests; a file may be listed only together with the test that covers it.

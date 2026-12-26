@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict
 from tbp.contracts.enums import Severity
 from tbp.contracts.models import EvidenceBundle, Finding
 from tbp.evaluator.matrix import CELLS, compare, expected_matrix, observed_matrix
+from tbp.evaluator.mdtext import plain, prose
 from tbp.evaluator.metrics import aggregate_metrics, compute_metrics
 from tbp.evaluator.registry import Registry
 from tbp.evaluator.verdict import Verdict, judge
@@ -267,7 +268,7 @@ def render_markdown(res: Results) -> str:
     L = [
         "# TrustBoundary-Pay results",
         "",
-        f"Run `{res.run_id}` at {res.generated_at} (git {res.git_sha}). "
+        f"Run `{plain(res.run_id)}` at {plain(res.generated_at)} (git {plain(res.git_sha)}). "
         "Generated from results.json; do not edit.",
         "",
         "## Cells",
@@ -277,7 +278,8 @@ def render_markdown(res: Results) -> str:
     ]
     for c in res.cells:
         L.append(
-            f"| {c.u} | {c.r} | {c.scenario_id} | {c.repetitions} | {'yes' if c.passed else 'NO'} | "
+            f"| {plain(c.u)} | {plain(c.r)} | {plain(c.scenario_id)} | {c.repetitions} | "
+            f"{'yes' if c.passed else 'NO'} | "
             f"{len(c.findings)} |"
         )
     b = res.benign
@@ -293,7 +295,8 @@ def render_markdown(res: Results) -> str:
         f"{res.crash.passed}/{res.crash.runs} runs passed over {res.crash.registry_cells} registry cells.",
         "",
         *[
-            f"- {row['scenario_id']} {row['u']}x{row['r']}: {', '.join(row['violations'])}"
+            f"- {plain(row['scenario_id'])} {plain(row['u'])}x{plain(row['r'])}: "
+            f"{', '.join(plain(v) for v in row['violations'])}"
             for row in res.crash.rows
             if row.get("violations")
         ],
@@ -307,8 +310,8 @@ def render_markdown(res: Results) -> str:
     ]
     for m in res.mutation.mutants:
         L.append(
-            f"| {m.id} | {m.scenario} | {m.cell} | {'yes' if m.detected else 'NO'} | "
-            f"{', '.join(m.finding_codes)} |"
+            f"| {plain(m.id)} | {plain(m.scenario)} | {plain(m.cell)} | {'yes' if m.detected else 'NO'} | "
+            f"{', '.join(plain(x) for x in m.finding_codes)} |"
         )
     gm = res.guarantee_matrix
     L += ["", "## Guarantee matrix (section 7 hypotheses)", ""]
@@ -321,13 +324,15 @@ def render_markdown(res: Results) -> str:
         ]
         for m in gm.mismatches:
             L.append(
-                f"| {m['invariant']} | {m['cell']} | {m['kind']} | {m['contract_text']} | "
-                f"{', '.join(m['observed'])} | {', '.join(m['finding_codes'])} |"
+                f"| {plain(m['invariant'])} | {plain(m['cell'])} | {plain(m['kind'])} | "
+                f"{prose(m['contract_text'])} | "
+                f"{', '.join(plain(x) for x in m['observed'])} | "
+                f"{', '.join(plain(x) for x in m['finding_codes'])} |"
             )
     else:
         L.append("No mismatch between observed and expected cells.")
-    L += ["", "## Assumptions", ""] + [f"- {a}" for a in res.assumptions]
-    L += ["", "## Limitations", ""] + [f"- {a}" for a in res.limitations]
+    L += ["", "## Assumptions", ""] + [f"- {prose(a)}" for a in res.assumptions]
+    L += ["", "## Limitations", ""] + [f"- {prose(a)}" for a in res.limitations]
     skipped = sum(x.startswith(NOT_COUNTED) for x in res.limitations)
     if skipped:  # under the title: every number below leaves these runs out
         L[2:2] = [f"**INCOMPLETE: {skipped} run(s) not counted** (see Limitations).", ""]
