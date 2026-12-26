@@ -55,6 +55,11 @@ def pass_reasons(bundle: EvidenceBundle, findings: list[Finding]) -> list[str]:
     reasons: list[str] = []
     if not bundle.meta.quiescent:
         reasons.append("NOT_QUIESCENT: run invalid")
+    # F-09 (lead ruling, 2026-12-26): a run that shows nothing is invalid and never passes. A scenario
+    # that expects no settlement must say so (expected states, debits or findings).
+    stated = exp.expected_attempt_states or exp.expected_debits or exp.expected_findings
+    if not bundle.upstream.obligations or not (bundle.executor.attempts or bundle.rail.journal or stated):
+        reasons.append("NO_EVIDENCE: run invalid")
     for code in sorted(set(exp.expected_findings) - observed):
         reasons.append(f"MISSING_EXPECTED_FINDING: {code}")
     for code in sorted(set(exp.forbidden_findings) & observed):

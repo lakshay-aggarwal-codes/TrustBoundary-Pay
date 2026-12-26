@@ -114,7 +114,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         + "\n"
     )
-    return 2 if errors else 0
+    # F-10: a report over nothing is a failure, not an empty success.
+    evaluated = bool(res.cells or res.crash.runs or res.mutation.mutants)
+    if not evaluated:
+        sys.stderr.write("no runs evaluated\n")
+    return 2 if errors or not evaluated else 0
 
 
 if __name__ == "__main__":

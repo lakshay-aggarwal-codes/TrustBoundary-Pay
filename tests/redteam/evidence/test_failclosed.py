@@ -268,14 +268,12 @@ def test_a_stated_settlement_with_no_attempt_and_no_debit_fails() -> None:
     assert any(r.startswith("DEBITS_MISMATCH") for r in reasons)
 
 
-@finding("F-09", "contract 11.3 has no non-vacuity clause: empty expectations + no evidence = PASS")
 @pytest.mark.parametrize("with_settle_step", [True, False], ids=["settle_step_present", "no_steps_at_all"])
 def test_a_scenario_that_did_nothing_and_expects_nothing_must_not_pass(with_settle_step: bool) -> None:
     steps = raw(CLEAN)["scenario"]["manifest"]["steps"] if with_settle_step else []
     assert outcome(_no_effect_bundle(EMPTY_EXPECTATIONS, steps)) != "PASS"
 
 
-@finding("F-09", "zero obligations upstream, no attempts, no journal: PASS (same root cause)")
 def test_zero_obligations_must_not_pass() -> None:
     data = json.loads(_no_effect_bundle(EMPTY_EXPECTATIONS, []))
     for view in ("approvals", "events", "obligations"):
@@ -284,6 +282,22 @@ def test_zero_obligations_must_not_pass() -> None:
 
 
 # --------------------------------------------------------------------------- 4. silence
+
+
+@pytest.mark.parametrize(
+    "stated",
+    [{"expected_debits": {"obl_INV1042": 0}}, {"expected_attempt_states": {"obl_INV1042": []}}],
+    ids=["zero_debits", "no_attempts"],
+)
+def test_a_stated_non_settlement_is_not_treated_as_empty(stated: dict[str, Any]) -> None:
+    text = _no_effect_bundle({**EMPTY_EXPECTATIONS, **stated}, [])
+    assert "NO_EVIDENCE: run invalid" not in judge(loads_bundle(text)).reasons
+
+
+def test_a_report_over_one_run_exits_zero(tmp_path: Path) -> None:
+    bundles = _write_bundle_dir(tmp_path / "b", ok=raw(CLEAN))
+    args = ["report", "--runs-dir", str(tmp_path / "none"), "--bundle-dir", str(bundles)]
+    assert main([*args, "--out", str(tmp_path / "out")]) == 0
 
 
 def test_a_not_quiescent_bundle_is_never_a_pass_in_verdict_or_report(tmp_path: Path) -> None:
@@ -309,7 +323,6 @@ def test_a_not_quiescent_mutant_run_is_not_counted_as_detected(tmp_path: Path) -
     assert m.detected is False
 
 
-@finding("F-10", "`report` over an empty or missing runs directory exits 0 with zero cells")
 @pytest.mark.parametrize("exists", [True, False], ids=["empty_dir", "missing_dir"])
 def test_report_with_nothing_to_evaluate_does_not_exit_zero(exists: bool, tmp_path: Path) -> None:
     runs = tmp_path / "runs"
