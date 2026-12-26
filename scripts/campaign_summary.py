@@ -12,15 +12,18 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from tbp.evaluator.mdtext import plain, prose
+
 
 def build(rec: dict, disagreements: Path) -> str:
     lines = [
-        f"# Campaign summary: {rec['campaign_id']} ({rec['mode']})",
+        f"# Campaign summary: {plain(rec['campaign_id'])} ({plain(rec['mode'])})",
         "",
-        f"Generated from campaign.json; do not edit. Git SHA {rec['git_sha']} (dirty: {rec['git_dirty']}), "
-        f"contract SHA-256 {rec['contract_sha256']}, seeds {rec['seeds']}, "
-        f"{rec['started_at']} to {rec['finished_at']}.",
-        f"results.json schema valid: {rec['results_json_valid']}.",
+        f"Generated from campaign.json; do not edit. Git SHA {plain(rec['git_sha'])} "
+        f"(dirty: {plain(rec['git_dirty'])}), contract SHA-256 {plain(rec['contract_sha256'])}, "
+        f"seeds [{', '.join(plain(x) for x in rec['seeds'])}], "
+        f"{plain(rec['started_at'])} to {plain(rec['finished_at'])}.",
+        f"results.json schema valid: {plain(rec['results_json_valid'])}.",
         "",
         "## Counts",
         "",
@@ -29,11 +32,14 @@ def build(rec: dict, disagreements: Path) -> str:
     ]
     for kind, c in rec["counts"].items():
         lines.append(
-            f"| {kind} | {c['planned']} | {c['executed']} | {c['valid']} | {c['invalid']} | "
-            f"{c['errors']} | {c['unrun']} | {c['not_selected']} |"
+            f"| {plain(kind)} | {plain(c['planned'])} | {plain(c['executed'])} | {plain(c['valid'])} | "
+            f"{plain(c['invalid'])} | {plain(c['errors'])} | {plain(c['unrun'])} | "
+            f"{plain(c['not_selected'])} |"
         )
     lines += ["", "## Ratios (numerator / denominator)", ""]
-    lines += [f"- {r['name']}: {r['numerator']} / {r['denominator']}" for r in rec["ratios"]]
+    lines += [
+        f"- {plain(r['name'])}: {plain(r['numerator'])} / {plain(r['denominator'])}" for r in rec["ratios"]
+    ]
     by = {"detected": [], "missed": [], "other": []}
     for m in rec["mutants"]:
         by["detected" if m["detected"] is True else "missed" if m["detected"] is False else "other"].append(m)
@@ -44,19 +50,20 @@ def build(rec: dict, disagreements: Path) -> str:
         ("Invalid or unrun (not judged)", "other"),
     ):
         lines.append(f"- {title}: {len(by[key])}")
-        lines += [f"  - {m['id']} [{m['status']}] {m['targets']}" for m in by[key]]
+        lines += [f"  - {plain(m['id'])} [{plain(m['status'])}] {prose(m['targets'])}" for m in by[key]]
     mut_unrun = [c for c in rec["unrun"] if c["kind"] == "mutant"]
     lines += [f"- Mutants unrun: {len(mut_unrun)}"]
-    lines += [f"  - {c['id']}: {c['reason']}" for c in mut_unrun]
+    lines += [f"  - {plain(c['id'])}: {prose(c['reason'])}" for c in mut_unrun]
     for title, key in (("Invalid runs", "invalid"), ("Errors", "errors")):
         lines += ["", f"## {title} ({len(rec[key])})", ""]
         lines += [
-            f"- {c['kind']} {c['id']} {c.get('cell') or ''} seed={c.get('seed')}: {c['reason']}"
+            f"- {plain(c['kind'])} {plain(c['id'])} {plain(c.get('cell')) if c.get('cell') else ''} "
+            f"seed={plain(c.get('seed'))}: {prose(c['reason'])}"
             for c in rec[key]
         ]
     reasons = Counter((c["kind"], c["reason"].split(" (")[0]) for c in rec["unrun"])
     lines += ["", "## Unrun by reason", ""]
-    lines += [f"- {k} {r}: {n}" for (k, r), n in sorted(reasons.items())]
+    lines += [f"- {plain(k)} {prose(r)}: {n}" for (k, r), n in sorted(reasons.items())]
     lines += ["", "## Disagreements", ""]
     lines.append(
         "results/disagreements.md exists (lead-written)."
