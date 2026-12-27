@@ -68,3 +68,4 @@
 96x	fix/red-team-findings	lead	fix	R5	-	P0	Escape unsafe characters in results.json	none	-
 96y	fix/red-team-findings	lead	fix	R5	-	P0	Reject free text in bundle ids	none	-
 96z	fix/red-team-findings	lead	fix	R5	-	P0	Drop credentials from recorded URLs	none	-
+96aa	fix/red-team-findings	lead	fix	R5	-	P0	Restore evidence view check	none	-
