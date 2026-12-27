@@ -420,10 +420,6 @@ def test_secret_writers_do_not_emit_env_values(tmp_path: Path, monkeypatch: pyte
     assert scan([out], secret_values(env)) == []
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="F-64-07 campaign.environment() copies service URLs verbatim, including user:password@",
-)
 def test_secret_environment_record_has_no_url_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     """A service URL may carry user:password@host; campaign.json must not copy it."""
     pw = secrets.token_hex(12)

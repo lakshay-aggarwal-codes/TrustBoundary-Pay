@@ -41,6 +41,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol
+from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import BaseModel, ConfigDict
 
@@ -154,13 +155,22 @@ def contract_sha256(root: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "unknown"
 
 
+def _redact_url(url: str) -> str:
+    """A service URL without user:password@, query and fragment; a URL that does not parse is not recorded."""
+    try:
+        parts = urlsplit(url)
+        return urlunsplit((parts.scheme, parts.netloc.rpartition("@")[2], parts.path, "", ""))
+    except ValueError:
+        return "INVALID_URL"
+
+
 def environment() -> dict[str, Any]:
     """Facts that identify the setup. Token values are never recorded, only whether each is set."""
     return {
         "python": platform.python_version(),
         "platform": platform.platform(),
         "tbp_run": os.environ.get("TBP_RUN", "host"),
-        "services": {name: service_url(name) for name in SERVICE_URL_ENV},
+        "services": {name: _redact_url(service_url(name)) for name in SERVICE_URL_ENV},
         "credentials_present": {name: bool(os.environ.get(name)) for name in TOKEN_ENV},
         "clock": "single host clock (A1)",
     }
