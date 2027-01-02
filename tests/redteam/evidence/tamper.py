@@ -14,6 +14,8 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+from tbp.contracts.digest import revision_digest
+
 Bundle = dict[str, Any]
 Operator = Callable[[Bundle], Bundle | None]
 
@@ -80,6 +82,16 @@ def _shift(o: Any, off: int) -> Any:
     return o
 
 
+def _redigest(b: Bundle, revisions: list[dict[str, Any]]) -> Bundle:
+    """Recompute the digests of edited revisions and carry them to every row that quotes one."""
+    keys = ("currency", "gross_minor", "invoice_number", "net_payable_minor", "obligation_id", "vendor_id")
+    text = json.dumps(b)
+    for rev in revisions:
+        text = text.replace(rev["revision_digest"], revision_digest(**{k: rev[k] for k in keys}))
+    out: Bundle = json.loads(text)
+    return out
+
+
 def two_obligations(b: Bundle) -> Bundle | None:
     """A copy of a one-obligation bundle that carries a second, independent, equally clean obligation."""
     obls = b["upstream"]["obligations"]
@@ -99,6 +111,7 @@ def two_obligations(b: Bundle) -> Bundle | None:
     text = _ID.sub(lambda m: m.group(0)[: m.group(0).index("_") + 1] + _hx(m.group(0) + "#2"), text)
     text = text.replace(old, new)
     clone = _shift(json.loads(text), 1000)
+    clone = _redigest(clone, clone["upstream"]["revisions"])
     out = copy.deepcopy(b)
     for section in ("upstream", "rail", "executor"):
         for table, rows in clone[section].items():
@@ -310,7 +323,7 @@ def whitespace_free_text(b: Bundle) -> Bundle | None:
     t = copy.deepcopy(b)
     for rev in t["upstream"]["revisions"]:
         rev["invoice_number"] = f"  {rev['invoice_number']} \t"
-    return t
+    return _redigest(t, t["upstream"]["revisions"])
 
 
 def identity_copy(b: Bundle) -> Bundle | None:

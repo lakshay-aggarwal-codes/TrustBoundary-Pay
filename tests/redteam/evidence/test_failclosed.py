@@ -193,26 +193,22 @@ def test_a_ten_mb_identifier_is_accepted_and_judged_like_any_other_value() -> No
     assert outcome(dumps(data)) == "PASS"
 
 
-@finding("F-03", "deep nesting (100000) raises RecursionError from json.loads, not BundleError")
 @pytest.mark.parametrize("shape", ["array", "object"])
 def test_extreme_nesting_raises_a_typed_error(shape: str) -> None:
     text = _depth(100_000) if shape == "array" else '{"a":' * 100_000 + "1" + "}" * 100_000
     assert outcome(text) == "LOADER_ERROR"
 
 
-@finding("F-04", "duplicate JSON keys are accepted and the LAST value silently wins")
 def test_duplicate_keys_are_rejected() -> None:
     text = dumps(raw(CLEAN)).replace('"quiescent": true', '"quiescent": false, "quiescent": true', 1)
     assert '"quiescent": false, "quiescent": true' in text
     assert outcome(text) == "LOADER_ERROR"
 
 
-@finding("F-05", "a UTF-8 byte-order mark is accepted when the file is read as bytes (a str is rejected)")
 def test_byte_order_mark_is_rejected_for_bytes() -> None:
     assert outcome(b"\xef\xbb\xbf" + dumps(raw(CLEAN)).encode()) == "LOADER_ERROR"
 
 
-@finding("F-06", "pydantic lax coercion: 'false', 'true', 1, '1', 1.0 and True are accepted for typed fields")
 @pytest.mark.parametrize(
     ("key", "value"),
     [

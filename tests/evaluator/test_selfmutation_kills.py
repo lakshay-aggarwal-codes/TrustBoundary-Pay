@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from tbp.contracts.digest import revision_digest
 from tbp.contracts.enums import Severity
 from tbp.evaluator.bundle import parse_bundle
 from tbp.evaluator.i123 import check_i1_i2_i3
@@ -85,7 +86,16 @@ def test_approval_digest_other_than_the_stored_one_is_a_mismatch() -> None:
     _event(d, 3)["payload"]["resulting_state"]["current_revision_no"] = 1
     for r in d["upstream"]["revisions"]:
         if r["revision_no"] == 1:
-            r["revision_digest"] = "sha256:" + "0" * 64
+            r["invoice_number"] += "-amended"
+            keys = (
+                "currency",
+                "gross_minor",
+                "invoice_number",
+                "net_payable_minor",
+                "obligation_id",
+                "vendor_id",
+            )
+            r["revision_digest"] = revision_digest(**{k: r[k] for k in keys})
     assert "I1_DIGEST_MISMATCH" in _codes(d)
 
 
