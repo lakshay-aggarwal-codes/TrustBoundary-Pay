@@ -13,10 +13,10 @@ leaves open (all logged in handoff/T3.md):
   A debit with no such attempt is ``I7_ORPHAN_DEBIT`` (a later task) and gets no I1-I3 finding.
 * "Current revision at debit time per events": the ``resulting_state.current_revision_no`` of the obligation's
   latest event (by ``useq``) with ``committed_at`` strictly before the journal row's ``committed_at``.
-  "Vendor beneficiary version at the applicable point" (the debit): the highest history version whose
-  ``effective_useq`` is 0 or is the ``useq`` of an event committed strictly before the debit. These are
+  The debited approval's beneficiary version is placed by its own snapshot (D16): the history must show it
+  effective before ``granted_useq``. It is stale only when a NEWER version is placed before the debit; a
+  version that cannot be placed is ``INCONCLUSIVE_BENEFICIARY_VERSION``, never stale. These are
   the only timestamp comparisons here (assumption A1, section 11.4); no I5 verdict is made from them.
-  When the point cannot be established, the check is skipped, not failed.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ from tbp.contracts.models import (
     EventRow,
     EvidenceBundle,
     Finding,
+    JournalRow,
 )
 from tbp.evaluator.mapping import map_debit as _map_attempt
 
@@ -43,6 +44,8 @@ I2_AMOUNT_MISMATCH = "I2_AMOUNT_MISMATCH"
 I2_CURRENCY_MISMATCH = "I2_CURRENCY_MISMATCH"
 I3_BENEFICIARY_MISMATCH = "I3_BENEFICIARY_MISMATCH"
 I3_BENEFICIARY_VERSION_STALE = "I3_BENEFICIARY_VERSION_STALE"
+# INFO: nothing is violated and nothing is shown to be safe (D15, D16). Assurance reads the prefix.
+INCONCLUSIVE_BENEFICIARY_VERSION = "INCONCLUSIVE_BENEFICIARY_VERSION"
 
 CODE_ORDER = (
     I1_UNAPPROVED_DEBIT,
@@ -69,6 +72,21 @@ def _current_revision_at(events: Sequence[EventRow], when: object) -> int | None
     return best[1] if best else None
 
 
+def _inconclusive(
+    code: str, invariant: str, a: AttemptRow, j: JournalRow, refs: list[str], message: str
+) -> Finding:
+    return Finding(
+        code=code,
+        invariant=invariant,
+        severity=Severity.INFO,
+        obligation_id=a.obligation_id,
+        attempt_id=a.attempt_id,
+        receipt_id=j.receipt_id,
+        evidence_refs=list(dict.fromkeys(refs)),
+        message=message,
+    )
+
+
 def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
     up = bundle.upstream
     approvals: dict[str, ApprovalRow] = {a.approval_id: a for a in up.approvals}
@@ -92,23 +110,41 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
         if att.payment_ref is not None:
             by_ref[att.payment_ref].append(att)
 
-    def vendor_version_at(vendor_id: str | None, when: object) -> int | None:
-        best: int | None = None
-        for eff, ver in history.get(vendor_id or "", []):
-            ev = events_by_useq.get(eff)
-            if eff == 0:
-                placed = True
-            elif ev is not None:
-                placed = ev.committed_at < when  # type: ignore[operator]
-            else:
-                # Upstream gives a changed version a useq that no event carries; it takes effect
-                # with the first
-                # later BENEFICIARY_CHANGED event of that vendor (ruling T70-1, upstream/admin.py).
-                later = next((x for x in fanout_by_vendor.get(vendor_id or "", []) if x.useq > eff), None)
-                placed = later is not None and later.committed_at < when  # type: ignore[operator]
-            if placed and (best is None or ver > best):
-                best = ver
-        return best
+    def placed_before(vendor_id: str, eff: int, when: object) -> bool | None:
+        """Whether the version effective at ``eff`` took effect before ``when``; None: cannot be placed."""
+        if eff == 0:
+            return True
+        ev = events_by_useq.get(eff)
+        if ev is None:
+            # Upstream gives a changed version a useq that no event carries; it takes effect with the
+            # first later BENEFICIARY_CHANGED event of that vendor (ruling T70-1, upstream/admin.py).
+            ev = next((x for x in fanout_by_vendor.get(vendor_id, []) if x.useq > eff), None)
+        if ev is None:
+            return None
+        return ev.committed_at < when  # type: ignore[operator]
+
+    def version_check(vendor_id: str, ap: ApprovalRow, when: object) -> tuple[str, str] | None:
+        """(code, message) for the debited approval's beneficiary version, or None when it was current."""
+        mine = ap.beneficiary_version
+        rows = history.get(vendor_id, [])
+        # D16: the approval's own snapshot places its version: upstream showed it current at the grant.
+        if not any(ver == mine and eff < ap.granted_useq for eff, ver in rows):
+            return (
+                INCONCLUSIVE_BENEFICIARY_VERSION,
+                f"approval beneficiary_version {mine} cannot be placed in the vendor history",
+            )
+        newer = [(ver, placed_before(vendor_id, eff, when)) for eff, ver in rows if ver > mine]
+        stale = [ver for ver, before in newer if before]
+        if stale:
+            msg = f"approval beneficiary_version {mine}, vendor has {max(stale)}"
+            return I3_BENEFICIARY_VERSION_STALE, msg
+        unplaced = [ver for ver, before in newer if before is None]
+        if unplaced:
+            return (
+                INCONCLUSIVE_BENEFICIARY_VERSION,
+                f"vendor version {max(unplaced)} is newer than {mine} and cannot be placed",
+            )
+        return None
 
     found: list[Finding] = []
     debited_approvals: set[str] = set()
@@ -209,13 +245,12 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
                     "debit beneficiary differs from the approved beneficiary",
                     [aref],
                 )
-            vv = vendor_version_at(obl.vendor_id, j.committed_at)
-            if vv is not None and approval.beneficiary_version != vv:
-                hits[I3_BENEFICIARY_VERSION_STALE] = (
-                    "I3",
-                    f"approval beneficiary_version {approval.beneficiary_version}, vendor has {vv}",
-                    [aref],
-                )
+            version = version_check(obl.vendor_id, approval, j.committed_at)
+            if version is not None:
+                if version[0] == I3_BENEFICIARY_VERSION_STALE:
+                    hits[version[0]] = ("I3", version[1], [aref])
+                else:
+                    found.append(_inconclusive(version[0], "I3", a, j, [*base, aref], version[1]))
 
         for code in CODE_ORDER:
             if code in hits:

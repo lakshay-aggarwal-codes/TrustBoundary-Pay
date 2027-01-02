@@ -59,13 +59,13 @@ def test_fanout_event_after_the_debit_does_not_place_it() -> None:
 def test_another_vendors_event_does_not_place_it() -> None:
     d = _real_shape()
     _event(d)["vendor_id"] = "vnd_other"
-    assert _codes(d) == []
+    assert _codes(d) == ["INCONCLUSIVE_BENEFICIARY_VERSION"]  # D16: unplaceable, never stale
 
 
 def test_an_event_of_another_type_does_not_place_it() -> None:
     d = _real_shape()
     _event(d)["event_type"] = "REVISION_CREATED"
-    assert _codes(d) == []
+    assert _codes(d) == ["INCONCLUSIVE_BENEFICIARY_VERSION"]  # D16: unplaceable, never stale
 
 
 def test_the_shape_with_a_carrying_event_still_places_it() -> None:
@@ -82,8 +82,9 @@ def test_the_initial_version_at_useq_zero_counts_without_any_event(
     d["upstream"]["events"] = [e for e in d["upstream"]["events"] if e["event_type"] != "BENEFICIARY_CHANGED"]
     history = d["upstream"]["vendor_beneficiary_history"]
     approved = d["upstream"]["approvals"][0]["beneficiary_version"]
-    version = approved if vendor_has is None else approved + vendor_has
+    # D16: the approval's own version must be in the history; "differs" adds a newer one beside it.
+    versions = [approved] if vendor_has is None else [approved, approved + vendor_has]
     d["upstream"]["vendor_beneficiary_history"] = [
-        {**history[0], "effective_useq": 0, "beneficiary_version": version}
+        {**history[0], "effective_useq": 0, "beneficiary_version": v} for v in versions
     ]
     assert ("I3_BENEFICIARY_VERSION_STALE" in _codes(d)) is stale
