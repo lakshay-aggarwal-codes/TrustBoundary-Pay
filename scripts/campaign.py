@@ -36,6 +36,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Sequence
 from contextlib import suppress
 from datetime import UTC, datetime
@@ -47,7 +48,7 @@ from pydantic import BaseModel, ConfigDict
 
 from tbp.adversary import manual_review, mutate
 from tbp.adversary.agent import AgentClientError
-from tbp.adversary.driver import DriverError
+from tbp.adversary.driver import DriverCredentials, DriverError, ScenarioDriver
 from tbp.adversary.harness import HarnessError, build_runner
 from tbp.adversary.registry import Cell, ScenarioRegistry, ScenarioRegistryError
 from tbp.adversary.runjson import DEFAULT_RUNS_DIR
@@ -75,6 +76,8 @@ TOKEN_ENV = (
     "TBP_EVAL_DB_PASSWORD",
 )
 Kind = Literal["scenario", "crash", "mutant"]
+RESTORE_ATTEMPTS = 5  # the executor may still be restarting after a crash scenario or Ctrl+C
+RESTORE_WAIT_S = 1.0
 
 
 class RunLike(Protocol):
@@ -369,13 +372,53 @@ def run_mutants(
             rec["unrun"].append(Case(kind="mutant", id=r.mutant_id, reason=f"{reason} ({detail})"))
 
 
+def restore_unmutated() -> None:
+    """Leave the executor on ``mutant: null``. A mutant run leaves rows that the restored constraints
+    may reject, so this resets the executor instead of only sending a new config. Never raises: it runs
+    on the way out of a campaign and must not hide the result or the original error."""
+    reason = "unknown"
+    try:
+        driver = ScenarioDriver(DriverCredentials.from_environ(os.environ))
+        try:
+            for attempt in range(RESTORE_ATTEMPTS):
+                if attempt:
+                    time.sleep(RESTORE_WAIT_S)
+                try:
+                    health = driver.request("executor", "GET", "/health").raise_for_status()
+                    if health.json()["config"]["mutant"] is None:
+                        return
+                    driver.request("executor", "POST", "/control/reset").raise_for_status()
+                    health = driver.request("executor", "GET", "/health").raise_for_status()
+                    if health.json()["config"]["mutant"] is None:
+                        return
+                    reason = "the mutant is still set after reset"
+                except Exception as exc:
+                    reason = f"{type(exc).__name__}: {exc}"
+        finally:
+            driver.close()
+    except Exception as exc:
+        reason = f"{type(exc).__name__}: {exc}"
+    sys.stderr.write(
+        f"WARNING: the executor may still run a mutant ({reason}). "
+        "POST /control/reset on the executor before using the stack.\n"
+    )
+
+
 def default_runner_factory(
     runs_dir: Path, collect: Callable[[Path], None]
 ) -> tuple[ScenarioRunner, Callable[[], None]]:
     """Real driver, agent, lock observer, journal reader and service control from the environment
     (``tbp.adversary.harness``). A missing collaborator (container mode: no journal DSN, no Docker) leaves
     only the scenarios that need it failing with their own error, listed under ``errors``."""
-    return build_runner(runs_dir, collect)
+    runner, close = build_runner(runs_dir, collect)
+
+    def restore_and_close() -> None:
+        try:
+            restore_unmutated()
+        finally:
+            close()
+
+    return runner, restore_and_close
 
 
 # ------------------------------------------------------------------------------------------ reporting
