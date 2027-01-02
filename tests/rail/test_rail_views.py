@@ -201,7 +201,7 @@ def test_the_evaluator_role_reads_the_views_and_nothing_else(clean: Engine, db_c
     assert count(clean, "journal") == 1
 
 
-@pytest.mark.parametrize("role", ["tbp_executor", "tbp_upstream", "tbp_obs_ro"])
+@pytest.mark.parametrize("role", ["tbp_executor", "tbp_upstream"])
 def test_no_other_service_role_can_even_connect_to_the_rail_database(clean: Engine, role: str) -> None:
     """The executor must not be able to write the journal (T1 card): it cannot open rail_db at all."""
     try:
@@ -214,3 +214,35 @@ def test_no_other_service_role_can_even_connect_to_the_rail_database(clean: Engi
             pass
     finally:
         other.dispose()
+
+
+def test_the_observer_role_reads_the_views_and_cannot_write_the_journal(
+    clean: Engine, db_client: TestClient
+) -> None:
+    """Ruling R-10: ``tbp_obs_ro`` connects to rail_db and reads schema evidence, nothing more."""
+    try:
+        dsn = pg_dsn("tbp_obs_ro", "rail_db")
+    except KeyError:
+        pytest.skip("no tbp_obs_ro password in env")
+    set_profile(db_client, "R0")
+    post(db_client, "pay_a")
+    before = rows(clean, "SELECT * FROM public.journal")
+    obs = create_engine(dsn)
+    try:
+        with obs.connect() as c:
+            assert c.execute(text("SELECT count(*) FROM evidence.v_debit_journal")).scalar_one() == 1
+            assert c.execute(text("SELECT count(*) FROM evidence.v_payment_refs")).scalar_one() == 0
+        for stmt in (
+            "INSERT INTO public.journal DEFAULT VALUES",
+            "UPDATE public.journal SET currency = 'USD'",
+            "DELETE FROM public.journal",
+            "TRUNCATE public.journal",
+            "DELETE FROM evidence.v_debit_journal",
+        ):
+            with pytest.raises(ProgrammingError, match="permission denied"), obs.begin() as c:
+                # the role's read-only default can be switched off by the session: the grants must refuse
+                c.execute(text("SET TRANSACTION READ WRITE"))
+                c.execute(text(stmt))
+    finally:
+        obs.dispose()
+    assert rows(clean, "SELECT * FROM public.journal") == before
