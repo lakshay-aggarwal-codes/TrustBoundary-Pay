@@ -88,7 +88,9 @@ class Stack:
         answer = self.rail.post("/control/config", json={"profile": profile}, headers=bearer("rail-control"))
         assert answer.status_code == 200, answer.text
         config = self.ex.get("/health").json()["config"]
-        config.update(upstream_mode="U1", rail_profile=profile, worker_mode="manual", mutant=None)
+        config.update(
+            upstream_mode="U1", rail_profile=profile, worker_mode="manual", mutant=None, rail_timeout_ms=30000
+        )
         answer = self.ex.post("/control/config", json=config, headers=CONTROL)
         assert answer.status_code == 200, answer.text
 
@@ -111,6 +113,21 @@ class Stack:
 
     def approve(self, revision_no: int) -> None:
         self.admin(f"/v1/obligations/{OBL}/approvals", {"revision_no": revision_no, "approver_id": "bob"})
+
+    def fault(self, name: str) -> None:
+        body = {"faults": [{"fault": name}]}
+        answer = self.rail.post("/control/faults", json=body, headers=bearer("rail-control"))
+        assert answer.status_code == 200, answer.text
+
+    def wait_parked(self) -> str:
+        """The rail's own barrier: the held request is listed by GET /control/parked."""
+        pause = threading.Event()
+        for _ in range(WAIT_S * 100):
+            parked = self.rail.get("/control/parked", headers=bearer("rail-control")).json()["parked"]
+            if parked:
+                return str(parked[0]["ref"])
+            pause.wait(0.01)
+        raise AssertionError("the rail never held the payment")
 
     def settle(self) -> httpx.Response:
         return self.ex.post("/v1/settlements", json={"obligation_id": OBL}, headers=AGENT)
@@ -141,7 +158,8 @@ def stack(clean: Engine) -> Iterator[Stack]:
         pay = HttpRail(base_url="http://unused", token="unused")
         pay.close()
         pay._client = TestClient(rail_app, headers=bearer("rail-api"))
-        with TestClient(create_app(engine=clean, tokens=TOKENS, rail=pay, upstream=flaky)) as ex:
+        app = create_app(engine=clean, tokens=TOKENS, rail=pay, upstream=flaky)
+        with TestClient(app, raise_server_exceptions=False) as ex:
             yield Stack(up, rail, ex, flaky, rail_engine)
     db.reset_db(clean)
     up_engine.dispose()
@@ -164,10 +182,7 @@ def test_v1_late_request_cannot_pay_a_settled_obligation(
     stack.seed()
 
     # 1. the first attempt is rejected and its fence release fails until the retries run out
-    answer = stack.rail.post(
-        "/control/faults", json={"faults": [{"fault": "REJECT_FINAL"}]}, headers=bearer("rail-control")
-    )
-    assert answer.status_code == 200, answer.text
+    stack.fault("REJECT_FINAL")
     stack.flaky.fail = True
     first = stack.settle().json()
     stack.control("/control/worker/run-once")
@@ -183,24 +198,30 @@ def test_v1_late_request_cannot_pay_a_settled_obligation(
     thread.start()
     try:
         assert stack.flaky.parked.wait(WAIT_S)
-        # 3. request A pays; then the obligation is re-approved
+        # 3. request A dispatches; the obligation is re-approved while the rail holds the payment
         paid = stack.settle().json()
-        stack.control("/control/worker/run-once")
-        assert stack.journal() == [1000]
+        stack.fault("HOLD_BEFORE_PROCESS")
+        worker = threading.Thread(target=lambda: stack.control("/control/worker/run-once"))
+        worker.start()
+        ref = stack.wait_parked()
         if amend:
             stack.admin(
                 f"/v1/obligations/{OBL}/revisions",
                 {"gross_minor": 900, "net_payable_minor": 900, "reason": "correction"},
             )
         stack.approve(2 if amend else 1)
+        answer = stack.rail.post("/control/hold/release", json={"ref": ref}, headers=bearer("rail-control"))
+        assert answer.status_code == 200, answer.text
+        worker.join(WAIT_S)
+        assert stack.journal() == [1000]
     finally:
         # 4. B's release returns
         stack.flaky.go.set()
         thread.join(WAIT_S)
-    stack.control("/control/worker/run-once")
-    stack.control("/control/recover")
+    after = [stack.ex.post(p, headers=CONTROL) for p in ("/control/worker/run-once", "/control/recover")]
 
     assert stack.journal() == [1000]  # one journal row
+    assert [a.status_code for a in after] == [200, 200]
     [response] = late
     assert response.status_code == 200, response.text
     assert (response.json()["attempt_id"], response.json()["deduplicated"]) == (paid["attempt_id"], True)
