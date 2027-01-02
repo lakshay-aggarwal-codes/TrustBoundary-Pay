@@ -14,7 +14,8 @@ leaves open (all logged in handoff/T3.md):
 * Ordering (D15): whether a newer revision or beneficiary version preceded the debit is decided by
   ``Ordering``: sequence numbers only. Neither direction proven is ``INCONCLUSIVE_ORDERING`` (INFO).
 * The debited approval's beneficiary version is placed by its own snapshot (D16): the history must show it
-  effective before ``granted_useq``, else ``INCONCLUSIVE_BENEFICIARY_VERSION``, never stale.
+  effective before ``granted_useq``, else ``INCONCLUSIVE_BENEFICIARY_VERSION``, never stale. A version in no
+  history row at all is not a placement question: it is ``I3_BENEFICIARY_VERSION_STALE`` (TAM-14).
 """
 
 from __future__ import annotations
@@ -157,6 +158,10 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
         """(code, message, refs) for the debited approval's beneficiary version; None when it was current."""
         mine = ap.beneficiary_version
         rows = history.get(vendor_id, [])
+        # A version no history row holds was never current upstream: the evidence contradicts it (TAM-14).
+        if not any(ver == mine for _, ver in rows):
+            msg = f"approval beneficiary_version {mine} is in no row of the vendor history"
+            return I3_BENEFICIARY_VERSION_STALE, msg, []
         # D16: the approval's own snapshot places its version: upstream showed it current at the grant.
         if not any(ver == mine and eff < ap.granted_useq for eff, ver in rows):
             msg = f"approval beneficiary_version {mine} cannot be placed in the vendor history"

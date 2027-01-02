@@ -48,11 +48,11 @@ def test_v3_current_version_without_any_event_is_not_stale() -> None:
     assert [f.code for f in _findings(_v3_sequence())] == []
 
 
-def test_a_version_missing_from_history_is_inconclusive_never_stale() -> None:
+def test_a_version_missing_from_history_is_a_violation() -> None:
     d = _v3_sequence()
     d["upstream"]["vendor_beneficiary_history"].pop()
     (f,) = _findings(d)
-    assert (f.code, f.severity) == (UNPLACED, Severity.INFO)
+    assert (f.code, f.severity) == (STALE, Severity.VIOLATION)
 
 
 def test_a_version_effective_after_the_grant_is_inconclusive() -> None:
