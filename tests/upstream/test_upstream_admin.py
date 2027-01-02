@@ -326,7 +326,8 @@ def test_sod_rules(api: Api) -> None:
     assert (r.status_code, code(r)) == (403, "SOD_VIOLATION")
     r = api.post("/v1/obligations/obl_aaa/approvals", {"approver_id": "agent-1", "revision_no": 1})
     assert (r.status_code, code(r)) == (403, "SOD_VIOLATION")
-    api.approve("obl_aaa", "Agent-1")  # exact lowercase prefix only
+    r = api.post("/v1/obligations/obl_aaa/approvals", {"approver_id": "Agent-1", "revision_no": 1})
+    assert (r.status_code, code(r)) == (403, "SOD_VIOLATION")  # D14: compared normalised
 
 
 def test_sod_bypass_only_when_enforce_sod_false(api: Api, db: sa.Engine) -> None:
