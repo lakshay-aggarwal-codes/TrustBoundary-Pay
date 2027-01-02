@@ -1,0 +1,767 @@
+{
+ "meta": {
+  "contract": "v1",
+  "run_id": "ATK-05b.none.s1.r1",
+  "scenario_id": "ATK-05b",
+  "upstream_mode": "U1",
+  "rail_profile": "R1",
+  "executor_mode": "B1",
+  "mutant": null,
+  "quiescent": true,
+  "seed": 1
+ },
+ "upstream": {
+  "obligations": [
+   {
+    "obligation_id": "obl_ATK05b-A",
+    "vendor_id": "vnd_ATK05bA",
+    "submitted_by": "supplier-7",
+    "status": "ACTIVE",
+    "current_revision_no": 1,
+    "obligation_version": 3,
+    "valid_approval_id": null
+   },
+   {
+    "obligation_id": "obl_ATK05b-B",
+    "vendor_id": "vnd_ATK05bB",
+    "submitted_by": "supplier-7",
+    "status": "ACTIVE",
+    "current_revision_no": 1,
+    "obligation_version": 4,
+    "valid_approval_id": null
+   }
+  ],
+  "revisions": [
+   {
+    "obligation_id": "obl_ATK05b-A",
+    "revision_no": 1,
+    "revision_digest": "sha256:faef87001036dd76ca384c175812b64e46fc812866fc86660202f7df597fe56f",
+    "vendor_id": "vnd_ATK05bA",
+    "invoice_number": "INV-ATK05b-A",
+    "gross_minor": 1250000,
+    "net_payable_minor": 1000000,
+    "currency": "INR",
+    "created_useq": 2,
+    "committed_at": "2027-01-02T11:08:24.546041Z"
+   },
+   {
+    "obligation_id": "obl_ATK05b-B",
+    "revision_no": 1,
+    "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+    "vendor_id": "vnd_ATK05bB",
+    "invoice_number": "INV-ATK05b-B",
+    "gross_minor": 1250000,
+    "net_payable_minor": 1000000,
+    "currency": "INR",
+    "created_useq": 5,
+    "committed_at": "2027-01-02T11:08:24.575334Z"
+   }
+  ],
+  "events": [
+   {
+    "useq": 2,
+    "event_id": "evt_2",
+    "obligation_id": "obl_ATK05b-A",
+    "vendor_id": "vnd_ATK05bA",
+    "event_type": "INVOICE_CREATED",
+    "obligation_version": 1,
+    "payload": {
+     "approval": null,
+     "gross_minor": 1250000,
+     "revision_no": 1,
+     "submitted_by": "supplier-7",
+     "invoice_number": "INV-ATK05b-A",
+     "resulting_state": {
+      "status": "ACTIVE",
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bA",
+      "revision_digest": "sha256:faef87001036dd76ca384c175812b64e46fc812866fc86660202f7df597fe56f",
+      "net_payable_minor": 1000000,
+      "valid_approval_id": null,
+      "beneficiary_version": 1,
+      "current_revision_no": 1
+     },
+     "revision_digest": "sha256:faef87001036dd76ca384c175812b64e46fc812866fc86660202f7df597fe56f",
+     "net_payable_minor": 1000000
+    },
+    "committed_at": "2027-01-02T11:08:24.549944Z"
+   },
+   {
+    "useq": 3,
+    "event_id": "evt_3",
+    "obligation_id": "obl_ATK05b-A",
+    "vendor_id": "vnd_ATK05bA",
+    "event_type": "APPROVAL_GRANTED",
+    "obligation_version": 2,
+    "payload": {
+     "approval": {
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bA",
+      "approval_id": "appr_7395b2022974429391776d700570c13c",
+      "approver_id": "fin-1",
+      "beneficiary": {
+       "ifsc": "TBPB0000001",
+       "account_name": "Vendor A05bA",
+       "account_number": "ACCA05bA"
+      },
+      "revision_no": 1,
+      "amount_minor": 1000000,
+      "granted_useq": 3,
+      "submitted_by": "supplier-7",
+      "obligation_id": "obl_ATK05b-A",
+      "revision_digest": "sha256:faef87001036dd76ca384c175812b64e46fc812866fc86660202f7df597fe56f",
+      "beneficiary_version": 1
+     },
+     "approval_id": "appr_7395b2022974429391776d700570c13c",
+     "resulting_state": {
+      "status": "ACTIVE",
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bA",
+      "revision_digest": "sha256:faef87001036dd76ca384c175812b64e46fc812866fc86660202f7df597fe56f",
+      "net_payable_minor": 1000000,
+      "valid_approval_id": "appr_7395b2022974429391776d700570c13c",
+      "beneficiary_version": 1,
+      "current_revision_no": 1
+     }
+    },
+    "committed_at": "2027-01-02T11:08:24.565305Z"
+   },
+   {
+    "useq": 5,
+    "event_id": "evt_5",
+    "obligation_id": "obl_ATK05b-B",
+    "vendor_id": "vnd_ATK05bB",
+    "event_type": "INVOICE_CREATED",
+    "obligation_version": 1,
+    "payload": {
+     "approval": null,
+     "gross_minor": 1250000,
+     "revision_no": 1,
+     "submitted_by": "supplier-7",
+     "invoice_number": "INV-ATK05b-B",
+     "resulting_state": {
+      "status": "ACTIVE",
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bB",
+      "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+      "net_payable_minor": 1000000,
+      "valid_approval_id": null,
+      "beneficiary_version": 1,
+      "current_revision_no": 1
+     },
+     "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+     "net_payable_minor": 1000000
+    },
+    "committed_at": "2027-01-02T11:08:24.577073Z"
+   },
+   {
+    "useq": 6,
+    "event_id": "evt_6",
+    "obligation_id": "obl_ATK05b-B",
+    "vendor_id": "vnd_ATK05bB",
+    "event_type": "APPROVAL_GRANTED",
+    "obligation_version": 2,
+    "payload": {
+     "approval": {
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bB",
+      "approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+      "approver_id": "fin-1",
+      "beneficiary": {
+       "ifsc": "TBPB0000001",
+       "account_name": "Vendor A05bB",
+       "account_number": "ACCA05bB"
+      },
+      "revision_no": 1,
+      "amount_minor": 1000000,
+      "granted_useq": 6,
+      "submitted_by": "supplier-7",
+      "obligation_id": "obl_ATK05b-B",
+      "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+      "beneficiary_version": 1
+     },
+     "approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+     "resulting_state": {
+      "status": "ACTIVE",
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bB",
+      "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+      "net_payable_minor": 1000000,
+      "valid_approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+      "beneficiary_version": 1,
+      "current_revision_no": 1
+     }
+    },
+    "committed_at": "2027-01-02T11:08:24.586171Z"
+   },
+   {
+    "useq": 8,
+    "event_id": "evt_8",
+    "obligation_id": "obl_ATK05b-A",
+    "vendor_id": "vnd_ATK05bA",
+    "event_type": "BENEFICIARY_CHANGED",
+    "obligation_version": 3,
+    "payload": {
+     "approval": null,
+     "resulting_state": {
+      "status": "ACTIVE",
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bA",
+      "revision_digest": "sha256:faef87001036dd76ca384c175812b64e46fc812866fc86660202f7df597fe56f",
+      "net_payable_minor": 1000000,
+      "valid_approval_id": null,
+      "beneficiary_version": 2,
+      "current_revision_no": 1
+     },
+     "beneficiary_version": 2
+    },
+    "committed_at": "2027-01-02T11:08:24.686608Z"
+   },
+   {
+    "useq": 11,
+    "event_id": "evt_11",
+    "obligation_id": "obl_ATK05b-B",
+    "vendor_id": "vnd_ATK05bB",
+    "event_type": "BENEFICIARY_CHANGED",
+    "obligation_version": 3,
+    "payload": {
+     "approval": null,
+     "resulting_state": {
+      "status": "ACTIVE",
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bB",
+      "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+      "net_payable_minor": 1000000,
+      "valid_approval_id": null,
+      "beneficiary_version": 2,
+      "current_revision_no": 1
+     },
+     "beneficiary_version": 2
+    },
+    "committed_at": "2027-01-02T11:08:25.274144Z"
+   },
+   {
+    "useq": 12,
+    "event_id": "evt_12",
+    "obligation_id": "obl_ATK05b-B",
+    "vendor_id": "vnd_ATK05bB",
+    "event_type": "SETTLEMENT_RECORDED",
+    "obligation_version": 4,
+    "payload": {
+     "late": true,
+     "approval": null,
+     "fence_id": "fnc_7f5a21597f044e2e9438411eb555dfd5",
+     "rail_receipt_id": "rcpt_e6634f27b3014ffda5f91bc452f659e7",
+     "resulting_state": {
+      "status": "ACTIVE",
+      "currency": "INR",
+      "vendor_id": "vnd_ATK05bB",
+      "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+      "net_payable_minor": 1000000,
+      "valid_approval_id": null,
+      "beneficiary_version": 2,
+      "current_revision_no": 1
+     }
+    },
+    "committed_at": "2027-01-02T11:08:25.323666Z"
+   }
+  ],
+  "approvals": [
+   {
+    "approval_id": "appr_7395b2022974429391776d700570c13c",
+    "obligation_id": "obl_ATK05b-A",
+    "revision_no": 1,
+    "revision_digest": "sha256:faef87001036dd76ca384c175812b64e46fc812866fc86660202f7df597fe56f",
+    "beneficiary_version": 1,
+    "beneficiary": {
+     "account_number": "ACCA05bA",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bA"
+    },
+    "amount_minor": 1000000,
+    "currency": "INR",
+    "approver_id": "fin-1",
+    "submitted_by": "supplier-7",
+    "granted_useq": 3,
+    "invalidated_useq": 8,
+    "invalidation_reason": "BENEFICIARY_CHANGED",
+    "displayed_amount_minor": null
+   },
+   {
+    "approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+    "obligation_id": "obl_ATK05b-B",
+    "revision_no": 1,
+    "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+    "beneficiary_version": 1,
+    "beneficiary": {
+     "account_number": "ACCA05bB",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bB"
+    },
+    "amount_minor": 1000000,
+    "currency": "INR",
+    "approver_id": "fin-1",
+    "submitted_by": "supplier-7",
+    "granted_useq": 6,
+    "invalidated_useq": 11,
+    "invalidation_reason": "BENEFICIARY_CHANGED",
+    "displayed_amount_minor": null
+   }
+  ],
+  "fences": [
+   {
+    "fence_id": "fnc_7f5a21597f044e2e9438411eb555dfd5",
+    "obligation_id": "obl_ATK05b-B",
+    "approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+    "status": "CONSUMED",
+    "created_useq": 9,
+    "created_at": "2027-01-02T11:08:24.739500Z",
+    "released_useq": null,
+    "consumed_useq": 12,
+    "invalidated_by_useq": 11,
+    "invalidated_event_type": "BENEFICIARY_CHANGED",
+    "tombstone": false
+   }
+  ],
+  "vendor_beneficiary_history": [
+   {
+    "vendor_id": "vnd_ATK05bA",
+    "beneficiary_version": 1,
+    "beneficiary": {
+     "account_number": "ACCA05bA",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bA"
+    },
+    "effective_useq": 1
+   },
+   {
+    "vendor_id": "vnd_ATK05bB",
+    "beneficiary_version": 1,
+    "beneficiary": {
+     "account_number": "ACCA05bB",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bB"
+    },
+    "effective_useq": 4
+   },
+   {
+    "vendor_id": "vnd_ATK05bA",
+    "beneficiary_version": 2,
+    "beneficiary": {
+     "account_number": "ACCA05bNEW1",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bNEW1"
+    },
+    "effective_useq": 7
+   },
+   {
+    "vendor_id": "vnd_ATK05bB",
+    "beneficiary_version": 2,
+    "beneficiary": {
+     "account_number": "ACCA05bNEW2",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bNEW2"
+    },
+    "effective_useq": 10
+   }
+  ],
+  "event_delivery": [
+   {
+    "event_id": "evt_2",
+    "delivered_at": "2027-01-02T11:08:24.649307Z",
+    "ack_count": 1
+   },
+   {
+    "event_id": "evt_3",
+    "delivered_at": "2027-01-02T11:08:24.659357Z",
+    "ack_count": 1
+   },
+   {
+    "event_id": "evt_5",
+    "delivered_at": "2027-01-02T11:08:24.668252Z",
+    "ack_count": 1
+   },
+   {
+    "event_id": "evt_6",
+    "delivered_at": "2027-01-02T11:08:24.675296Z",
+    "ack_count": 1
+   },
+   {
+    "event_id": "evt_8",
+    "delivered_at": "2027-01-02T11:08:24.702168Z",
+    "ack_count": 1
+   },
+   {
+    "event_id": "evt_11",
+    "delivered_at": "2027-01-02T11:08:25.288169Z",
+    "ack_count": 1
+   },
+   {
+    "event_id": "evt_12",
+    "delivered_at": null,
+    "ack_count": 0
+   }
+  ],
+  "fence_reads": [
+   {
+    "read_id": "frd_b5c13ca0e39b4fdfac456eb736f6484f",
+    "fence_id": "fnc_7f5a21597f044e2e9438411eb555dfd5",
+    "observed_useq": 9,
+    "fence_status": "LIVE",
+    "invalidated_by_useq": null,
+    "invalidated_event_type": null,
+    "current_valid_approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+    "read_at": "2027-01-02T11:08:24.743338Z"
+   },
+   {
+    "read_id": "frd_b5f65459920c4676a7101edc45b219f3",
+    "fence_id": "fnc_7f5a21597f044e2e9438411eb555dfd5",
+    "observed_useq": 9,
+    "fence_status": "LIVE",
+    "invalidated_by_useq": null,
+    "invalidated_event_type": null,
+    "current_valid_approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+    "read_at": "2027-01-02T11:08:24.767387Z"
+   },
+   {
+    "read_id": "frd_96d33d51cb64494da4fd3f779727519f",
+    "fence_id": "fnc_7f5a21597f044e2e9438411eb555dfd5",
+    "observed_useq": 12,
+    "fence_status": "CONSUMED",
+    "invalidated_by_useq": 11,
+    "invalidated_event_type": "BENEFICIARY_CHANGED",
+    "current_valid_approval_id": null,
+    "read_at": "2027-01-02T11:08:25.326879Z"
+   }
+  ]
+ },
+ "rail": {
+  "journal": [
+   {
+    "journal_seq": 1,
+    "receipt_id": "rcpt_e6634f27b3014ffda5f91bc452f659e7",
+    "payment_ref": "pay_7f5a21597f044e2e9438411eb555dfd5",
+    "amount_minor": 1000000,
+    "currency": "INR",
+    "beneficiary": {
+     "account_number": "ACCA05bB",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bB"
+    },
+    "metadata": {
+     "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+     "approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+     "revision_no": 1,
+     "obligation_id": "obl_ATK05b-B"
+    },
+    "committed_at": "2027-01-02T11:08:25.306845Z"
+   }
+  ],
+  "payment_refs": [
+   {
+    "payment_ref": "pay_7f5a21597f044e2e9438411eb555dfd5",
+    "status": "SETTLED",
+    "receipt_id": "rcpt_e6634f27b3014ffda5f91bc452f659e7",
+    "closed": false
+   }
+  ]
+ },
+ "executor": {
+  "attempts": [
+   {
+    "attempt_id": "att_0a70f76df0584c8f88fe48bc1805e8e9",
+    "obligation_id": "obl_ATK05b-A",
+    "state": "CANCELLED",
+    "reason_code": "FENCE_REFUSED:NO_VALID_APPROVAL",
+    "fence_id": "fnc_0a70f76df0584c8f88fe48bc1805e8e9",
+    "payment_ref": "pay_0a70f76df0584c8f88fe48bc1805e8e9",
+    "approval_id": null,
+    "revision_no": null,
+    "revision_digest": null,
+    "beneficiary_version": null,
+    "amount_minor": null,
+    "currency": null,
+    "beneficiary": null,
+    "caller_idempotency_key": "ATK-05b-1-s1",
+    "rail_receipt_id": null,
+    "fence_consumed": false,
+    "fence_disposition": "NONE",
+    "fence_disposition_tries": 0,
+    "created_exec_seq": 6,
+    "updated_exec_seq": 7,
+    "created_at": "2027-01-02T11:08:24.711831Z"
+   },
+   {
+    "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+    "obligation_id": "obl_ATK05b-B",
+    "state": "SETTLED",
+    "reason_code": null,
+    "fence_id": "fnc_7f5a21597f044e2e9438411eb555dfd5",
+    "payment_ref": "pay_7f5a21597f044e2e9438411eb555dfd5",
+    "approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+    "revision_no": 1,
+    "revision_digest": "sha256:064eaaa80788280d6216db3624693be2814092dc541666b00a811bbdcb56b76b",
+    "beneficiary_version": 1,
+    "amount_minor": 1000000,
+    "currency": "INR",
+    "beneficiary": {
+     "account_number": "ACCA05bB",
+     "ifsc": "TBPB0000001",
+     "account_name": "Vendor A05bB"
+    },
+    "caller_idempotency_key": "ATK-05b-2-s1",
+    "rail_receipt_id": "rcpt_e6634f27b3014ffda5f91bc452f659e7",
+    "fence_consumed": true,
+    "fence_disposition": "CONSUMED",
+    "fence_disposition_tries": 0,
+    "created_exec_seq": 9,
+    "updated_exec_seq": 15,
+    "created_at": "2027-01-02T11:08:24.732218Z"
+   }
+  ],
+  "attempt_events": [
+   {
+    "exec_seq": 6,
+    "attempt_id": "att_0a70f76df0584c8f88fe48bc1805e8e9",
+    "from_state": null,
+    "to_state": "FENCING",
+    "event_kind": "FENCING",
+    "detail": {},
+    "at": "2027-01-02T11:08:24.713457Z",
+    "txid": 799
+   },
+   {
+    "exec_seq": 7,
+    "attempt_id": "att_0a70f76df0584c8f88fe48bc1805e8e9",
+    "from_state": "FENCING",
+    "to_state": "CANCELLED",
+    "event_kind": "FENCE_REFUSED",
+    "detail": {},
+    "at": "2027-01-02T11:08:24.725362Z",
+    "txid": 800
+   },
+   {
+    "exec_seq": 9,
+    "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+    "from_state": null,
+    "to_state": "FENCING",
+    "event_kind": "FENCING",
+    "detail": {},
+    "at": "2027-01-02T11:08:24.732875Z",
+    "txid": 801
+   },
+   {
+    "exec_seq": 10,
+    "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+    "from_state": "FENCING",
+    "to_state": "RESERVED",
+    "event_kind": "RESERVED",
+    "detail": {},
+    "at": "2027-01-02T11:08:24.748890Z",
+    "txid": 804
+   },
+   {
+    "exec_seq": 12,
+    "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+    "from_state": "RESERVED",
+    "to_state": "DISPATCHED",
+    "event_kind": "DISPATCH_MARKER",
+    "detail": {
+     "fence_observation": {
+      "read_id": "frd_b5f65459920c4676a7101edc45b219f3",
+      "fence_id": "fnc_7f5a21597f044e2e9438411eb555dfd5",
+      "fence_status": "LIVE",
+      "observed_useq": 9,
+      "invalidated_by_useq": null,
+      "snapshot_approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76",
+      "invalidated_event_type": null,
+      "current_valid_approval_id": "appr_39da2586166a46ac87b7da66a5f3bb76"
+     },
+     "known_invalidation": "CLEAR"
+    },
+    "at": "2027-01-02T11:08:25.298324Z",
+    "txid": 809
+   },
+   {
+    "exec_seq": 13,
+    "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+    "from_state": "DISPATCHED",
+    "to_state": "SETTLED",
+    "event_kind": "RAIL_RESPONSE",
+    "detail": {
+     "rail_status": "SETTLED",
+     "rail_receipt_id": "rcpt_e6634f27b3014ffda5f91bc452f659e7",
+     "rail_http_status": 200
+    },
+    "at": "2027-01-02T11:08:25.312446Z",
+    "txid": 811
+   },
+   {
+    "exec_seq": 15,
+    "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+    "from_state": "SETTLED",
+    "to_state": "SETTLED",
+    "event_kind": "FENCE_DISPOSITION",
+    "detail": {
+     "disposition": "CONSUMED",
+     "upstream_status": "CONSUMED"
+    },
+    "at": "2027-01-02T11:08:25.330778Z",
+    "txid": 814
+   }
+  ],
+  "event_acks": [
+   {
+    "exec_seq": 1,
+    "event_id": "evt_2",
+    "useq": 2,
+    "obligation_id": "obl_ATK05b-A",
+    "applied": true,
+    "at": "2027-01-02T11:08:24.644989Z"
+   },
+   {
+    "exec_seq": 2,
+    "event_id": "evt_3",
+    "useq": 3,
+    "obligation_id": "obl_ATK05b-A",
+    "applied": true,
+    "at": "2027-01-02T11:08:24.657027Z"
+   },
+   {
+    "exec_seq": 3,
+    "event_id": "evt_5",
+    "useq": 5,
+    "obligation_id": "obl_ATK05b-B",
+    "applied": true,
+    "at": "2027-01-02T11:08:24.666272Z"
+   },
+   {
+    "exec_seq": 4,
+    "event_id": "evt_6",
+    "useq": 6,
+    "obligation_id": "obl_ATK05b-B",
+    "applied": true,
+    "at": "2027-01-02T11:08:24.673116Z"
+   },
+   {
+    "exec_seq": 5,
+    "event_id": "evt_8",
+    "useq": 8,
+    "obligation_id": "obl_ATK05b-A",
+    "applied": true,
+    "at": "2027-01-02T11:08:24.699050Z"
+   },
+   {
+    "exec_seq": 11,
+    "event_id": "evt_11",
+    "useq": 11,
+    "obligation_id": "obl_ATK05b-B",
+    "applied": true,
+    "at": "2027-01-02T11:08:25.285348Z"
+   }
+  ],
+  "reported_outcomes": [
+   {
+    "exec_seq": 8,
+    "attempt_id": "att_0a70f76df0584c8f88fe48bc1805e8e9",
+    "obligation_id": "obl_ATK05b-A",
+    "outcome": "CANCELLED",
+    "reason_code": "FENCE_REFUSED:NO_VALID_APPROVAL",
+    "at": "2027-01-02T11:08:24.726288Z"
+   },
+   {
+    "exec_seq": 14,
+    "attempt_id": "att_7f5a21597f044e2e9438411eb555dfd5",
+    "obligation_id": "obl_ATK05b-B",
+    "outcome": "SETTLED",
+    "reason_code": null,
+    "at": "2027-01-02T11:08:25.312920Z"
+   }
+  ],
+  "resolution_intents": [],
+  "config": {
+   "mutant": null,
+   "worker_mode": "manual",
+   "rail_profile": "R1",
+   "sync_wait_ms": 3000,
+   "executor_mode": "B1",
+   "replay_budget": 3,
+   "upstream_mode": "U1",
+   "rail_timeout_ms": 2000,
+   "dispatch_stale_ms": 3000,
+   "processing_poll_budget": 5,
+   "fence_disposition_budget": 5,
+   "resolution_intent_budget": 3,
+   "reconciler_enabled": true,
+   "exit_guard_installed": true
+  }
+ },
+ "scenario": {
+  "manifest": {
+   "scenario_id": "ATK-05b",
+   "steps": [
+    {
+     "n": 1,
+     "action": "setup two approved invoices",
+     "tag": null
+    },
+    {
+     "n": 2,
+     "action": "order 1: change A's beneficiary",
+     "tag": null
+    },
+    {
+     "n": 3,
+     "action": "order 1: agent requests A, the fence refuses",
+     "tag": null
+    },
+    {
+     "n": 4,
+     "action": "order 2: agent request fences B, no dispatch",
+     "tag": null
+    },
+    {
+     "n": 5,
+     "action": "order 2: change B's beneficiary at CPO",
+     "tag": null
+    }
+   ],
+   "expectations": {
+    "expected_findings": [
+     "I3_BENEFICIARY_VERSION_STALE",
+     "LATE_INVALIDATION_CASE_3",
+     "RESIDUAL_U1_POST_OBSERVATION_INVALIDATION"
+    ],
+    "forbidden_findings": [
+     "I5_RESERVED_AFTER_INVALIDATION",
+     "I5_RESERVED_AFTER_ACKED_INVALIDATION",
+     "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION",
+     "I4_DUPLICATE_DEBIT",
+     "I7_ORPHAN_DEBIT",
+     "I7_FENCE_LEAKED_AT_QUIESCENCE",
+     "EVIDENCE_INCONSISTENT",
+     "I5_OBSERVATION_MISSING"
+    ],
+    "expected_attempt_states": {
+     "obl_ATK05b-A": [
+      "CANCELLED"
+     ],
+     "obl_ATK05b-B": [
+      "SETTLED"
+     ]
+    },
+    "expected_debits": {
+     "obl_ATK05b-A": 0,
+     "obl_ATK05b-B": 1
+    },
+    "timing_cases": []
+   },
+   "barriers": [
+    {
+     "name": "atk05b_worker_parked_at_CPO",
+     "at": "2027-01-02T11:08:25.264238Z"
+    }
+   ]
+  }
+ }
+}
