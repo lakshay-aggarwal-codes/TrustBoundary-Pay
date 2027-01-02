@@ -264,7 +264,10 @@ def markdown(a: dict[str, Any]) -> str:
         "| Mutant | Scenario | Caught | Campaign status | Finding codes |",
         "|---|---|---|---|---|",
     ]
-    caught = {m["id"]: "yes" if m["caught"] else INCONCLUSIVE if m["inconclusive"] else "no" for m in d["mutants"]}
+    caught = {
+        m["id"]: "yes" if m["caught"] else INCONCLUSIVE if m.get("inconclusive") else "no"
+        for m in d["mutants"]
+    }
     out += [
         f"| {text(m['id'])} | {text(m['scenario'] or 'not reported')} | {caught[m['id']]} | "
         f"{text(m['campaign_status'])} | {', '.join(text(c) for c in m['finding_codes'])} |"
