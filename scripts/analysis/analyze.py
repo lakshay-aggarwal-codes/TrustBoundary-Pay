@@ -302,7 +302,7 @@ def markdown(a: dict[str, Any]) -> str:
         k, n = f["violation_runs_of_judged"]
         out.append(
             f"{text(f['runs'])} runs: {text(f['pass'])} pass, {text(f['fail'])} fail, "
-            f"{text(f['inconclusive'])} INCONCLUSIVE, "
+            f"{text(f.get('inconclusive', 0))} INCONCLUSIVE, "
             f"{text(f['not_quiescent'])} not quiescent, {text(f['error'])} errors."
         )
         if f["wilson_95"]:
