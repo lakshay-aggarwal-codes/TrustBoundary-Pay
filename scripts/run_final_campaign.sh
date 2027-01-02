@@ -33,6 +33,7 @@ if [ "$mode" = a ]; then
 fi
 diff_rc=0
 "$PY" scripts/diff_verdicts.py "$root/a/runs" "$root/b/runs" | tee "$root/diff.txt" || diff_rc=$?
-cp "$root"/a/out/{results.json,results.md,campaign.json,campaign.md} results/
+[ -f "$root/a/out/assurance.json" ] || { echo "STOP: $root/a/out/assurance.json is missing" >&2; exit 1; }
+cp "$root"/a/out/{results.json,results.md,campaign.json,campaign.md,assurance.json} results/
 "$PY" scripts/campaign_summary.py
 echo "PASS B DONE sha=$sha campaign_rc=$rc bundles_rc=$bundles diff_rc=$diff_rc"

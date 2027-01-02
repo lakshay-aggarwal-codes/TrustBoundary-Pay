@@ -272,7 +272,6 @@ def report(rows: Sequence[tuple[str, str, str]], sha: str) -> str:
     lines += [
         "",
         f"Held-out: {caught} of 8 caught ({judged} judged).",
-        "M01 to M18 (Task 83 card): 11 of 13 judged caught.",
     ]
     return "\n".join(lines) + "\n"
 
