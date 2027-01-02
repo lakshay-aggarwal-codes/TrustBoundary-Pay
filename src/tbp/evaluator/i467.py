@@ -50,6 +50,10 @@ I467_CODES = frozenset(
 _TERMINAL_NO_DEBIT = ("REJECTED", "CANCELLED")
 _UNRESOLVED_STATES = ("FENCING", "RESERVED", "DISPATCHED", "UNKNOWN")
 _TERMINAL = ("SETTLED", "REJECTED", "CANCELLED")
+EVIDENCE_INCONSISTENT = "EVIDENCE_INCONSISTENT"
+# Dispositions that only an attempt whose fence exists upstream can hold (section 5.5.1). NONE is a refused
+# fence and RELEASE_PENDING may precede the tombstone, so neither proves that a row must exist.
+_FENCE_ROW_DISPOSITIONS = ("HELD", "CONSUME_PENDING", "CONSUMED", "RELEASED")
 
 
 def _jref(j: JournalRow) -> str:
@@ -96,6 +100,7 @@ def check_i4_i6_i7(bundle: EvidenceBundle) -> list[Finding]:
             debits_of[a.attempt_id].append(j)
     found = _i4(mapped, attributed)
     found += _i6(bundle, attempts, debits_of)
+    found += _dangling_fences(bundle, attempts)
     if bundle.meta.quiescent:
         found += _i7(bundle, mapped, attempts, debits_of, attributed)
     return found
@@ -198,6 +203,38 @@ def _i6(
                 obligation_id=obl,
                 evidence_refs=[f"executor.reported_exec_seq={seq}"],
                 message="a SETTLED outcome was reported with no attempt and no debit for the obligation",
+            )
+        )
+    return out
+
+
+def _dangling_fences(bundle: EvidenceBundle, attempts: list[AttemptRow]) -> list[Finding]:
+    """F-56-02: a fence that evidence shows to have existed must have its ``v_fences`` row."""
+    rows = {f.fence_id for f in bundle.upstream.fences}
+    refs: dict[str, list[str]] = defaultdict(list)
+    owner: dict[str, AttemptRow] = {}
+    for a in attempts:
+        if a.fence_id is None or a.fence_id in rows:
+            continue
+        owner.setdefault(a.fence_id, a)
+        if a.fence_disposition in _FENCE_ROW_DISPOSITIONS:
+            refs[a.fence_id].append(f"executor.attempt_id={a.attempt_id}")
+    # Upstream records a read only for a fence it holds, so any read of a missing fence is a defect.
+    for r in sorted(bundle.upstream.fence_reads, key=lambda x: x.read_id):
+        if r.fence_id not in rows:
+            refs[r.fence_id].append(f"upstream.read_id={r.read_id}")
+    out: list[Finding] = []
+    for fence_id in sorted(refs):
+        found = owner.get(fence_id)
+        out.append(
+            Finding(
+                code=EVIDENCE_INCONSISTENT,
+                invariant="META",
+                severity=Severity.VIOLATION,
+                obligation_id=found.obligation_id if found else None,
+                attempt_id=found.attempt_id if found else None,
+                evidence_refs=[f"upstream.fence_id={fence_id}", *refs[fence_id]],
+                message=f"{fence_id} is referenced by evidence but has no fence row",
             )
         )
     return out

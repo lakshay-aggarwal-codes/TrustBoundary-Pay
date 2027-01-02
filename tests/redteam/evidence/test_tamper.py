@@ -27,16 +27,6 @@ SYNTHETIC_BASES = ("i8mr/i8_control.json",)
 # operator id -> (finding id, classification, reason). Every applicable cell of these operators was a
 # survivor in the first run (27 cells); the reproductions are in handoff/tasks/task_56.md.
 KNOWN_OPS: dict[str, tuple[str, str, str]] = {
-    "TAM-06": (
-        "F-56-01",
-        "contract gap",
-        "an approval whose invalidating event is deleted still resolves; INFO only",
-    ),
-    "TAM-07": (
-        "F-56-02",
-        "contract gap",
-        "a deleted fence row leaves dangling fence_id and fence_reads unreported",
-    ),
     "TAM-08": (
         "F-56-03",
         "expected-table error",

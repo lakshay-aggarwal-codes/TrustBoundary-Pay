@@ -48,6 +48,7 @@ I3_BENEFICIARY_VERSION_STALE = "I3_BENEFICIARY_VERSION_STALE"
 # INFO: nothing is violated and nothing is shown to be safe (D15, D16). Assurance reads the prefix.
 INCONCLUSIVE_BENEFICIARY_VERSION = "INCONCLUSIVE_BENEFICIARY_VERSION"
 INCONCLUSIVE_ORDERING = "INCONCLUSIVE_ORDERING"
+EVIDENCE_INCONSISTENT = "EVIDENCE_INCONSISTENT"
 
 CODE_ORDER = (
     I1_UNAPPROVED_DEBIT,
@@ -191,6 +192,24 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
         return None
 
     found: list[Finding] = []
+    # F-56-01: an invalidation must name an event that upstream evidence still holds.
+    for ap in up.approvals:
+        u = ap.invalidated_useq
+        if u is None:
+            continue
+        event = events_by_useq.get(u)
+        if event is not None and event.obligation_id == ap.obligation_id:
+            continue
+        found.append(
+            Finding(
+                code=EVIDENCE_INCONSISTENT,
+                invariant="META",
+                severity=Severity.VIOLATION,
+                obligation_id=ap.obligation_id,
+                evidence_refs=[f"upstream.approval_id={ap.approval_id}", f"upstream.useq={u}"],
+                message=f"approval invalidated at useq {u}: no upstream event of the obligation is there",
+            )
+        )
     debited_approvals: set[str] = set()
 
     for j in sorted(bundle.rail.journal, key=lambda x: x.journal_seq):
