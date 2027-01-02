@@ -119,7 +119,9 @@ def test_report_computes_mismatches_from_verdicts() -> None:
     assert next(m for m in gm["mismatches"] if m["invariant"] == "I8")["cell"] == "U0xR1"
     assert "I8_SELF_APPROVAL" in render_markdown(res)
     ok = build_results([b], None, sha="abc")
-    assert [m for m in ok.guarantee_matrix.mismatches if m["kind"] == OUTSIDE_EXPECTED] == []
+    # D15, Q4: this U0 run cannot order the revision against the debit, so I1 is not read as PREVENTED
+    outside = [m for m in ok.guarantee_matrix.mismatches if m["kind"] == OUTSIDE_EXPECTED]
+    assert [(m["invariant"], m["observed"]) for m in outside] == [("I1", ["INCONCLUSIVE"])]
     assert any("U0xR0" in x for x in ok.limitations)  # cells with no run are reported, not compared
 
 

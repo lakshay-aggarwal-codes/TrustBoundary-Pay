@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from tbp.contracts.models import EvidenceBundle, RunManifest
+from tbp.evaluator.assurance import INCONCLUSIVE, assurance_of, build_assurance
 from tbp.evaluator.bundle import BundleError, load_bundle
 from tbp.evaluator.collect import Fetch, collect_run_dir
 from tbp.evaluator.registry import RegistryError, load_registry
@@ -41,10 +42,11 @@ def run_report(
     """Collect (when a run has no bundle.json, or ``recollect``), evaluate, write verdicts and results."""
     bundles: list[EvidenceBundle] = []
     verdicts: list[Verdict] = []
+    judged: list[tuple[str, Verdict]] = []
     errors: list[str] = []
     paths: list[tuple[Path | None, Path]] = []
     # F-02: drop the last report first, so a report that dies cannot leave an old pass behind.
-    for name in ("results.json", "results.md"):
+    for name in ("results.json", "results.md", "assurance.json"):
         (out / name).unlink(missing_ok=True)
     if runs_dir is not None and runs_dir.is_dir():
         for d in sorted(p for p in runs_dir.iterdir() if (p / "run.json").is_file()):
@@ -86,8 +88,10 @@ def run_report(
             continue
         bundles.append(b)
         verdicts.append(v)
+        judged.append((d_.name if d_ is not None else bp.name, v))
         if d_ is not None:
-            (d_ / "verdict.json").write_text(v.model_dump_json(indent=1) + "\n")
+            beside = {**v.model_dump(mode="json"), "assurance": assurance_of(v.findings)}
+            (d_ / "verdict.json").write_text(json.dumps(beside, indent=1) + "\n")
     try:
         registry = load_registry()
     except RegistryError:
@@ -96,7 +100,10 @@ def run_report(
     res.limitations = [*res.limitations, *(NOT_COUNTED + e for e in errors)]
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(res.model_dump_json(indent=1) + "\n")
-    (out / "results.md").write_text(render_markdown(res))
+    record = build_assurance(judged)
+    (out / "assurance.json").write_text(json.dumps(record, indent=1) + "\n")
+    open_runs = [x["run"] for x in record["runs"] if x["assurance"] == INCONCLUSIVE]
+    (out / "results.md").write_text(render_markdown(res, open_runs))
     return res, errors
 
 
@@ -117,9 +124,16 @@ def main(argv: list[str] | None = None) -> int:
     res, errors = run_report(a.runs_dir, a.bundle_dir, a.out, recollect=a.recollect)
     for e in errors:
         sys.stderr.write(e + "\n")
+    rec = a.out / "assurance.json"
+    inconclusive = json.loads(rec.read_text(encoding="utf-8"))["totals"]["inconclusive"]
     sys.stdout.write(
         json.dumps(
-            {"cells": len(res.cells), "passed": sum(c.passed for c in res.cells), "errors": len(errors)}
+            {
+                "cells": len(res.cells),
+                "passed": sum(c.passed for c in res.cells),
+                "errors": len(errors),
+                "inconclusive_runs": inconclusive,
+            }
         )
         + "\n"
     )
@@ -127,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     evaluated = bool(res.cells or res.crash.runs or res.mutation.mutants)
     if not evaluated:
         sys.stderr.write("no runs evaluated\n")
-    return 2 if errors or not evaluated else 0
+    return 2 if errors or not evaluated else 1 if inconclusive else 0
 
 
 if __name__ == "__main__":

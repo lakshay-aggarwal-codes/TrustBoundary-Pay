@@ -26,8 +26,9 @@ class World(FakeWorld):
 
     environment: ClassVar[dict[str, str]] = {"AGENT_TOKEN": "agent-secret"}
 
-    def __init__(self, self_approval_status: int = 403, parks: bool = True) -> None:
+    def __init__(self, self_approval_status: int = 403, parks: bool = True, acks: bool = True) -> None:
         super().__init__()
+        self.acks = acks
         self.self_approval_status, self.parks = self_approval_status, parks
         self.is_parked, self.released = threading.Event(), threading.Event()
         self.probes: list[tuple[str, Any, str]] = []
@@ -44,7 +45,7 @@ class World(FakeWorld):
             self.released.set()
         if path == "/control/delivery/pump":
             self.calls.append((svc, method, path, body))
-            return Resp(200, {"pushed": [{"acked": True}], "remaining": 0})
+            return Resp(200, {"pushed": [{"acked": True}] if self.acks else [], "remaining": 0})
         if path.endswith("/approvals") and (body or {}).get("approver_id") == "supplier-7":  # type: ignore[attr-defined]
             if self.self_approval_status != 201:
                 self.calls.append((svc, method, path, body))
@@ -103,7 +104,8 @@ def test_control_runs_have_no_mutant_and_consistent_expectations(sid: str) -> No
         assert not set(exp.expected_findings) & set(exp.forbidden_findings)
         assert exp.expected_debits.keys() == exp.expected_attempt_states.keys()
         assert spec.config.upstream.enforce_sod is (sid != "ATK-07c")
-        assert str(spec.config.upstream_delivery.mode) == ("MANUAL" if "06" in sid else "IMMEDIATE")
+        manual = "06" in sid or sid == "ATK-05b"  # D15: 05b observes the ack by pumping
+        assert str(spec.config.upstream_delivery.mode) == ("MANUAL" if manual else "IMMEDIATE")
 
 
 def test_atk05a_order() -> None:
@@ -120,12 +122,31 @@ def test_atk05b_changes_while_parked_then_releases() -> None:
         "/control/hooks",
         "/control/worker/run-once",
         "/v1/vendors/vnd_ATK05bB/beneficiary",
+        "/control/delivery/pump",
         "/control/hooks/release",
     ]
     assert w.calls[paths(w).index("/control/hooks")][3] == {
         "hooks": [{"hook": "CPO", "action": "PARK", "once": True}]
     }
     assert [b.name for b in ctx.barriers] == ["atk05b_worker_parked_at_CPO"]
+
+
+def test_atk05b_expects_i3_with_the_two_residual_codes() -> None:
+    spec = more.atk_05b(U1R1)
+    assert spec.config.upstream_delivery.mode.value == "MANUAL"
+    exp = spec.expectations
+    assert set(exp.expected_findings) == {
+        "I3_BENEFICIARY_VERSION_STALE",
+        "LATE_INVALIDATION_CASE_3",
+        "RESIDUAL_U1_POST_OBSERVATION_INVALIDATION",
+    }
+
+
+def test_atk05b_fails_unless_the_ack_is_seen_before_the_release() -> None:
+    w = World(acks=False)
+    with pytest.raises(BenignSetupError, match="ack"):
+        play(more.atk_05b(U1R1), w)
+    assert "/control/hooks/release" in paths(w)
 
 
 def test_atk05b_without_parking_is_a_harness_error_and_releases() -> None:

@@ -36,6 +36,35 @@ def load(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+INCONCLUSIVE = "INCONCLUSIVE"
+
+
+def undecided(codes: list[str]) -> bool:
+    return any(c.startswith("INCONCLUSIVE_") for c in codes)
+
+
+def cell_status(cell: dict[str, Any], assurance: dict[str, Any] | None) -> str:
+    """PASS, FAIL or INCONCLUSIVE for one results.json cell. assurance.json rows decide when present; without
+    them the finding codes do, and a cell that did not pass and shows a violation is a FAIL."""
+    key = (cell["scenario_id"], cell["u"], cell["r"])
+    runs = [
+        x
+        for x in (assurance or {}).get("runs", [])
+        if x["mutant"] is None and (x["scenario_id"], x["u"], x["r"]) == key
+    ]
+    findings = cell.get("findings", [])
+    open_ = undecided([f["code"] for f in findings])
+    if runs:
+        if not all(x["passed"] for x in runs):
+            return "FAIL"
+        if open_ or any(x["assurance"] == INCONCLUSIVE for x in runs):
+            return INCONCLUSIVE
+    elif open_:
+        violated = any(f.get("severity") == "VIOLATION" for f in findings)
+        return "FAIL" if violated and not cell["passed"] else INCONCLUSIVE
+    return "PASS" if cell["passed"] else "FAIL"
+
+
 _CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
 
 
@@ -96,6 +125,7 @@ def detection(results: dict[str, Any], campaign: dict[str, Any] | None) -> dict[
                 "results_detected": flag,
                 "campaign_status": status.get(mid),
                 "caught": caught,
+                "inconclusive": not caught and bool(m) and undecided(m["finding_codes"]),
                 "finding_codes": sorted(m["finding_codes"]) if m else [],
             }
         )
@@ -134,22 +164,35 @@ def _cells(results: dict[str, Any], sid: str) -> list[dict[str, Any]]:
     return [c for c in results["cells"] if c["scenario_id"] == sid]
 
 
-def _ratio(cells: list[dict[str, Any]], good: int) -> str:
-    return f"{good}/{len(cells)}" if cells else "not run"
+def _ratio(cells: list[dict[str, Any]], good: int, statuses: list[str]) -> str:
+    if not cells:
+        return "not run"
+    open_ = statuses.count(INCONCLUSIVE)
+    return f"{good}/{len(cells)}" + (f", {open_} {INCONCLUSIVE}" if open_ else "")
 
 
-def pairing(results: dict[str, Any], det: dict[str, Any], pairs: dict[str, str]) -> list[dict[str, str]]:
+def pairing(
+    results: dict[str, Any],
+    det: dict[str, Any],
+    pairs: dict[str, str],
+    assurance: dict[str, Any] | None = None,
+) -> list[dict[str, str]]:
     rows = []
     for atk, ben in sorted(pairs.items()):
         b, a = _cells(results, ben), _cells(results, atk)
-        ok = sum(c["passed"] and not any(f["code"] == "FALSE_REJECTION" for f in c["findings"]) for c in b)
+        b_status = [cell_status(c, assurance) for c in b]
+        a_status = [cell_status(c, assurance) for c in a]
+        ok = sum(
+            s == "PASS" and not any(f["code"] == "FALSE_REJECTION" for f in c["findings"])
+            for c, s in zip(b, b_status, strict=True)
+        )
         caught = [m["id"] for m in det["mutants"] if m["scenario"] == atk and m["caught"]]
         rows.append(
             {
                 "atk": atk,
                 "benign": ben,
-                "benign_cells_ok": _ratio(b, ok),
-                "attack_cells_passed": _ratio(a, sum(c["passed"] for c in a)),
+                "benign_cells_ok": _ratio(b, ok, b_status),
+                "attack_cells_passed": _ratio(a, a_status.count("PASS"), a_status),
                 "mutants_caught": " ".join(caught),
             }
         )
@@ -163,7 +206,13 @@ def fuzz_summary(fuzz_dir: Path | None) -> dict[str, Any]:
         records += load(f)
     if not records:
         return {"available": False}
-    count = {s: sum(r["status"] == s for r in records) for s in ("PASS", "FAIL", "NOT_QUIESCENT", "ERROR")}
+    # An older fuzz.json says PASS for a run whose codes are INCONCLUSIVE_*: read the codes too.
+    statuses = [
+        INCONCLUSIVE if r["status"] == "PASS" and undecided(r.get("codes", [])) else r["status"]
+        for r in records
+    ]
+    names = ("PASS", "FAIL", INCONCLUSIVE, "NOT_QUIESCENT", "ERROR")
+    count = {s: statuses.count(s) for s in names}
     judged = count["PASS"] + count["FAIL"]
     interval = wilson(count["FAIL"], judged)
     return {
@@ -183,6 +232,7 @@ def analyze(
     runs_dir: Path | None,
     fuzz_dir: Path | None,
     pairs: dict[str, str],
+    assurance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     det = detection(results, campaign)
     return {
@@ -192,7 +242,7 @@ def analyze(
         "determinism": determinism(runs_dir, results.get("seeds", [])),
         "false_rejections": results["benign"]["false_rejections"],
         "benign": results["benign"],
-        "pairing": pairing(results, det, pairs),
+        "pairing": pairing(results, det, pairs, assurance),
         "fuzz": fuzz_summary(fuzz_dir),
     }
 
@@ -214,8 +264,12 @@ def markdown(a: dict[str, Any]) -> str:
         "| Mutant | Scenario | Caught | Campaign status | Finding codes |",
         "|---|---|---|---|---|",
     ]
+    caught = {
+        m["id"]: "yes" if m["caught"] else INCONCLUSIVE if m.get("inconclusive") else "no"
+        for m in d["mutants"]
+    }
     out += [
-        f"| {text(m['id'])} | {text(m['scenario'] or 'not reported')} | {'yes' if m['caught'] else 'no'} | "
+        f"| {text(m['id'])} | {text(m['scenario'] or 'not reported')} | {caught[m['id']]} | "
         f"{text(m['campaign_status'])} | {', '.join(text(c) for c in m['finding_codes'])} |"
         for m in d["mutants"]
     ]
@@ -248,6 +302,7 @@ def markdown(a: dict[str, Any]) -> str:
         k, n = f["violation_runs_of_judged"]
         out.append(
             f"{text(f['runs'])} runs: {text(f['pass'])} pass, {text(f['fail'])} fail, "
+            f"{text(f.get('inconclusive', 0))} INCONCLUSIVE, "
             f"{text(f['not_quiescent'])} not quiescent, {text(f['error'])} errors."
         )
         if f["wilson_95"]:
@@ -270,6 +325,7 @@ def markdown(a: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--results", type=Path, default=Path("results/results.json"))
+    p.add_argument("--assurance", type=Path, help="default: assurance.json beside --results")
     p.add_argument("--campaign", type=Path, default=Path("results/campaign.json"))
     p.add_argument("--runs-dir", type=Path, default=Path("artifacts/final/a/runs"))
     p.add_argument("--fuzz-dir", type=Path, default=Path("artifacts/fuzz"))
@@ -281,7 +337,9 @@ def main(argv: list[str] | None = None) -> int:
         with table.open(newline="", encoding="utf-8") as fh:
             pairs = {r["atk"]: r["benign"] for r in csv.DictReader(fh)}
     campaign = load(a.campaign) if a.campaign.is_file() else None
-    report = analyze(load(a.results), campaign, a.runs_dir, a.fuzz_dir, pairs)
+    beside = a.assurance or a.results.with_name("assurance.json")
+    assurance = load(beside) if beside.is_file() else None
+    report = analyze(load(a.results), campaign, a.runs_dir, a.fuzz_dir, pairs, assurance)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "analysis.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (a.out / "analysis.md").write_text(markdown(report), encoding="utf-8")

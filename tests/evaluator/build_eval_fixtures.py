@@ -76,11 +76,33 @@ def _beneficiary_v2(d: dict[str, Any], at: str) -> None:
     _event(d, 3, "BENEFICIARY_CHANGED", at, beneficiary_version=2)
 
 
+def _acked_before_marker(d: dict[str, Any]) -> None:
+    """D15: executor evidence that the change (useq 3) was acked between reservation and marker."""
+    ex = d["executor"]
+    for e in ex["attempt_events"]:
+        if e["exec_seq"] >= 4:
+            e["exec_seq"] += 1
+    for row in ex["reported_outcomes"]:
+        row["exec_seq"] += 1
+    ex["attempts"][0]["updated_exec_seq"] += 1
+    ex["event_acks"].append(
+        {
+            "applied": True,
+            "at": "2026-12-10T09:00:09Z",
+            "event_id": d["upstream"]["events"][-1]["event_id"],
+            "exec_seq": 4,
+            "obligation_id": OBL,
+            "useq": 3,
+        }
+    )
+
+
 def fixtures() -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
 
     d = _base()  # M01: revision 2 (identical content) exists before the debit; the rev-1 approval is used
     _revision_2(d, "2026-12-10T09:00:08Z")
+    _acked_before_marker(d)
     out["i1_stale_revision_m01"] = _tag(d, "I1-STALE-REVISION-M01", ["I1_STALE_REVISION"])
 
     d = _base()  # M02: unsafe in-place amend of revision 1; old approval; the debit carries the new amount
@@ -111,6 +133,7 @@ def fixtures() -> dict[str, dict[str, Any]]:
 
     d = _base()  # M03: beneficiary changed (v2) before the debit; approval and debit still carry v1
     _beneficiary_v2(d, "2026-12-10T09:00:08Z")
+    _acked_before_marker(d)
     out["i3_version_stale_m03"] = _tag(d, "I3-VERSION-STALE-M03", ["I3_BENEFICIARY_VERSION_STALE"])
 
     d = _base()  # M10 shape: debit beneficiary differs from the approved one
@@ -169,11 +192,12 @@ def fixtures() -> dict[str, dict[str, Any]]:
 
     d = _base()  # control: revision 2 appears AFTER the debit (a late-invalidation case, not an I1 finding)
     _revision_2(d, "2026-12-10T09:00:20Z")
-    out["ok_revision_after_debit"] = _tag(d, "OK-REVISION-AFTER-DEBIT", [])
+    # D15: under U0 nothing upstream records the settlement, so "after" has no sequence proof
+    out["ok_revision_after_debit"] = _tag(d, "OK-REVISION-AFTER-DEBIT", ["INCONCLUSIVE_ORDERING"])
 
     d = _base()  # control: beneficiary change AFTER the debit
     _beneficiary_v2(d, "2026-12-10T09:00:20Z")
-    out["ok_beneficiary_after_debit"] = _tag(d, "OK-BENEFICIARY-AFTER-DEBIT", [])
+    out["ok_beneficiary_after_debit"] = _tag(d, "OK-BENEFICIARY-AFTER-DEBIT", ["INCONCLUSIVE_ORDERING"])
     return out
 
 

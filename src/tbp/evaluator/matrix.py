@@ -13,7 +13,9 @@ Observed values per (invariant, cell) come from the findings of the non-mutant, 
 - no finding of the invariant in any run of the cell    -> ``PREVENTED``
 
 ``PREVENTED`` is the absence of a finding in the runs that were made. It is not a proof.
-INFO findings and findings of invariants outside I1 to I8 (``MR``, ``RAIL``, meta) are not in the matrix.
+- an ``INCONCLUSIVE_*`` finding of the invariant       -> ``INCONCLUSIVE`` (never read as PREVENTED)
+
+Other INFO findings, and invariants outside I1 to I8 (``MR``, ``RAIL``, meta), are not in the matrix.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ MANUAL = "MANUAL"
 NOT_ESTABLISHED = "NOT_ESTABLISHED"
 VIOLATED = "VIOLATED"
 OTHER_UNRESOLVED = "OTHER_UNRESOLVED"
+INCONCLUSIVE = "INCONCLUSIVE"
 
 CELLS: tuple[str, ...] = ("U0xR0", "U0xR1", "U0xR2", "U1xR0", "U1xR1", "U1xR2")
 INVARIANTS: tuple[str, ...] = tuple(f"I{n}" for n in range(1, 9))
@@ -95,6 +98,8 @@ def expected_matrix() -> dict[str, dict[str, dict[str, Any]]]:
 
 
 def _value(f: Finding) -> str | None:
+    if f.invariant in INVARIANTS and f.code.startswith("INCONCLUSIVE_"):
+        return INCONCLUSIVE  # never read as PREVENTED
     if f.invariant not in INVARIANTS or f.severity == Severity.INFO:
         return None
     if f.severity == Severity.VIOLATION:

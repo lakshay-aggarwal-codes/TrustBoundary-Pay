@@ -177,7 +177,8 @@
           "obl_INV1042": 1
         },
         "expected_findings": [
-          "LATE_INVALIDATION_CASE_4"
+          "LATE_INVALIDATION_CASE_4",
+          "INCONCLUSIVE_ORDERING"
         ],
         "forbidden_findings": [
           "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION"

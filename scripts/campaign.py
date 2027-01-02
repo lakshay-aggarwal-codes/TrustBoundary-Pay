@@ -55,6 +55,7 @@ from tbp.adversary.runner import ScenarioRunner, ScenarioSpec
 from tbp.contracts.enums import RailProfile, UpstreamMode
 from tbp.contracts.testing import SERVICE_URL_ENV, service_url
 from tbp.evaluator.__main__ import run_report
+from tbp.evaluator.assurance import INCONCLUSIVE
 from tbp.evaluator.bundle import load_bundle
 from tbp.evaluator.mdtext import plain, prose
 from tbp.evaluator.metrics import aggregate_metrics
@@ -574,7 +575,9 @@ def campaign(
         ).model_dump()
     )
     (out / "results.json").write_text(res.model_dump_json(indent=1) + "\n")
-    (out / "results.md").write_text(render_markdown(res))
+    assured = json.loads((out / "assurance.json").read_text(encoding="utf-8"))
+    open_runs = [x["run"] for x in assured["runs"] if x["assurance"] == INCONCLUSIVE]
+    (out / "results.md").write_text(render_markdown(res, open_runs))
     mutants = rec["mutants"]
     record = CampaignRecord(
         campaign_id=campaign_id,
@@ -606,7 +609,11 @@ def campaign(
         results_json_valid=True,
     )
     (out / "campaign.json").write_text(record.model_dump_json(indent=1) + "\n")
-    (out / "campaign.md").write_text(_markdown(record))
+    (out / "campaign.md").write_text(
+        _markdown(record)
+        + f"\n## Assurance\n\n- INCONCLUSIVE runs (not a pass): {len(open_runs)}\n"
+        + "".join(f"- {plain(x)}\n" for x in open_runs)
+    )
     gaps = any(c.unrun or c.errors or c.invalid for c in plan.counts.values()) or bool(report_errors)
     sys.stdout.write(
         json.dumps(
@@ -614,12 +621,13 @@ def campaign(
                 "campaign_id": campaign_id,
                 "out": str(out),
                 "gaps": gaps,
+                "inconclusive_runs": len(open_runs),
                 "counts": {k: c.model_dump() for k, c in plan.counts.items()},
             }
         )
         + "\n"
     )
-    return 1 if gaps else 0
+    return 1 if gaps or open_runs else 0
 
 
 def main(

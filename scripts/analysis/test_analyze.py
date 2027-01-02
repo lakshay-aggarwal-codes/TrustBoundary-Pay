@@ -173,3 +173,37 @@ def test_csv_cells_keep_what_a_spreadsheet_needs() -> None:
     assert analyze.safe_cell("M01 M04") == "M01 M04"
     assert analyze.safe_cell("a\nb") == "a\nb"  # the csv module quotes a line feed
     assert analyze.safe_cell("=cmd") == "'=cmd"
+
+
+def test_an_inconclusive_cell_is_not_counted_as_a_pass() -> None:
+    open_ = {"code": "INCONCLUSIVE_ORDERING", "severity": "INFO"}
+    cells = [{**cell(sid), "findings": [open_]} for sid in ("ATK-01", "BEN-02")]
+    results = {**RESULTS, "cells": cells}
+    row = analyze.pairing(results, analyze.detection(results, None), {"ATK-01": "BEN-02"})[0]
+    assert row["benign_cells_ok"] == "0/1, 1 INCONCLUSIVE"
+    assert row["attack_cells_passed"] == "0/1, 1 INCONCLUSIVE"
+
+
+def test_assurance_rows_mark_a_cell_that_carries_no_code() -> None:
+    runs = [{"scenario_id": "BEN-02", "u": "U0", "r": "R0", "mutant": None, "passed": True,
+             "assurance": "INCONCLUSIVE"}]  # fmt: skip
+    results = {**RESULTS, "cells": [cell("BEN-02")]}
+    row = analyze.pairing(results, analyze.detection(results, None), {"ATK-01": "BEN-02"}, {"runs": runs})[0]
+    assert row["benign_cells_ok"] == "0/1, 1 INCONCLUSIVE"
+
+
+def test_fuzz_summary_reports_inconclusive_apart_from_pass(tmp_path: Path) -> None:
+    d = tmp_path / "s1-none"
+    d.mkdir()
+    records = [{"status": "PASS", "codes": []}, {"status": "INCONCLUSIVE"},
+               {"status": "PASS", "codes": ["INCONCLUSIVE_ORDERING"]}]  # fmt: skip
+    (d / "fuzz.json").write_text(json.dumps(records))
+    got = analyze.fuzz_summary(tmp_path)
+    assert (got["pass"], got["inconclusive"], got["violation_runs_of_judged"]) == (1, 2, [0, 1])
+
+
+def test_an_undecided_mutant_is_labelled_inconclusive() -> None:
+    m = {**mutant("M01", False), "finding_codes": ["INCONCLUSIVE_ORDERING"]}
+    results = {**RESULTS, "mutation": {"mutants": [m]}}
+    a = analyze.analyze(results, None, None, None, {})
+    assert "| M01 | ATK-01 | INCONCLUSIVE |" in analyze.markdown(a)

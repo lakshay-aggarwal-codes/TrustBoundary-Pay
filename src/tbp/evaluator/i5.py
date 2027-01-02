@@ -1,23 +1,23 @@
 """Invariant I5 and the I5-U1 observation rules 1-6 (contract sections 6, 11.2 and 11.4).
 
 Verdicts are sequence-based: ``exec_seq`` comparisons under U0 (``event_acks``), ``observed_useq`` and
-``useq`` comparisons under U1 (``v_fence_reads``). No timestamp decides a verdict. Timestamps (assumption A1,
-section 11.4) are used for exactly two things, both classification and never a verdict: the case label
-3/4/5 (``LATE_INVALIDATION_CASE_n``, ``RESIDUAL_U0_UNDELIVERED``) and attributing a debit to the latest marker
-of its attempt that precedes it (rule 2 of the replay and marker rules).
+``useq`` comparisons under U1 (``v_fence_reads``). Timestamps (assumption A1, section 11.4) classify (case
+label 3/4/5, ``RESIDUAL_U0_UNDELIVERED``) and attribute a debit to a marker for U1 evidence refs and for
+rule 4. Rule 4 is the one place where a timestamp still bears on a verdict (contract rule 2; needs a ruling).
 
 Interpretations the contract leaves open (logged in handoff/T3.md):
 
 * A *marker* is a ``DISPATCH_MARKER`` row or a ``RECOVERY`` row with ``detail.action=R1_REPLAY``. Debits of an
   attempt are those mapped to it by ``mapping.map_debit``. A debit is attributed to the marker with the
   greatest ``exec_seq`` whose ``at`` is not after the debit's ``committed_at``.
-* U0 ``I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`` needs a debit attributed to the marker (rule 3 speaks of "that
-  marker"); U1 rule 3 fires with or without a debit. Rule 4 needs an attributed debit.
+* U0 ``I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`` needs a debit of the attempt and an ack before its FIRST
+  marker (D15); a debit with neither that nor an upstream settlement record before the invalidation is
+  ``INCONCLUSIVE_ORDERING``. U1 rule 3 fires with or without a debit. Rule 4 needs an attributed debit.
 * A case label is emitted only for an attempt that has a ``DISPATCH_MARKER`` and whose invalidating event
   committed at or after the reservation (``attempt.created_at``); it is not emitted for an attempt that
   already has ``I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`` ("not this code", rule 3). Case 3: before the first
   marker; case 4: at or after it and before the first debit (or no debit); case 5: at or after the first
-  debit. If the manifest's ``timing_cases`` is non-empty and differs from the computed set, the manifest wins
+  debit. A computed case that differs from a non-empty manifest ``timing_cases`` loses to the manifest
   and ``ORDERING_AMBIGUOUS`` (INFO) is emitted once (section 11.4).
 * The ``Finding`` model has no ``details`` field, so ``details.reason`` of ``I5_OBSERVATION_MISSING`` is
   carried as an evidence ref ``details.reason=<REASON>`` and in the message.
@@ -40,6 +40,7 @@ from tbp.contracts.models import (
     Finding,
     JournalRow,
 )
+from tbp.evaluator.i123 import INCONCLUSIVE_ORDERING, Ordering, is_marker
 from tbp.evaluator.mapping import attempts_by_ref, map_debit
 
 I5_RESERVED_AFTER_INVALIDATION = "I5_RESERVED_AFTER_INVALIDATION"
@@ -64,6 +65,7 @@ I5_CODES = frozenset(
         RESIDUAL_U0_UNDELIVERED,
         EVIDENCE_INCONSISTENT,
         ORDERING_AMBIGUOUS,
+        INCONCLUSIVE_ORDERING,
         *LATE_CODES.values(),
     }
 )
@@ -76,12 +78,6 @@ _OBS_FIELDS = (
     "invalidated_event_type",
     "current_valid_approval_id",
 )
-
-
-def _is_marker(e: AttemptEventRow) -> bool:
-    return e.event_kind == "DISPATCH_MARKER" or (
-        e.event_kind == "RECOVERY" and e.detail.get("action") == "R1_REPLAY"
-    )
 
 
 def _is_refusal(e: AttemptEventRow) -> bool:
@@ -133,6 +129,7 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
         if e.attempt_id is not None:
             rows_of[e.attempt_id].append(e)
 
+    order = Ordering(bundle)
     out: list[Finding] = []
     seen_inconsistent: set[tuple[Any, ...]] = set()
 
@@ -203,7 +200,7 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
     for a in sorted(bundle.executor.attempts, key=lambda x: x.created_exec_seq):
         ap = approvals.get(a.approval_id) if a.approval_id else None
         rows = rows_of.get(a.attempt_id, [])
-        markers = [e for e in rows if _is_marker(e)]
+        markers = [e for e in rows if is_marker(e)]
         ds = debits.get(a.attempt_id, [])
         attributed: dict[int, list[JournalRow]] = defaultdict(list)
         for d in ds:
@@ -212,6 +209,7 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
                 attributed[max(cands, key=lambda m: m.exec_seq).exec_seq].append(d)
         iu = ap.invalidated_useq if ap else None
         flagged = False
+        unordered = False
 
         if u1:
             # rule 2a (monotonic): observed_useq must not decrease across observation-bearing rows
@@ -349,26 +347,26 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
                         [f"upstream.useq={iu}", f"executor.attempt_id={a.attempt_id}"],
                         "invalidating event committed before the reservation but was not yet acked",
                     )
-            for m in markers:
-                hits = attributed.get(m.exec_seq, [])
-                if not hits:
-                    continue
-                prior = [k for k in acks if k.exec_seq < m.exec_seq]
-                if prior:
-                    flagged = True
-                    add(
-                        I5_DISPATCHED_AFTER_KNOWN_INVALIDATION,
-                        Severity.VIOLATION,
-                        "I5",
-                        a,
-                        [
-                            f"executor.exec_seq={m.exec_seq}",
-                            f"executor.exec_seq={prior[0].exec_seq}",
-                            f"upstream.useq={iu}",
-                            *(f"rail.journal_seq={d.journal_seq}" for d in hits),
-                        ],
-                        "debit attributed to a marker committed after the invalidating event was acked",
-                    )
+            # D15: no debit is placed against a marker by time. Every request of an attempt follows its
+            # first marker, so only an ack before that marker orders the invalidation before the debit.
+            prior = [k for k in acks if markers and k.exec_seq < markers[0].exec_seq]
+            if ds and prior:
+                flagged = True
+                add(
+                    I5_DISPATCHED_AFTER_KNOWN_INVALIDATION,
+                    Severity.VIOLATION,
+                    "I5",
+                    a,
+                    [
+                        f"executor.exec_seq={markers[0].exec_seq}",
+                        f"executor.exec_seq={prior[0].exec_seq}",
+                        f"upstream.useq={iu}",
+                        *(f"rail.journal_seq={d.journal_seq}" for d in ds),
+                    ],
+                    "executor evidence: the invalidating event was acked before the dispatch marker",
+                )
+            elif ds and not (acks and acks[0].exec_seq < a.created_exec_seq):
+                unordered = any(not order.after(d.receipt_id, iu) for d in ds)
         # rule 4, any mode: a replay marker that recorded a non-CLEAR known_invalidation with a debit
         for m in markers:
             ki = m.detail.get("known_invalidation")
@@ -395,6 +393,16 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
                     f"replay marker recorded known_invalidation={ki} and a debit followed",
                 )
 
+        if unordered and not flagged:
+            add(
+                INCONCLUSIVE_ORDERING,
+                Severity.INFO,
+                "I5",
+                a,
+                [f"upstream.useq={iu}", *(f"rail.journal_seq={d.journal_seq}" for d in ds)],
+                "the invalidation is not ordered before or after the debit",
+            )
+
         # case label (classification only; commit timing, section 11.4)
         first_marker = next((m for m in markers if m.event_kind == "DISPATCH_MARKER"), None)
         ev = events_by_useq.get(iu) if iu is not None else None
@@ -414,7 +422,7 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
 
     computed = {c for c, _, _ in labels.values()}
     expected = set(bundle.scenario.manifest.expectations.timing_cases)
-    use_manifest = bool(expected) and computed != expected
+    use_manifest = bool(computed and expected) and computed != expected  # D17: nothing computed, no label
     if use_manifest:
         add(
             ORDERING_AMBIGUOUS,

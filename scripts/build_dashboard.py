@@ -21,7 +21,7 @@ STYLE = """
 body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;max-width:60rem;margin:auto;padding:1rem}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}
 th,td{border:1px solid var(--line);padding:.3rem .5rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-.fail{color:var(--bad);font-weight:700}.pass{color:var(--good)}.big{font-size:1.6rem;font-weight:700}
+.fail{color:var(--bad);font-weight:700}.pass{color:var(--good)}.open{font-weight:700;text-decoration:underline dotted}.big{font-size:1.6rem;font-weight:700}
 """
 
 SCRIPT = r"""
@@ -37,7 +37,25 @@ function add(parent, tag, value, cls) {
   return e;
 }
 const list = v => (v || []).map(x => typeof x === "object" ? JSON.stringify(x) : x).join(", ") || "none";
-const verdict = ok => ({ text: ok ? "PASS" : "FAIL", cls: ok ? "pass" : "fail" });
+const OPEN = "INCONCLUSIVE";
+const CLASS = { PASS: "pass", FAIL: "fail", INCONCLUSIVE: "open" };
+const verdict = s => ({ text: s, cls: CLASS[s] });
+const undecided = codes => codes.some(c => c.startsWith("INCONCLUSIVE_"));
+// assurance.json rows decide when present; without them the finding codes do. Same rule as analyze.py.
+function status(c) {
+  const runs = (data.assurance ? data.assurance.runs : []).filter(x =>
+    x.mutant === null && x.scenario_id === c.scenario_id && x.u === c.u && x.r === c.r);
+  const findings = c.findings || [];
+  const open = undecided(findings.map(f => f.code));
+  if (runs.length) {
+    if (!runs.every(x => x.passed)) return "FAIL";
+    if (open || runs.some(x => x.assurance === OPEN)) return OPEN;
+  } else if (open) {
+    return !c.passed && findings.some(f => f.severity === "VIOLATION") ? "FAIL" : OPEN;
+  }
+  return c.passed ? "PASS" : "FAIL";
+}
+const RANK = { FAIL: 0, INCONCLUSIVE: 1, PASS: 2 };
 function table(head, rows) {
   const wrap = add(main, "div", undefined, "wrap"), t = add(wrap, "table");
   const h = add(t, "tr");
@@ -60,22 +78,29 @@ add(main, "p", det.caught + " of " + det.designed + " caught", "big");
 add(main, "p", "results.json marks " + det.results_json_detected + " as detected. The figure above counts only " +
   "quiescent runs that the campaign file, when it matches, also reports as detected.");
 table(["Mutant", "Scenario", "Caught", "Campaign status", "Finding codes"], det.mutants.map(m =>
-  [m.id, m.scenario || "none", { text: m.caught ? "caught" : "not caught", cls: m.caught ? "pass" : "fail" },
+  [m.id, m.scenario || "none", m.caught ? { text: "caught", cls: "pass" } :
+     undecided(m.finding_codes) ? verdict(OPEN) : { text: "not caught", cls: "fail" },
    m.campaign_status, list(m.finding_codes)]));
 
 add(main, "h2", "Scenario cells: pass or fail");
-const failing = res.cells.some(c => !c.passed);
-add(main, "p", failing ? "At least one cell FAILS. Failing cells are listed first." :
-  "No cell in this file is marked failing.", failing ? "fail" : "pass");
-table(["Scenario", "Upstream", "Rail", "Repetitions", "Result", "Findings"],
-  [...res.cells].sort((a, b) => Number(a.passed) - Number(b.passed)).map(c =>
-    [c.scenario_id, c.u, c.r, c.repetitions, verdict(c.passed), list(c.findings)]));
+const cells = res.cells.map(c => ({ c, s: status(c) })).sort((a, b) => RANK[a.s] - RANK[b.s]);
+const count = (rows, s) => rows.filter(x => x.s === s).length;
+const failed = count(cells, "FAIL"), open = count(cells, OPEN);
+add(main, "p", failed ? "At least one cell FAILS. Failing cells are listed first." :
+  "No cell in this file is marked failing.", failed ? "fail" : "pass");
+if (open) add(main, "p", open + " cells are INCONCLUSIVE: not shown to be violated or safe, not counted as a pass.", "open");
+table(["Scenario", "Upstream", "Rail", "Repetitions", "Result", "Findings"], cells.map(({ c, s }) =>
+  [c.scenario_id, c.u, c.r, c.repetitions, verdict(s), list(c.findings)]));
 
 add(main, "h2", "Crash runs");
-table(["Scenario", "Upstream", "Rail", "Runs", "Result"], res.crash.rows.map(c =>
-  [c.scenario_id, c.u, c.r, c.runs, verdict(c.passed)]));
+// A crash row carries violation codes only, so INCONCLUSIVE here comes from assurance.json.
+const crash = res.crash.rows.map(c => ({ c, s: status({ ...c, findings: (c.violations || []).map(code =>
+  ({ code, severity: "VIOLATION" })) }) }));
+table(["Scenario", "Upstream", "Rail", "Runs", "Result"], crash.map(({ c, s }) =>
+  [c.scenario_id, c.u, c.r, c.runs, verdict(s)]));
 add(main, "p", res.crash.passed + " of " + res.crash.runs + " crash runs passed; the registry has " +
   res.crash.registry_cells + " crash cells.");
+if (count(crash, OPEN)) add(main, "p", count(crash, OPEN) + " crash rows are INCONCLUSIVE.", "open");
 
 add(main, "h2", "Legitimate payments");
 add(main, "p", ana.benign.settled_as_expected + " of " + ana.benign.total + " settled as expected, " +
@@ -99,7 +124,7 @@ def embed(data: object) -> str:
     return out.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
-def build(results: dict, analysis: dict) -> str:
+def build(results: dict, analysis: dict, assurance: dict | None = None) -> str:
     digest = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
     csp = f"default-src 'none'; script-src 'sha256-{digest}'; style-src 'unsafe-inline'"
     return (
@@ -109,7 +134,7 @@ def build(results: dict, analysis: dict) -> str:
         f"<title>TrustBoundary-Pay results (simulated rail)</title>\n<style>{STYLE}</style>\n</head>\n<body>\n"
         '<h1>TrustBoundary-Pay results: simulated rail</h1>\n<main id="main"></main>\n'
         '<script type="application/json" id="data">'
-        f"{embed({'results': results, 'analysis': analysis})}</script>\n"
+        f"{embed({'results': results, 'analysis': analysis, 'assurance': assurance})}</script>\n"
         f"<script>{SCRIPT}</script>\n</body>\n</html>\n"
     )
 
@@ -118,9 +143,12 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Build the demo dashboard.")
     p.add_argument("--results", type=Path, default=Path("results/results.json"))
     p.add_argument("--analysis", type=Path, default=Path("results/analysis.json"))
+    p.add_argument("--assurance", type=Path, help="default: assurance.json beside --results")
     p.add_argument("--out", type=Path, default=Path("docs/demo/dashboard.html"))
     a = p.parse_args(argv)
-    page = build(*(json.loads(f.read_text(encoding="utf-8")) for f in (a.results, a.analysis)))
+    beside = a.assurance or a.results.with_name("assurance.json")
+    inputs = [a.results, a.analysis, *([beside] if beside.is_file() else [])]
+    page = build(*(json.loads(f.read_text(encoding="utf-8")) for f in inputs))
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(page, encoding="utf-8", newline="\n")
     print(f"wrote {a.out}")  # noqa: T201
