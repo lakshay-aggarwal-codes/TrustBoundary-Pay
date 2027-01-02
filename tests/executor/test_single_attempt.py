@@ -130,7 +130,8 @@ class Stack:
         raise AssertionError("the rail never held the payment")
 
     def settle(self) -> httpx.Response:
-        return self.ex.post("/v1/settlements", json={"obligation_id": OBL}, headers=AGENT)
+        answer: httpx.Response = self.ex.post("/v1/settlements", json={"obligation_id": OBL}, headers=AGENT)
+        return answer
 
     def control(self, path: str) -> None:
         answer = self.ex.post(path, headers=CONTROL)

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import UpstreamMode
+from tbp.contracts.errors import ContractError
 from tbp.executor import db, state
 from tbp.executor.app import create_app
 from tbp.executor.auth import Tokens
@@ -86,9 +87,10 @@ def test_m05_lets_two_obligations_share_a_ref(clean: Engine) -> None:
     with Session(clean) as session:
         assert session.scalars(select(Attempt.payment_ref)).all() == ["key-1", "key-1"]
     db.reset_db(clean)
-    with pytest.raises(Exception, match=CONSTRAINT), Session(clean) as session, session.begin():
+    with pytest.raises(ContractError) as refused, Session(clean) as session, session.begin():
         attempt_with_ref(session, "obl_first")
         attempt_with_ref(session, "obl_second")
+    assert refused.value.details == {"constraint": CONSTRAINT}
 
 
 class Upstream(HttpUpstream):

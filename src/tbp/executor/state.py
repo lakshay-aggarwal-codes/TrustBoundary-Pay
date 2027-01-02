@@ -10,13 +10,14 @@ import uuid
 from typing import Any
 
 from sqlalchemy import Sequence, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import AttemptState as S
 from tbp.contracts.enums import RailProfile, SettlementOutcome
 from tbp.contracts.errors import ContractError
 from tbp.contracts.models import ExecutorConfig
-from tbp.executor import hooks
+from tbp.executor import db, hooks
 from tbp.executor.tables import Attempt, AttemptEvent, ReportedOutcome, ResolutionIntent
 
 _EXEC_SEQ: Sequence = Sequence("exec_seq")
@@ -146,7 +147,16 @@ def create_attempt(
         **binding,
     )
     session.add(attempt)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        if db.violated_constraint(exc) != db.PAYMENT_REF_GUARD:
+            raise
+        raise ContractError(
+            "REF_PAYLOAD_MISMATCH",
+            "the payment reference belongs to another attempt",
+            details={"constraint": db.PAYMENT_REF_GUARD},
+        ) from exc
     _record(session, attempt, exec_seq, None, state.value, {})
     return attempt
 
