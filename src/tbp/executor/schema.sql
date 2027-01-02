@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS attempts (
     updated_exec_seq        bigint      NOT NULL,
     created_at              timestamptz NOT NULL DEFAULT clock_timestamp()
 );
--- attempts_one_active / attempts_one_settled are created by db.sync_guards (dropped under mutant M04)
+-- attempts_one_active / attempts_one_settled / attempts_one_active_or_settled are created by
+-- db.sync_guards (dropped under mutant M04); it also drops attempts_payment_ref_key under M05
 
 CREATE TABLE IF NOT EXISTS attempt_events (
     exec_seq   bigint      PRIMARY KEY DEFAULT nextval('exec_seq'),

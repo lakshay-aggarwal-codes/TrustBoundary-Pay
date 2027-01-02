@@ -13,6 +13,7 @@ from fastapi import APIRouter, Body, Depends, Header, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import AttemptState, UpstreamMode, WorkerMode
@@ -24,7 +25,7 @@ from tbp.contracts.models import (
     SettlementRequest,
     SettlementResponse,
 )
-from tbp.executor import admission, held, hooks
+from tbp.executor import admission, db, held, hooks
 from tbp.executor.auth import require_agent
 from tbp.executor.reservation_u1 import reserve_u1
 from tbp.executor.state import outcome_of
@@ -113,6 +114,25 @@ def _blocking_attempt(session: Session, obligation_id: str) -> Attempt | None:
     ).first()
 
 
+def _holder(session: Session, obligation_id: str) -> Attempt | None:
+    """What the database guard saw: unlike step 1, never narrowed by a held-out switch."""
+    return session.scalars(
+        select(Attempt)
+        .where(Attempt.obligation_id == obligation_id, Attempt.state.in_(_BLOCKING))
+        .order_by(Attempt.created_exec_seq.desc())
+        .limit(1)
+    ).first()
+
+
+def _lost_insert(request: Request, obligation_id: str) -> SettlementResponse:
+    """The database refused a second attempt: answer as step 1 does, with the one that holds."""
+    with Session(request.app.state.engine) as session:
+        attempt = _holder(session, obligation_id)
+        if attempt is None:
+            raise ContractError("UPSTREAM_UNAVAILABLE", "the concurrent attempt ended; retry")
+        return to_response(attempt, deduplicated=True)
+
+
 def _create_u1(
     request: Request,
     config: ExecutorConfig,
@@ -135,15 +155,13 @@ def _create_u1(
         overrides,
         request.app.state.worker.in_flight,
     )
+    if attempt_id is None:
+        return _lost_insert(request, obligation_id)
     with Session(engine) as session:
-        attempt = (
-            session.get(Attempt, attempt_id) if attempt_id else _blocking_attempt(session, obligation_id)
-        )
+        attempt = session.get(Attempt, attempt_id)
         if attempt is None:
             raise ContractError("UPSTREAM_UNAVAILABLE", "the concurrent attempt ended; retry")
-        response = to_response(attempt, deduplicated=attempt_id is None)
-    if response.deduplicated:
-        return response
+        response = to_response(attempt, deduplicated=False)
     return _await_worker(request, config, response)
 
 
@@ -155,6 +173,30 @@ def create_settlement(
 ) -> SettlementResponse:
     config: ExecutorConfig = request.app.state.config
     obligation_id, overrides = _parse(body, config.mutant)
+    try:
+        return _create(request, config, obligation_id, idempotency_key, overrides)
+    except IntegrityError as exc:  # the transaction has rolled back
+        if db.violated_constraint(exc) not in db.OBLIGATION_GUARDS:
+            raise
+        return _lost_insert(request, obligation_id)
+    except ContractError as exc:
+        if exc.details.get("constraint") == db.PAYMENT_REF_GUARD:  # pre-attempt refusal, 5.2
+            with Session(request.app.state.engine) as session, session.begin():
+                session.add(
+                    ReportedOutcome(
+                        attempt_id=None, obligation_id=obligation_id, outcome="REJECTED", reason_code=exc.code
+                    )
+                )
+        raise
+
+
+def _create(
+    request: Request,
+    config: ExecutorConfig,
+    obligation_id: str,
+    idempotency_key: str | None,
+    overrides: dict[str, Any],
+) -> SettlementResponse:
     if config.upstream_mode is UpstreamMode.U1:
         return _create_u1(request, config, obligation_id, idempotency_key, overrides)
     with Session(request.app.state.engine, expire_on_commit=False) as session, session.begin():

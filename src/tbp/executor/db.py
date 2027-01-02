@@ -6,6 +6,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine, create_engine, delete, select, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from tbp.contracts.enums import ExecutorMode, RailProfile, UpstreamMode, WorkerMode
@@ -49,18 +50,42 @@ _UNIQUE_INDEXES = (  # contract 5.5: one active attempt and one SETTLED attempt 
         "('FENCING', 'RESERVED', 'DISPATCHED', 'UNKNOWN', 'MANUAL_REVIEW')",
     ),
     ("attempts_one_settled", "attempts (obligation_id) WHERE state = 'SETTLED'"),
+    (  # D13: 5.2 step 1 at insert time; the two above alone let a new attempt join a SETTLED one
+        "attempts_one_active_or_settled",
+        "attempts (obligation_id) WHERE state IN "
+        "('FENCING', 'RESERVED', 'DISPATCHED', 'UNKNOWN', 'MANUAL_REVIEW', 'SETTLED')",
+    ),
 )
+OBLIGATION_GUARDS = frozenset(name for name, _ in _UNIQUE_INDEXES)
+PAYMENT_REF_GUARD = "attempts_payment_ref_key"
+
+
+def violated_constraint(exc: IntegrityError) -> str | None:
+    """Name of the constraint or unique index that PostgreSQL reported."""
+    diag = getattr(exc.orig, "diag", None)
+    return getattr(diag, "constraint_name", None)
 
 
 def sync_guards(engine: Engine, mutant: str | None) -> None:
     """Install the deferred INV-X triggers, or drop them under mutant M17; drop the uniqueness indexes
-    under mutant M04 (contract 9.1). Re-creating the indexes fails loudly if duplicates exist."""
+    under mutant M04 (contract 9.1) and the payment_ref constraint under mutant M05 (D18). Re-creating
+    any of them fails loudly if duplicates exist."""
     with engine.begin() as conn:
         for name, target in _UNIQUE_INDEXES:
             if mutant == "M04":
                 conn.exec_driver_sql(f"DROP INDEX IF EXISTS {name}")
             else:
                 conn.exec_driver_sql(f"CREATE UNIQUE INDEX IF NOT EXISTS {name} ON {target}")
+        ref_guard = conn.execute(
+            text("SELECT 1 FROM pg_constraint WHERE conname = :n AND conrelid = 'attempts'::regclass"),
+            {"n": PAYMENT_REF_GUARD},
+        ).first()
+        if mutant == "M05" and ref_guard:
+            conn.exec_driver_sql(f"ALTER TABLE attempts DROP CONSTRAINT {PAYMENT_REF_GUARD}")
+        elif mutant != "M05" and not ref_guard:
+            conn.exec_driver_sql(
+                f"ALTER TABLE attempts ADD CONSTRAINT {PAYMENT_REF_GUARD} UNIQUE (payment_ref)"
+            )
         for name, table, events in _GUARDS:
             found = conn.execute(text("SELECT 1 FROM pg_trigger WHERE tgname = :n"), {"n": name}).first()
             if mutant == "M17" and found:
