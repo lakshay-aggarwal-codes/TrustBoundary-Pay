@@ -21,7 +21,7 @@
           "known_invalidation": "CLEAR"
         },
         "event_kind": "DISPATCH_MARKER",
-        "exec_seq": 4,
+        "exec_seq": 5,
         "from_state": "RESERVED",
         "to_state": "DISPATCHED",
         "txid": 1001
@@ -35,7 +35,7 @@
           "replayed": false
         },
         "event_kind": "RAIL_RESPONSE",
-        "exec_seq": 5,
+        "exec_seq": 6,
         "from_state": "DISPATCHED",
         "to_state": "SETTLED",
         "txid": 1002
@@ -67,7 +67,7 @@
         "revision_digest": "sha256:fbb1d3502618568b93f504df750371b3a6e58441feb9a00bfdaf29860b77d424",
         "revision_no": 1,
         "state": "SETTLED",
-        "updated_exec_seq": 5
+        "updated_exec_seq": 6
       }
     ],
     "config": {
@@ -100,13 +100,21 @@
         "exec_seq": 2,
         "obligation_id": "obl_INV1042",
         "useq": 2
+      },
+      {
+        "applied": true,
+        "at": "2026-12-10T09:00:09Z",
+        "event_id": "evt_6377485593e7e027b8579c460e2bb990",
+        "exec_seq": 4,
+        "obligation_id": "obl_INV1042",
+        "useq": 3
       }
     ],
     "reported_outcomes": [
       {
         "at": "2026-12-10T09:00:20Z",
         "attempt_id": "att_e59e1b5442b403bd29a68b3a2dba1930",
-        "exec_seq": 6,
+        "exec_seq": 7,
         "obligation_id": "obl_INV1042",
         "outcome": "SETTLED",
         "reason_code": null

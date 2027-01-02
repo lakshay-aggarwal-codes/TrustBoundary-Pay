@@ -44,18 +44,17 @@ def test_baseline_fixtures_are_as_the_mutation_tests_assume() -> None:
     assert _codes(_load("i3_version_stale_m03.json")) == ["I3_BENEFICIARY_VERSION_STALE"]
 
 
-def test_revision_event_at_the_debit_instant_is_not_before_it() -> None:
-    """i123.py:65 Lt->LtE. An event committed at the same instant as the debit is not 'before' it."""
+def test_revision_event_timestamp_decides_nothing() -> None:
+    """D15: the sequence chain (ack before marker) decides, whatever the event's time says."""
     d = _load("i1_stale_revision_m01.json")
     _event(d, 3)["committed_at"] = DEBIT_AT
-    assert "I1_STALE_REVISION" not in _codes(d)
+    assert "I1_STALE_REVISION" in _codes(d)
 
 
-def test_beneficiary_event_at_the_debit_instant_is_not_before_it() -> None:
-    """i123.py:94 Lt->LtE (vendor_version_at)."""
+def test_beneficiary_event_timestamp_decides_nothing() -> None:
     d = _load("i3_version_stale_m03.json")
     _event(d, 3)["committed_at"] = DEBIT_AT
-    assert "I3_BENEFICIARY_VERSION_STALE" not in _codes(d)
+    assert "I3_BENEFICIARY_VERSION_STALE" in _codes(d)
 
 
 def test_a_later_event_without_a_revision_does_not_hide_the_stale_revision() -> None:
@@ -74,6 +73,7 @@ def test_executor_bound_revision_other_than_the_approved_one_is_stale() -> None:
     """i123.py:149 if->False. Upstream is at revision 1, as approved; the attempt bound revision 2."""
     d = _load("i1_stale_revision_m01.json")
     _event(d, 3)["payload"]["resulting_state"]["current_revision_no"] = 1
+    d["upstream"]["revisions"] = [r for r in d["upstream"]["revisions"] if r["revision_no"] == 1]
     assert "I1_STALE_REVISION" not in _codes(d)
     d["executor"]["attempts"][0]["revision_no"] = 2
     assert "I1_STALE_REVISION" in _codes(d)

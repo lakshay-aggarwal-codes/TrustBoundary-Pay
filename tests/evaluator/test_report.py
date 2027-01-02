@@ -39,7 +39,10 @@ SECTION_12_KEYS = {
 
 
 def _clean(name: str = "ok_revision_after_debit.json") -> dict[str, Any]:
-    return json.loads((FIX / name).read_text())
+    d = json.loads((FIX / name).read_text())
+    if name == "ok_revision_after_debit.json":  # D15: its INFO finding is not what these tests are about
+        d["scenario"]["manifest"]["expectations"]["expected_findings"] = []
+    return d
 
 
 def _bundle(d: dict[str, Any]) -> EvidenceBundle:

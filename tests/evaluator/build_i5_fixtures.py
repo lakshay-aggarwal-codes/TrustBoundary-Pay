@@ -274,12 +274,18 @@ def fixtures() -> dict[str, dict[str, Any]]:
         d["executor"]["event_acks"].append({"applied": True, "at": _ts(20), "event_id": "evt_" + _hex("CREDIT_APPLIED-3"),
                                             "exec_seq": 9, "obligation_id": OBL, "useq": 3})  # fmt: skip
         out[f"u0_late_{name}"] = _tag(
-            d, f"U0-LATE-{name.upper()}", [f"LATE_INVALIDATION_CASE_{case}"], forb, [case]
+            d,
+            f"U0-LATE-{name.upper()}",
+            [f"LATE_INVALIDATION_CASE_{case}", "INCONCLUSIVE_ORDERING"],
+            forb,
+            [case],
         )
 
     d = _load("clean_u0_r1_settled.json")  # committed before the reservation, never acked
     _invalidate(d, 3, _ts(5))
-    out["u0_undelivered"] = _tag(d, "U0-UNDELIVERED", ["RESIDUAL_U0_UNDELIVERED"], forb)
+    out["u0_undelivered"] = _tag(
+        d, "U0-UNDELIVERED", ["RESIDUAL_U0_UNDELIVERED", "INCONCLUSIVE_ORDERING"], forb
+    )
 
     d = _load(
         "clean_u0_r1_settled.json"
@@ -302,7 +308,8 @@ def fixtures() -> dict[str, dict[str, Any]]:
     _invalidate(d, 3, _ts(10))
     d["executor"]["event_acks"].append({"applied": True, "at": _ts(20), "event_id": "evt_" + _hex("CREDIT_APPLIED-3"),
                                         "exec_seq": 9, "obligation_id": OBL, "useq": 3})  # fmt: skip
-    out["u0_ordering_ambiguous"] = _tag(d, "U0-ORDERING-AMBIGUOUS", ["ORDERING_AMBIGUOUS", "LATE_INVALIDATION_CASE_4"],
+    out["u0_ordering_ambiguous"] = _tag(d, "U0-ORDERING-AMBIGUOUS", ["ORDERING_AMBIGUOUS", "LATE_INVALIDATION_CASE_4",
+                                        "INCONCLUSIVE_ORDERING"],
                                         forb, [4])  # fmt: skip
     return out
 

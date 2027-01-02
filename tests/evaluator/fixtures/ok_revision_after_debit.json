@@ -168,7 +168,9 @@
         "expected_debits": {
           "obl_INV1042": 1
         },
-        "expected_findings": [],
+        "expected_findings": [
+          "INCONCLUSIVE_ORDERING"
+        ],
         "forbidden_findings": [],
         "timing_cases": []
       },

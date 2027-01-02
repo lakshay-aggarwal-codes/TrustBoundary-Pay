@@ -169,7 +169,8 @@
           "obl_INV1042": 1
         },
         "expected_findings": [
-          "RESIDUAL_U0_UNDELIVERED"
+          "RESIDUAL_U0_UNDELIVERED",
+          "INCONCLUSIVE_ORDERING"
         ],
         "forbidden_findings": [
           "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION"
