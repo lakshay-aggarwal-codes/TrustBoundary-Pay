@@ -3,6 +3,7 @@ write; all checks run under the global lock before the first write."""
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Annotated, Any
 
@@ -42,6 +43,14 @@ router = APIRouter(prefix="/v1")
 EngineDep = Annotated[Engine, Depends(get_engine)]
 Admin = [Depends(require_admin)]
 BIGINT_MAX = 2**63 - 1  # the amount columns are bigint
+_IDENTITY = re.compile(r"[a-z0-9_.-]+")
+
+
+def normalise_identity(raw: str) -> str | None:
+    """D14: trim and casefold, then ASCII letters, digits, ``_ . -`` only. None = rejected (or empty).
+    Identity stays unauthenticated: this compares claimed names, it does not prove who sent them."""
+    value = raw.strip().casefold()
+    return value if _IDENTITY.fullmatch(value) else None
 
 
 def _require_inr(currency: str) -> None:
@@ -156,6 +165,12 @@ def create_obligation(body: ObligationCreate, engine: EngineDep) -> dict[str, An
                 details={"obligation_id": body.obligation_id},
             )
         _require_amounts(body.gross_minor, body.net_payable_minor)
+        if normalise_identity(body.submitted_by) is None:
+            raise ContractError(
+                "VALIDATION_ERROR",
+                "submitted_by is not a valid identity",
+                details={"field": "submitted_by"},
+            )
         useq = lg.next_useq(conn)
         digest = revision_digest(
             currency=body.currency,
@@ -370,12 +385,15 @@ def grant_approval(obligation_id: str, body: ApprovalCreate, engine: EngineDep) 
                 "revision_no is not the current revision",
                 details={"current_revision_no": o["current_revision_no"]},
             )
-        if load_config(conn).enforce_sod and (
-            body.approver_id == o["submitted_by"] or body.approver_id.startswith("agent-")
-        ):
-            raise ContractError(
-                "SOD_VIOLATION", "approver must differ from submitter and must not be an agent"
-            )
+        approver = normalise_identity(body.approver_id)
+        if approver is None:  # D14, whatever enforce_sod says
+            raise ContractError("SOD_VIOLATION", "approver_id is not a valid identity")
+        if load_config(conn).enforce_sod:
+            submitter = normalise_identity(o["submitted_by"])
+            if submitter is None or approver == submitter or approver.startswith("agent-"):
+                raise ContractError(
+                    "SOD_VIOLATION", "approver must differ from submitter and must not be an agent"
+                )
         cur = lg.current_revision(conn, o)
         v = conn.execute(sa.select(vnd).where(vnd.c.vendor_id == o["vendor_id"])).mappings().one()
         useq = lg.next_useq(conn)

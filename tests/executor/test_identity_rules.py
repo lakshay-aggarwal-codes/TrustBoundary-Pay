@@ -5,12 +5,15 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+import test_executor_manual as manual_tests
 from test_executor_admission import approval, projection
 from test_executor_dispatch import CONTROL
-from test_executor_manual import World, code, world  # noqa: F401  (pytest fixture)
+from test_executor_manual import World, code
 
 from tbp.contracts.models import Mutant
 from tbp.executor import admission
+
+world = manual_tests.world  # the PostgreSQL fixture of the manual-review tests
 
 # report_verifier_final.md V2: submitter "sub_01"
 SELF = ["SUB_01", " sub_01", "sub_01 "]

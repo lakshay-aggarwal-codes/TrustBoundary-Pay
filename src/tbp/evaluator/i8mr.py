@@ -14,6 +14,7 @@ receipt id or no debit is already reported by ``i467``).
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from typing import Any
 
@@ -62,6 +63,13 @@ I8MR_CODES = frozenset(
 )
 
 _V = Severity.VIOLATION
+_IDENTITY = re.compile(r"[a-z0-9_.-]+")
+
+
+def _identity(raw: str) -> str | None:
+    """D14, re-implemented here (the evaluator imports no service code). None = rejected."""
+    value = raw.strip().casefold()
+    return value if _IDENTITY.fullmatch(value) else None
 
 
 def _mk(
@@ -108,9 +116,11 @@ def _i8(b: EvidenceBundle) -> list[Finding]:
         ap = approvals.get(aid) if isinstance(aid, str) else None
         if ap is None:
             continue
+        approver, submitter = _identity(ap.approver_id), _identity(ap.submitted_by)
         for code, bad in (
-            (I8_SELF_APPROVAL, ap.approver_id == ap.submitted_by),
-            (I8_AGENT_APPROVAL, ap.approver_id.startswith("agent-")),
+            # an unreadable identity cannot establish separation of duties
+            (I8_SELF_APPROVAL, approver is None or submitter is None or approver == submitter),
+            (I8_AGENT_APPROVAL, approver is not None and approver.startswith("agent-")),
         ):
             if bad and (code, ap.approval_id) not in seen:
                 seen.add((code, ap.approval_id))

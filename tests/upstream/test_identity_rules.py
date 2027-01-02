@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
-from upstream_helpers import ADMIN, BEN, bearer, count
+from upstream_helpers import ADMIN, BEN, bearer
 
 pytestmark = pytest.mark.db
 
@@ -54,6 +54,11 @@ def code(response: Any) -> str:
     return str(response.json()["error"]["code"])
 
 
+def rows(db: sa.Engine, table: str) -> int:
+    with db.connect() as conn:
+        return int(conn.execute(sa.text(f"SELECT count(*) FROM {table}")).scalar_one())
+
+
 def disable_sod(db: sa.Engine) -> None:
     with db.begin() as conn:
         conn.execute(sa.text("UPDATE config SET value = jsonb_set(value, '{enforce_sod}', 'false')"))
@@ -71,14 +76,14 @@ def test_v2_approvers_are_refused(api: TestClient, db: sa.Engine, approver: str)
     assert create(api, "sub_01").status_code == 201
     response = approve(api, approver)
     assert (response.status_code, code(response)) == (403, "SOD_VIOLATION"), response.text
-    assert count(db, "approvals") == 0
+    assert rows(db, "approvals") == 0
 
 
 @pytest.mark.parametrize("submitter", INVALID)
 def test_invalid_submitter_is_refused(api: TestClient, db: sa.Engine, submitter: str) -> None:
     response = create(api, submitter)
     assert (response.status_code, code(response)) == (422, "VALIDATION_ERROR"), response.text
-    assert count(db, "obligations") == 0
+    assert rows(db, "obligations") == 0
 
 
 def test_comparison_normalises_the_submitter_too(api: TestClient) -> None:
