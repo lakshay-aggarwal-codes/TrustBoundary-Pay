@@ -12,7 +12,7 @@ from tbp.rail.app import create_app
 def main() -> None:
     uvicorn.run(
         create_app(),
-        host=os.environ.get("TBP_RAIL_BIND", "0.0.0.0"),
+        host=os.environ.get("TBP_RAIL_BIND", "127.0.0.1"),
         port=int(os.environ.get("TBP_RAIL_PORT", "8002")),
         log_level="info",
     )

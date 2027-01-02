@@ -48,6 +48,7 @@ services:
       TBP_PG_HOST: postgres
       TBP_PG_PORT: "5432"
       TBP_UPSTREAM_DB_PASSWORD: ${TBP_UPSTREAM_DB_PASSWORD:?run make env}
+      TBP_UPSTREAM_BIND: 0.0.0.0
       UPSTREAM_ADMIN_TOKEN: ${UPSTREAM_ADMIN_TOKEN:?run make env}
       UPSTREAM_EXECUTOR_TOKEN: ${UPSTREAM_EXECUTOR_TOKEN:?run make env}
       UPSTREAM_PUSH_TOKEN: ${UPSTREAM_PUSH_TOKEN:?run make env}
@@ -67,6 +68,7 @@ services:
       TBP_PG_HOST: postgres
       TBP_PG_PORT: "5432"
       TBP_RAIL_DB_PASSWORD: ${TBP_RAIL_DB_PASSWORD:?run make env}
+      TBP_RAIL_BIND: 0.0.0.0
       RAIL_API_TOKEN: ${RAIL_API_TOKEN:?run make env}
       RAIL_CONTROL_TOKEN: ${RAIL_CONTROL_TOKEN:?run make env}
     ports:
@@ -85,6 +87,7 @@ services:
       TBP_PG_HOST: postgres
       TBP_PG_PORT: "5432"
       TBP_EXECUTOR_DB_PASSWORD: ${TBP_EXECUTOR_DB_PASSWORD:?run make env}
+      TBP_EXECUTOR_BIND: 0.0.0.0
       AGENT_TOKEN: ${AGENT_TOKEN:?run make env}
       EXECUTOR_CONTROL_TOKEN: ${EXECUTOR_CONTROL_TOKEN:?run make env}
       UPSTREAM_EXECUTOR_TOKEN: ${UPSTREAM_EXECUTOR_TOKEN:?run make env}
