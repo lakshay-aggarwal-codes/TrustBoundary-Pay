@@ -37,3 +37,37 @@ Date: 2026-12-11. Written against `ARCHITECTURE_V1.md` (469 lines, SHA-256 `4480
 - Finding `details` field, health `config` key name, `TBP_PG_PASSWORD` credential model, `results/disagreements.md` carve-out, registry file naming in the contract (Agent B G-1, G-2, G-6, G-8, G-9). T0 records choices in `handoff/T0.md`.
 - `tests/mutation/**` and demo-script ownership (Arch §13.3).
 - Session-count wording (four slots including the coordinator is used).
+
+## Owner rulings Q1-Q5 and D13-D26 (recorded 2027-01-02)
+
+**Every item in this section is an owner interpretation, not contract text.** The frozen `contracts/CONTRACT.md` is not modified and no `contract-v1.N` is issued. Precedence: frozen contract > these rulings > architecture > task cards. D21 to D26 were approved by the owner on 2027-01-02. This section records decisions; it is not evidence that any of them has been tested or reviewed.
+
+| ID | Owner interpretation |
+|---|---|
+| Q1 | Contract §11.4 applies to I3 and to the I1 revision check. |
+| Q2 | An executor acknowledgement before the dispatch marker is ordering evidence, reported as the executor's own record. Without an acknowledgement or an `observed_useq` chain there is no ordering. |
+| Q3 | The D12 safeguards compare sequence numbers, never timestamps. |
+| Q4 | Where order cannot be established, no violation is invented: assurance is INCONCLUSIVE, excluded from pass totals and counted separately. The §11.3 verdict rule is unchanged. |
+| Q5 | Q1 to Q4 cover I1. |
+| D13 | At most one active attempt and at most one SETTLED attempt per obligation, enforced in one database constraint at insert. A new attempt is allowed after REJECTED or CANCELLED. |
+| D14 | Identities are trimmed and casefolded, then accepted only if they consist of ASCII letters, digits and `_ . -`; empty is rejected. Identity stays unauthenticated and is documented as such. |
+| D15 | I1, I3 and U0 I5 report a violation only when a sequence chain puts the invalidation before the debit. Otherwise the result is INCONCLUSIVE. |
+| D16 | The beneficiary version is placed from the debited approval's snapshot. An unplaceable version is INCONCLUSIVE (refined by D26). |
+| D17 | The manifest's case label is used only when the evidence holds an invalidation and a case was computed. |
+| D18 | `payment_ref` uniqueness is dropped under mutant M05 only. M05 is reported as not detected until a valid rerun detects it. |
+| D19 | Every published number is regenerated from one final commit. No figure is copied by hand. |
+| D20 | Remaining findings are handled by priority: first evidence trust, vacuous refusal, demo reset and blind-oracle shape; then dangling references, strict parsing, the rail test and binding. Duplicates, concurrency rejections, redelivery, quiescence and the acknowledged-then-paid window are documented only. Mandatory work is never compromised for stretch work. |
+| D21 | The combined uniqueness index (`attempts_one_active_or_settled`) is accepted. It is stricter than contract §5.5, does not conflict with it and enforces §5.2. |
+| D22 | Timestamps are used only to attribute a debit to a marker. |
+| D23 | Under held-out H03 the combined index is not created. |
+| D24 | `VALIDATION_ERROR` and `REF_PAYLOAD_MISMATCH` are accepted. |
+| D25 | The oracle difference caused by D15 is recorded. |
+| D26 | Contradictory beneficiary evidence is a violation. A version that appears in no history row is also a violation. |
+
+## R-10 to R-13
+
+- **R-10: proposal text only, no adoption record.** `docs/plan/rulings/R-10_proposal.md` is marked PROPOSED. Its section 8 draft is reproduced below. The repository implements this draft (`docker/postgres/`, `src/tbp/adversary/journal.py`), but this section does not adopt it; that needs the owner's confirmation.
+
+  > R-10 (F-03). The scenario driver reads the receipt of a rail debit from `rail_db`, as `tbp_obs_ro`, from schema `evidence` only. The role keeps `default_transaction_read_only = on`, gains no access to `public` in any database and none to `upstream_db`. R-02 is amended: the role is still held only by the scenario driver process and never by `AgentClient`; its reach is `executor_db` lock state and the rail evidence views. `selftest.sh` proves the grant and its limits. The README limitation is updated to match. Bootstrap changes take effect after `make reset-hard`.
+
+- **R-11, R-12, R-13: missing.** No text for them was found in the repository, so none is recorded here.
