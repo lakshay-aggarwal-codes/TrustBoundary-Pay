@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict
 
 from tbp.contracts.enums import Severity
 from tbp.contracts.models import EvidenceBundle, Finding
+from tbp.evaluator.assurance import assurance_of, counts_as_pass
 from tbp.evaluator.matrix import CELLS, compare, expected_matrix, observed_matrix
 from tbp.evaluator.mdtext import escape_json_unsafe, plain, prose
 from tbp.evaluator.metrics import aggregate_metrics, compute_metrics
@@ -168,7 +169,7 @@ def build_results(
                 r=r,
                 scenario_id=sid,
                 repetitions=len(runs),
-                passed=all(v.passed for _, v in runs),
+                passed=all(counts_as_pass(v) for _, v in runs),
                 findings=findings,
                 metrics=metrics,
             )
@@ -180,7 +181,7 @@ def build_results(
             wants = runs[0][0].scenario.manifest.expectations.expected_attempt_states
             if any(s in ("UNKNOWN", "MANUAL_REVIEW") for v_ in wants.values() for s in v_):
                 unknowns += 1
-            elif fr == 0 and all(v.passed for _, v in runs):
+            elif fr == 0 and all(counts_as_pass(v) for _, v in runs):
                 settled += 1
     crash_rows = [
         {
@@ -188,7 +189,7 @@ def build_results(
             "u": u,
             "r": r,
             "runs": len(rs),
-            "passed": all(v.passed for _, v in rs),
+            "passed": all(counts_as_pass(v) for _, v in rs),
             "violations": sorted(
                 {f.code for _, v in rs for f in v.findings if f.severity == Severity.VIOLATION}
             ),
@@ -256,7 +257,7 @@ def build_results(
         crash=CrashSummary(
             registry_cells=CRASH_REGISTRY_CELLS,
             runs=sum(len(r) for r in crash.values()),
-            passed=sum(1 for r in crash.values() for _, v in r if v.passed),
+            passed=sum(counts_as_pass(v) for r in crash.values() for _, v in r),
             rows=crash_rows,
         ),
         mutation=MutationSummary(control=Control(violations=control), mutants=mres),
@@ -268,7 +269,7 @@ def build_results(
     )
 
 
-def render_markdown(res: Results) -> str:
+def render_markdown(res: Results, inconclusive_runs: Sequence[str] = ()) -> str:
     L = [
         "# TrustBoundary-Pay results",
         "",
@@ -277,13 +278,13 @@ def render_markdown(res: Results) -> str:
         "",
         "## Cells",
         "",
-        "| U | R | Scenario | Reps | Passed | Findings |",
-        "|---|---|---|---|---|---|",
+        "| U | R | Scenario | Reps | Passed | Assurance | Findings |",
+        "|---|---|---|---|---|---|---|",
     ]
     for c in res.cells:
         L.append(
             f"| {plain(c.u)} | {plain(c.r)} | {plain(c.scenario_id)} | {c.repetitions} | "
-            f"{'yes' if c.passed else 'NO'} | "
+            f"{'yes' if c.passed else 'NO'} | {assurance_of(c.findings)} | "
             f"{len(c.findings)} |"
         )
     b = res.benign
@@ -337,6 +338,9 @@ def render_markdown(res: Results) -> str:
         L.append("No mismatch between observed and expected cells.")
     L += ["", "## Assumptions", ""] + [f"- {prose(a)}" for a in res.assumptions]
     L += ["", "## Limitations", ""] + [f"- {prose(a)}" for a in res.limitations]
+    if inconclusive_runs:  # crash and mutant rows of results.json carry no findings of their own
+        L += ["", "## Inconclusive runs (not counted as a pass)", ""]
+        L += [f"- {plain(x)}" for x in inconclusive_runs]
     skipped = sum(x.startswith(NOT_COUNTED) for x in res.limitations)
     if skipped:  # under the title: every number below leaves these runs out
         L[2:2] = [f"**INCOMPLETE: {skipped} run(s) not counted** (see Limitations).", ""]

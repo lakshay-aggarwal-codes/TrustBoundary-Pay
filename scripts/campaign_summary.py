@@ -15,7 +15,7 @@ from pathlib import Path
 from tbp.evaluator.mdtext import plain, prose
 
 
-def build(rec: dict, disagreements: Path) -> str:
+def build(rec: dict, disagreements: Path, assured: dict | None = None) -> str:
     lines = [
         f"# Campaign summary: {plain(rec['campaign_id'])} ({plain(rec['mode'])})",
         "",
@@ -40,6 +40,20 @@ def build(rec: dict, disagreements: Path) -> str:
     lines += [
         f"- {plain(r['name'])}: {plain(r['numerator'])} / {plain(r['denominator'])}" for r in rec["ratios"]
     ]
+    lines += ["", "## Assurance", ""]
+    if assured is None:
+        lines.append("assurance.json is MISSING: no run here is shown to be conclusive.")
+    else:
+        t = assured["totals"]
+        lines.append(
+            f"- runs {plain(t['runs'])}: passed {plain(t['passed'])}, failed {plain(t['failed'])}, "
+            f"INCONCLUSIVE {plain(t['inconclusive'])} (not counted as a pass)"
+        )
+        lines += [
+            f"  - {plain(x['run'])}: {', '.join(plain(c) for c in x['codes'])}"
+            for x in assured["runs"]
+            if x["assurance"] == "INCONCLUSIVE"
+        ]
     by = {"detected": [], "missed": [], "other": []}
     for m in rec["mutants"]:
         by["detected" if m["detected"] is True else "missed" if m["detected"] is False else "other"].append(m)
@@ -81,7 +95,10 @@ def main(argv: list[str] | None = None) -> int:
     if not src.is_file():
         sys.stderr.write(f"missing {src}; run scripts/run_reduced_campaign.sh first\n")
         return 2
-    (a.results / "SUMMARY.md").write_text(build(json.loads(src.read_text()), a.results / "disagreements.md"))
+    path = a.results / "assurance.json"
+    assured = json.loads(path.read_text()) if path.is_file() else None
+    text = build(json.loads(src.read_text()), a.results / "disagreements.md", assured)
+    (a.results / "SUMMARY.md").write_text(text)
     sys.stdout.write(f"wrote {a.results / 'SUMMARY.md'}\n")
     return 0
 

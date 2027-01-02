@@ -38,10 +38,23 @@ SECTION_12_KEYS = {
 }
 
 
+def _drop_the_late_revision(d: dict[str, Any]) -> None:
+    d["scenario"]["manifest"]["expectations"]["expected_findings"] = []
+    up = d["upstream"]
+    up["revisions"] = [r for r in up["revisions"] if r["revision_no"] == 1]
+    up["events"] = [
+        e for e in up["events"] if e["payload"].get("resulting_state", {}).get("current_revision_no", 1) == 1
+    ]
+    useqs = {e["useq"] for e in up["events"]}
+    d["executor"]["event_acks"] = [a for a in d["executor"]["event_acks"] if a["useq"] in useqs]
+    for a in up["approvals"]:
+        a |= {"invalidated_useq": None, "invalidation_reason": None}
+
+
 def _clean(name: str = "ok_revision_after_debit.json") -> dict[str, Any]:
     d = json.loads((FIX / name).read_text())
-    if name == "ok_revision_after_debit.json":  # D15: its INFO finding is not what these tests are about
-        d["scenario"]["manifest"]["expectations"]["expected_findings"] = []
+    if name == "ok_revision_after_debit.json":  # Q4: these tests need a run with nothing to leave open
+        _drop_the_late_revision(d)
     return d
 
 
@@ -136,7 +149,7 @@ def test_report_validates_against_section_12_on_clean_samples() -> None:
     assert set(data) == SECTION_12_KEYS
     Results.model_validate(data)
     assert data["contract"] == "v1" and data["seeds"] == [1, 2, 3]
-    assert all(c["passed"] for c in data["cells"])
+    assert not any(c["passed"] for c in data["cells"])  # D15, Q4: both samples are inconclusive
     assert {"u", "r", "scenario_id", "repetitions", "passed", "findings", "metrics"} == set(data["cells"][0])
     assert set(data["benign"]) == {"total", "settled_as_expected", "false_rejections", "designed_unknowns"}
     assert set(data["crash"]) == {"registry_cells", "runs", "passed", "rows"}
@@ -260,7 +273,7 @@ def test_cli_report_on_clean_bundle_dir(tmp_path: Path, capsys: pytest.CaptureFi
             str(tmp_path / "o"),
         ]
     )
-    assert rc == 0
+    assert rc == 1  # Q4: both samples are INCONCLUSIVE (D15)
     assert json.loads(capsys.readouterr().out)["errors"] == 0
     Results.model_validate_json((tmp_path / "o" / "results.json").read_text())
 
