@@ -22,6 +22,7 @@ from tbp.contracts.models import (
     StatementEntry,
 )
 from tbp.executor import fences, hooks, state
+from tbp.executor.admission import normalise_identity
 from tbp.executor.rail_client import RailAnswer
 from tbp.executor.recover import Reconciler
 from tbp.executor.tables import Attempt, AttemptEvent, ResolutionIntent
@@ -174,8 +175,8 @@ class Resolver:
         attempt = self._load(attempt_id)
         if attempt.state != S.MANUAL_REVIEW.value:
             raise ContractError("NOT_IN_MANUAL_REVIEW", "the attempt is not in manual review")
-        if not request.operator or not request.note:
-            raise ContractError("VALIDATION_ERROR", "operator and note must not be empty")
+        if normalise_identity(request.operator) is None or not request.note:
+            raise ContractError("VALIDATION_ERROR", "operator must be valid and note not empty")
         config = self.config
         who = {"mode": "REVERIFY", "operator": request.operator, "note": request.note}
         if config.rail_profile is RailProfile.R0 or attempt.amount_minor is None:
@@ -253,8 +254,8 @@ class Resolver:
             return self._idempotent(attempt, intent, fingerprint)
         if attempt.state != S.MANUAL_REVIEW.value:
             raise ContractError("NOT_IN_MANUAL_REVIEW", "the attempt is not in manual review")
-        if not request.operator or not request.note:
-            raise ContractError("VALIDATION_ERROR", "operator and note must not be empty")
+        if normalise_identity(request.operator) is None or not request.note:
+            raise ContractError("VALIDATION_ERROR", "operator must be valid and note not empty")
 
         who = {
             "mode": "RESOLVE",
@@ -263,6 +264,8 @@ class Resolver:
             "note": request.note,
         }
         wanted = S(resolution)
+        if wanted is not S.SETTLED:  # no dual-control gate follows, so check a supplied name here
+            self._require_readable_second(request)
         if self._never_sent(attempt_id):  # V-LOCAL
             if wanted is not S.CANCELLED:
                 self._refuse(attempt_id, "EVIDENCE_CONFLICT", resolution)
@@ -273,6 +276,7 @@ class Resolver:
             if status in _RAIL_FINAL:
                 if _RAIL_FINAL[status] is not wanted:
                     self._refuse(attempt_id, "EVIDENCE_CONFLICT", resolution)
+                self._require_readable_second(request)
                 return self._rail_exit(attempt_id, kind, status, receipt, who)
 
         attested = {**who, "evidence_kind": "STATEMENT_ENTRY", "statement_ref": statement_ref}
@@ -307,6 +311,12 @@ class Resolver:
                 raise ContractError("RESOLUTION_INTENT_OPEN", "another intent is open") from exc
         return self._finish_intent(cid, "REQUEST", override)
 
+    @staticmethod
+    def _require_readable_second(request: ResolveRequest) -> None:
+        second = request.second_operator
+        if second is not None and normalise_identity(second) is None:
+            raise ContractError("VALIDATION_ERROR", "second_operator is not a valid identity")
+
     def _idempotent(self, attempt: Attempt, intent: ResolutionIntent, fingerprint: str) -> dict[str, Any]:
         if intent.request_fingerprint != fingerprint and self.config.mutant != "M18":
             raise ContractError(
@@ -329,8 +339,15 @@ class Resolver:
         )
         if not complete:
             self._refuse(attempt.attempt_id, "ATTESTATION_INCOMPLETE", "SETTLED")
-        first, second = request.operator, request.second_operator
-        if not second or second == first or first.startswith("agent-") or second.startswith("agent-"):
+        first = normalise_identity(request.operator)
+        second = normalise_identity(request.second_operator or "")
+        if (
+            first is None
+            or second is None
+            or second == first
+            or first.startswith("agent-")
+            or second.startswith("agent-")
+        ):
             self._refuse(attempt.attempt_id, "DUAL_CONTROL_REQUIRED", "SETTLED")
 
     def _receipt_bound_elsewhere(self, attempt_id: str, receipt_id: str) -> bool:

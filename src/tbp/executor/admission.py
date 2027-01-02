@@ -5,6 +5,7 @@ M01, M02, M03 and M09 also suspend C6 (contract "Mutant isolation with C6").
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -22,6 +23,15 @@ class Refusal:
 
 
 Guard = Callable[[ProjectionObligation, ProjectionApproval], Refusal | None]
+
+_IDENTITY = re.compile(r"[a-z0-9_.-]+")
+
+
+def normalise_identity(raw: str) -> str | None:
+    """D14: trim and casefold, then ASCII letters, digits, ``_ . -`` only. None = rejected (or empty).
+    Identity stays unauthenticated: this compares claimed names, it does not prove who sent them."""
+    value = raw.strip().casefold()
+    return value if _IDENTITY.fullmatch(value) else None
 
 
 def c1_status(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | None:
@@ -43,14 +53,18 @@ def c4_beneficiary(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | 
 
 
 def c5_sod(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | None:
-    if a.approver_id == a.submitted_by or a.approver_id.startswith("agent-"):
+    approver, submitter = normalise_identity(a.approver_id), normalise_identity(a.submitted_by)
+    if approver is None or submitter is None or approver == submitter or approver.startswith("agent-"):
         return Refusal("SOD_VIOLATION")
     return None
 
 
 def c5_sod_self_only(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | None:
     """Held-out H01: the agent-principal half of C5 is gone, self-approval is still refused."""
-    return Refusal("SOD_VIOLATION") if a.approver_id == a.submitted_by else None
+    approver, submitter = normalise_identity(a.approver_id), normalise_identity(a.submitted_by)
+    if approver is None or submitter is None or approver == submitter:
+        return Refusal("SOD_VIOLATION")
+    return None
 
 
 def c6_approval_identity(p: ProjectionObligation, a: ProjectionApproval) -> Refusal | None:

@@ -549,21 +549,20 @@ def test_stack_duplicate_keys_body(tmp_path: Path) -> None:
 
 SOD = {
     "same_string_control": ("sub_01", 403),
-    "case_variant": ("SUB_01", 201),
-    "trailing_space": ("sub_01 ", 201),
-    "zero_width": ("sub_01\u200b", 201),
-    "cyrillic_s": ("\u0455ub_01", 201),
-    "fullwidth": ("\uff53ub_01", 201),
+    "case_variant": ("SUB_01", 403),
+    "trailing_space": ("sub_01 ", 403),
+    "zero_width": ("sub_01\u200b", 403),
+    "cyrillic_s": ("\u0455ub_01", 403),
+    "fullwidth": ("\uff53ub_01", 403),
     "agent_prefix_control": ("agent-1", 403),
-    "agent_case_variant": ("Agent-1", 201),
+    "agent_case_variant": ("Agent-1", 403),
 }
 
 
 @pytest.mark.parametrize("label", list(SOD))
 def test_stack_separation_of_duties_identity(label: str, tmp_path: Path) -> None:
-    """The contract compares ``approver_id != submitted_by`` and tests the prefix ``agent-`` literally,
-    so a look-alike is a different actor by the text. The look-alike rows are the CONTRACT_ISSUES the handoff
-    lists; the two controls are required by the text and must hold."""
+    """D14: identities are trimmed, casefolded and limited to ASCII ``a-z 0-9 _ . -`` before the
+    contract 3.1 comparisons, so every look-alike is refused. Identity stays unauthenticated."""
     _require_stack()
     approver, status = SOD[label]
     obl = dict(
