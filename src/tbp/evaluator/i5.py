@@ -17,7 +17,7 @@ Interpretations the contract leaves open (logged in handoff/T3.md):
   committed at or after the reservation (``attempt.created_at``); it is not emitted for an attempt that
   already has ``I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`` ("not this code", rule 3). Case 3: before the first
   marker; case 4: at or after it and before the first debit (or no debit); case 5: at or after the first
-  debit. If the manifest's ``timing_cases`` is non-empty and differs from the computed set, the manifest wins
+  debit. A computed case that differs from a non-empty manifest ``timing_cases`` loses to the manifest
   and ``ORDERING_AMBIGUOUS`` (INFO) is emitted once (section 11.4).
 * The ``Finding`` model has no ``details`` field, so ``details.reason`` of ``I5_OBSERVATION_MISSING`` is
   carried as an evidence ref ``details.reason=<REASON>`` and in the message.
@@ -422,7 +422,7 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
 
     computed = {c for c, _, _ in labels.values()}
     expected = set(bundle.scenario.manifest.expectations.timing_cases)
-    use_manifest = bool(expected) and computed != expected
+    use_manifest = bool(computed and expected) and computed != expected  # D17: nothing computed, no label
     if use_manifest:
         add(
             ORDERING_AMBIGUOUS,
