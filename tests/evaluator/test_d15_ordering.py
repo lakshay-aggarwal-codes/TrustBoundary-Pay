@@ -93,3 +93,26 @@ def test_settlement_record_with_a_lower_useq_proves_after(case: str) -> None:
     up["events"].append(record)
     assert code not in _codes(d)
     assert UNPROVEN not in _codes(d)
+
+
+def _replayed_after_ack(replay_at: str) -> dict[str, Any]:
+    """First marker (exec_seq 5), then the ack (7), then an R1 replay marker (8)."""
+    d = _load("i5/u0_dispatched_after_ack.json")
+    d["executor"]["event_acks"][-1]["exec_seq"] = 7
+    rows = d["executor"]["attempt_events"]
+    marker, response = rows[1], rows[2]
+    detail = {"action": "R1_REPLAY", "n": 1, "known_invalidation": "CLEAR", "fence_observation": None}
+    replay = dict(marker, event_kind="RECOVERY", detail=detail, exec_seq=8, at=replay_at)
+    response["exec_seq"] = 9
+    rows.insert(2, replay)
+    return d
+
+
+def test_d22_debit_attributed_to_a_replay_after_the_ack_is_a_violation() -> None:
+    codes = _codes(_replayed_after_ack("2026-12-10T09:00:12Z"))  # debit is at 09:00:13
+    assert "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION" in codes
+
+
+def test_d22_debit_before_the_replay_stays_with_the_first_marker() -> None:
+    codes = _codes(_replayed_after_ack("2026-12-10T09:00:14Z"))
+    assert "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION" not in codes

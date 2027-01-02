@@ -59,3 +59,11 @@ def test_a_version_effective_after_the_grant_is_inconclusive() -> None:
     d = _v3_sequence()
     d["upstream"]["vendor_beneficiary_history"][-1]["effective_useq"] = 12
     assert [f.code for f in _findings(d)] == [UNPLACED]
+
+
+def test_d26_an_account_no_row_of_the_claimed_version_holds_is_a_violation() -> None:
+    d = _v3_sequence()
+    row = d["upstream"]["vendor_beneficiary_history"][-1]
+    row["beneficiary"] = {**row["beneficiary"], "account_number": "000999999999"}
+    (f,) = _findings(d)
+    assert (f.code, f.severity) == (STALE, Severity.VIOLATION)

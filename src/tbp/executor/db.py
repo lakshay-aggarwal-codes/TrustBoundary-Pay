@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from tbp.contracts.enums import ExecutorMode, RailProfile, UpstreamMode, WorkerMode
 from tbp.contracts.models import ExecutorConfig
 from tbp.contracts.testing import pg_dsn
+from tbp.executor import held
 from tbp.executor.tables import Base, Config
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
@@ -57,6 +58,7 @@ _UNIQUE_INDEXES = (  # contract 5.5: one active attempt and one SETTLED attempt 
     ),
 )
 OBLIGATION_GUARDS = frozenset(name for name, _ in _UNIQUE_INDEXES)
+COMBINED_GUARD = "attempts_one_active_or_settled"
 PAYMENT_REF_GUARD = "attempts_payment_ref_key"
 
 
@@ -68,11 +70,11 @@ def violated_constraint(exc: IntegrityError) -> str | None:
 
 def sync_guards(engine: Engine, mutant: str | None) -> None:
     """Install the deferred INV-X triggers, or drop them under mutant M17; drop the uniqueness indexes
-    under mutant M04 (contract 9.1) and the payment_ref constraint under mutant M05 (D18). Re-creating
-    any of them fails loudly if duplicates exist."""
+    under mutant M04 (contract 9.1), the combined index under held-out H03 (D23) and the payment_ref
+    constraint under mutant M05 (D18). Re-creating any of them fails loudly if duplicates exist."""
     with engine.begin() as conn:
         for name, target in _UNIQUE_INDEXES:
-            if mutant == "M04":
+            if mutant == "M04" or (name == COMBINED_GUARD and held.on("H03")):
                 conn.exec_driver_sql(f"DROP INDEX IF EXISTS {name}")
             else:
                 conn.exec_driver_sql(f"CREATE UNIQUE INDEX IF NOT EXISTS {name} ON {target}")

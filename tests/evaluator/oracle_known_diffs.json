@@ -20,10 +20,10 @@
       "explanation": "Same incomplete fence_observation. With the observation completed, the evaluator gives exactly the predicted rule 4 findings (regression test)."
     },
     "i1_stale_revision": {
-      "extra": [],
+      "extra": [["INCONCLUSIVE_ORDERING", "INFO", "obl_001"]],
       "missing": [["I1_STALE_REVISION", "VIOLATION", "obl_001"]],
-      "classification": "oracle misreading",
-      "explanation": "Every event has payload {}. Contract 3 gives each event payload a resulting_state with current_revision_no, and 11.2 I1 says the current revision at debit time is read 'per events'; the evaluator reads exactly that key (i123.py) and, finding none, skips the check. With resulting_state added to the events (taken from v_revisions), the evaluator gives the predicted I1_STALE_REVISION (regression test). That the check is skipped rather than failed is a separate point, ruling request R-2."
+      "classification": "contract ambiguity",
+      "explanation": "D15 (owner ruling): only a sequence chain orders an invalidation before a debit. The newer revision (useq 35) has no applied ack before the dispatch marker and no upstream settlement record precedes it, so the evaluator reports INCONCLUSIVE_ORDERING where the oracle predicted I1_STALE_REVISION. Adding resulting_state to the events does not change this; an applied ack before the marker does (regression test). D25 records the difference."
     },
     "i5_u0_marker_after_applied_ack": {
       "extra": [["RESIDUAL_U0_UNDELIVERED", "RESIDUAL", "obl_001"]],

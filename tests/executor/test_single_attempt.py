@@ -29,6 +29,7 @@ from tbp.rail.app import create_app as create_rail
 from tbp.rail.auth import Tokens as RailTokens
 from tbp.upstream import db as upstream_db
 from tbp.upstream.app import create_app as create_upstream
+from tbp.upstream.delivery import Delivery
 from tbp.upstream.settings import Settings
 
 TOKENS = Tokens(agent="test-agent", control="test-control", push="test-push")
@@ -370,6 +371,42 @@ def test_u0_loser_of_the_insert_gets_the_existing_attempt(
         response = client.post("/v1/settlements", json={"obligation_id": OBL}, headers=AGENT)
     assert response.status_code == 200, response.text
     assert (response.json()["attempt_id"], response.json()["deduplicated"]) == (settled, True)
+
+
+def deliver_events(stack: Stack) -> None:
+    """Push every upstream event to the executor, as HELD-03 requires (U0, events delivered)."""
+    engine = upstream_db.make_engine()
+    sender = Delivery(engine, Settings("up-admin", "up-exec", "up-push"))
+    with engine.connect() as conn:
+        ids = conn.execute(text("SELECT event_id FROM events ORDER BY useq")).scalars().all()
+    wire = [sender.wire(i) for i in ids]
+    answer = stack.ex.post("/internal/events", json={"events": wire}, headers=bearer("test-push"))
+    assert answer.status_code == 200, answer.text
+    sender.close()
+    engine.dispose()
+
+
+@pytest.mark.db
+@pytest.mark.parametrize("switch", ["H03", ""], ids=["mutant", "control"])
+def test_h03_second_request_after_settlement(
+    clean: Engine, stack: Stack, monkeypatch: pytest.MonkeyPatch, switch: str
+) -> None:
+    monkeypatch.setenv("TBP_HELD_MUTANT", switch)
+    db.apply_schema(clean)  # what a start under this switch does
+    assert ("attempts_one_active_or_settled" in index_names(clean)) is not switch
+    assert {"attempts_one_active", "attempts_one_settled"} <= index_names(clean)
+    config = db.DEFAULT_CONFIG.model_copy(update={"worker_mode": "manual"})
+    assert stack.ex.post("/control/config", json=config.model_dump(mode="json"), headers=CONTROL).is_success
+    stack.seed()
+    deliver_events(stack)
+
+    first = stack.settle().json()
+    stack.control("/control/worker/run-once")
+    second = stack.settle().json()
+    stack.ex.post("/control/worker/run-once", headers=CONTROL)  # may fail on the SETTLED index
+
+    assert (second["attempt_id"] == first["attempt_id"]) is not switch
+    assert stack.journal() == ([1000, 1000] if switch else [1000])
 
 
 @pytest.mark.db

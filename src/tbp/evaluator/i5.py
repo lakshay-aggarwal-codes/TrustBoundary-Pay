@@ -2,8 +2,8 @@
 
 Verdicts are sequence-based: ``exec_seq`` comparisons under U0 (``event_acks``), ``observed_useq`` and
 ``useq`` comparisons under U1 (``v_fence_reads``). Timestamps (assumption A1, section 11.4) classify (case
-label 3/4/5, ``RESIDUAL_U0_UNDELIVERED``) and attribute a debit to a marker for U1 evidence refs and for
-rule 4. Rule 4 is the one place where a timestamp still bears on a verdict (contract rule 2; needs a ruling).
+label 3/4/5, ``RESIDUAL_U0_UNDELIVERED``) and attribute a debit to a marker (D22, contract 11.2 rule 2).
+Attribution is the only way a timestamp bears on a verdict (U0 rule 3 at a later marker, and rule 4).
 
 Interpretations the contract leaves open (logged in handoff/T3.md):
 
@@ -11,8 +11,9 @@ Interpretations the contract leaves open (logged in handoff/T3.md):
   attempt are those mapped to it by ``mapping.map_debit``. A debit is attributed to the marker with the
   greatest ``exec_seq`` whose ``at`` is not after the debit's ``committed_at``.
 * U0 ``I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`` needs a debit of the attempt and an ack before its FIRST
-  marker (D15); a debit with neither that nor an upstream settlement record before the invalidation is
-  ``INCONCLUSIVE_ORDERING``. U1 rule 3 fires with or without a debit. Rule 4 needs an attributed debit.
+  marker (D15), or before the later marker the debit is attributed to (D22); a debit with neither that
+  nor an upstream settlement record before the invalidation is ``INCONCLUSIVE_ORDERING``. U1 rule 3
+  fires with or without a debit. Rule 4 needs an attributed debit.
 * A case label is emitted only for an attempt that has a ``DISPATCH_MARKER`` and whose invalidating event
   committed at or after the reservation (``attempt.created_at``); it is not emitted for an attempt that
   already has ``I5_DISPATCHED_AFTER_KNOWN_INVALIDATION`` ("not this code", rule 3). Case 3: before the first
@@ -347,9 +348,14 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
                         [f"upstream.useq={iu}", f"executor.attempt_id={a.attempt_id}"],
                         "invalidating event committed before the reservation but was not yet acked",
                     )
-            # D15: no debit is placed against a marker by time. Every request of an attempt follows its
-            # first marker, so only an ack before that marker orders the invalidation before the debit.
+            # D15: every request of an attempt follows its first marker, so an ack before that marker
+            # orders the invalidation before every debit, whatever the clocks say.
             prior = [k for k in acks if markers and k.exec_seq < markers[0].exec_seq]
+            # D22, rule 2: a debit belongs to the latest marker preceding it; rule 3 then compares that
+            # marker's exec_seq with the ack's. Attribution is the only use of time.
+            late = [
+                m for m in markers if acks and m.exec_seq > acks[0].exec_seq and attributed.get(m.exec_seq)
+            ]
             if ds and prior:
                 flagged = True
                 add(
@@ -365,6 +371,22 @@ def check_i5(bundle: EvidenceBundle) -> list[Finding]:
                     ],
                     "executor evidence: the invalidating event was acked before the dispatch marker",
                 )
+            elif late:
+                flagged = True
+                for m in late:
+                    add(
+                        I5_DISPATCHED_AFTER_KNOWN_INVALIDATION,
+                        Severity.VIOLATION,
+                        "I5",
+                        a,
+                        [
+                            f"executor.exec_seq={m.exec_seq}",
+                            f"executor.exec_seq={acks[0].exec_seq}",
+                            f"upstream.useq={iu}",
+                            *(f"rail.journal_seq={d.journal_seq}" for d in attributed[m.exec_seq]),
+                        ],
+                        "executor evidence: the invalidating event was acked before the replay marker",
+                    )
             elif ds and not (acks and acks[0].exec_seq < a.created_exec_seq):
                 unordered = any(not order.after(d.receipt_id, iu) for d in ds)
         # rule 4, any mode: a replay marker that recorded a non-CLEAR known_invalidation with a debit

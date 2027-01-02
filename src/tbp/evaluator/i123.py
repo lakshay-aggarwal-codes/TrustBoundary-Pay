@@ -15,7 +15,8 @@ leaves open (all logged in handoff/T3.md):
   ``Ordering``: sequence numbers only. Neither direction proven is ``INCONCLUSIVE_ORDERING`` (INFO).
 * The debited approval's beneficiary version is placed by its own snapshot (D16): the history must show it
   effective before ``granted_useq``, else ``INCONCLUSIVE_BENEFICIARY_VERSION``, never stale. A version in no
-  history row at all is not a placement question: it is ``I3_BENEFICIARY_VERSION_STALE`` (TAM-14).
+  history row at all is not a placement question: it is ``I3_BENEFICIARY_VERSION_STALE`` (TAM-14), and so
+  is an approval account that no history row of the claimed version holds (D26).
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from tbp.contracts.models import (
     ApprovalRow,
     AttemptEventRow,
     AttemptRow,
+    Beneficiary,
     EventRow,
     EvidenceBundle,
     Finding,
@@ -143,7 +145,9 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
     for fanout in fanout_by_vendor.values():
         fanout.sort(key=lambda x: x.useq)
     history: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    accounts: dict[tuple[str, int], list[Beneficiary]] = defaultdict(list)
     for h in up.vendor_beneficiary_history:
+        accounts[h.vendor_id, h.beneficiary_version].append(h.beneficiary)
         history[h.vendor_id].append((h.effective_useq, h.beneficiary_version))
     by_ref: dict[str, list[AttemptRow]] = defaultdict(list)
     for att in sorted(bundle.executor.attempts, key=lambda x: x.created_exec_seq):
@@ -161,6 +165,10 @@ def check_i1_i2_i3(bundle: EvidenceBundle) -> list[Finding]:
         # A version no history row holds was never current upstream: the evidence contradicts it (TAM-14).
         if not any(ver == mine for _, ver in rows):
             msg = f"approval beneficiary_version {mine} is in no row of the vendor history"
+            return I3_BENEFICIARY_VERSION_STALE, msg, []
+        # D26: the history holds the claimed version, but never with the approval's account.
+        if ap.beneficiary not in accounts[vendor_id, mine]:
+            msg = f"approval account differs from every history row of beneficiary_version {mine}"
             return I3_BENEFICIARY_VERSION_STALE, msg, []
         # D16: the approval's own snapshot places its version: upstream showed it current at the grant.
         if not any(ver == mine and eff < ap.granted_useq for eff, ver in rows):

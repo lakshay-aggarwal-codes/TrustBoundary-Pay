@@ -106,7 +106,12 @@ def _with_resulting_state(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def test_stale_revision_is_found_once_events_carry_resulting_state() -> None:
-    assert _got_data(_with_resulting_state(_raw("i1_stale_revision"))) == _want("i1_stale_revision")
+    """D15/D25: resulting_state alone orders nothing; an applied ack before the marker does."""
+    d = _with_resulting_state(_raw("i1_stale_revision"))
+    assert _got_data(d) == [("INCONCLUSIVE_ORDERING", "INFO", "obl_001")]
+    (ack,) = [k for k in d["executor"]["event_acks"] if k["useq"] == 35]
+    ack["applied"] = True  # its exec_seq 3 is below the marker's 5
+    assert _got_data(d) == _want("i1_stale_revision")
 
 
 def test_ambiguous_bundles_are_pinned_not_compared() -> None:
