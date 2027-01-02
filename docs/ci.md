@@ -1,6 +1,6 @@
 # Continuous integration
 
-The workflow is `.github/workflows/ci.yml`. It runs on a push to `integration` or `main`, on every pull request, and by hand (`workflow_dispatch`). Status: **UNVERIFIED** until it has run on GitHub. Only the YAML parse was checked before it was written down.
+The workflow is `.github/workflows/ci.yml`. It runs only by hand (`workflow_dispatch`): no push or pull request starts it. It is meant to be run once, on the final `integration` commit, at the release gate. GitHub offers a manual run only if the workflow file is also on the default branch. Status: **UNVERIFIED** until it has run on GitHub. Only the YAML parse was checked before it was written down.
 
 ## What the three jobs run
 
@@ -24,7 +24,7 @@ The secrets of job 3 come from `make env` on the runner (random values, never co
 
 ## Constraints
 
-`constraints.txt` pins every package of the project environment. Install with `python -m pip install -c constraints.txt -e ".[dev]"`; CI does the same. It was made with `pip freeze --exclude tbp` in a clean Python 3.12 virtual environment after `pip install ".[dev]"` (no new tool). To regenerate it, on the CI Python version:
+`constraints.txt` pins every package of the project environment. Install with `python -m pip install -c constraints.txt -e ".[dev]"`; CI does the same, and the `Dockerfile` installs the image with `-c constraints.txt`. The build tools (`setuptools`, `wheel`) and the base image digest are not pinned. The file was made with `pip freeze --exclude tbp` in a clean Python 3.12 virtual environment after `pip install ".[dev]"` (no new tool). To regenerate it, on the CI Python version:
 
 ```
 python3.12 -m venv /tmp/freeze-venv

@@ -7,9 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
-COPY pyproject.toml ./
+COPY pyproject.toml constraints.txt ./
 COPY src ./src
-RUN pip install .
+RUN pip install -c constraints.txt .
 
 COPY docker/entrypoint.sh docker/stub_service.py /app/docker/
 RUN chmod +x /app/docker/entrypoint.sh \

@@ -2,10 +2,8 @@
 # Every step calls an existing make target or the exact command the repository already documents.
 name: ci
 
+# Manual only: run once on the final integration commit (release gate), not on task pushes.
 on:
-  push:
-    branches: [integration, main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
