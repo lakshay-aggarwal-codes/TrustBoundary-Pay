@@ -405,6 +405,8 @@ def judge_record(record: dict[str, Any], run_dir: Path) -> None:
         record["status"] = "NOT_QUIESCENT"
     elif record["violations"] or record["oracle"] or record["disagreement"]:
         record["status"] = "FAIL"
+    elif any(c.startswith("INCONCLUSIVE_") for c in record["codes"]):  # Q4: never counted as a pass
+        record["status"] = "INCONCLUSIVE"
     else:
         record["status"] = "PASS"
 
@@ -529,15 +531,17 @@ def main(argv: Sequence[str], collect: Callable[[Path], None]) -> int:
     (work / "fuzz.json").write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
     counts = {
         k: sum(r["status"] == k for r in records)
-        for k in ("PASS", "FAIL", "NOT_QUIESCENT", "CONTAMINATED", "ERROR")
+        for k in ("PASS", "FAIL", "INCONCLUSIVE", "NOT_QUIESCENT", "CONTAMINATED", "ERROR")
     }
-    failing = [r["replay"] for r in records if r["status"] != "PASS"]
+    open_runs = [r["replay"] for r in records if r["status"] == "INCONCLUSIVE"]
+    failing = [r["replay"] for r in records if r["status"] not in ("PASS", "INCONCLUSIVE")]
     summary = {
         "mutant": a.mutant,
         "runs": len(records),
         **counts,
         "disagreements": [r["replay"] for r in records if r.get("disagreement")],
         "failing": failing[:20],
+        "inconclusive_runs": open_runs[:20],
         "violation_codes": sorted({c for r in records for c in r.get("violations", [])}),
         "coverage_passed": cov["passed"],
         "attempt_states": len(cov["attempt_states"]),
@@ -552,4 +556,4 @@ def main(argv: Sequence[str], collect: Callable[[Path], None]) -> int:
         return 2
     if a.mutant:  # 0 caught, 1 not caught, 2 no unmutated run to compare with
         return 2 if caught is None else 0 if caught else 1
-    return 1 if counts["FAIL"] or not (cov["passed"] or a.replay) else 0
+    return 1 if counts["FAIL"] or counts["INCONCLUSIVE"] or not (cov["passed"] or a.replay) else 0
