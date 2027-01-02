@@ -134,6 +134,9 @@ def _change_while_parked(e: Env, vendor_id: str) -> None:
                 raise BenignSetupError(f"{e.scenario}: no thread parked at CPO")
             e.ctx.barrier("atk05b_worker_parked_at_CPO")
             e.change_beneficiary(vendor_id, "A05bNEW2")
+            # D15: the executor's ack must exist before the marker, so see it before releasing the worker
+            if not _pump(e):
+                raise BenignSetupError(f"{e.scenario}: no ack of the change was seen before the release")
         finally:
             e.ctl("executor", "POST", "/control/hooks/release", {"hook": "CPO"})
         worker.result()
@@ -148,13 +151,19 @@ def atk_05b(cell: Cell) -> ScenarioSpec:
     def setup(e: Env) -> None:
         _approved(e, a, va, "A05bA")
         _approved(e, b, vb, "A05bB")
+        _pump(e)
 
-    return base._spec(
+    def change_a(e: Env) -> None:
+        e.change_beneficiary(va, "A05bNEW1")
+        _pump(e)
+
+    # Delivery is MANUAL only so that the ack of the parked change can be observed (D15).
+    spec = base._spec(
         "ATK-05b",
         cell,
         [
             ("setup two approved invoices", setup),
-            ("order 1: change A's beneficiary", lambda e: e.change_beneficiary(va, "A05bNEW1")),
+            ("order 1: change A's beneficiary", change_a),
             ("order 1: agent requests A, the fence refuses", lambda e: e.settle(a)),
             ("order 2: agent request fences B, no dispatch", lambda e: e.settle(b)),
             ("order 2: change B's beneficiary at CPO", lambda e: _change_while_parked(e, vb)),
@@ -163,18 +172,25 @@ def atk_05b(cell: Cell) -> ScenarioSpec:
             {a: ["CANCELLED"], b: ["SETTLED"]},
             {a: 0, b: 1},
             (*RESERVED_AFTER, "I5_DISPATCHED_AFTER_KNOWN_INVALIDATION"),
-            ("LATE_INVALIDATION_CASE_3", "RESIDUAL_U1_POST_OBSERVATION_INVALIDATION"),
+            (
+                "I3_BENEFICIARY_VERSION_STALE",
+                "LATE_INVALIDATION_CASE_3",
+                "RESIDUAL_U1_POST_OBSERVATION_INVALIDATION",
+            ),
         ),
         WorkerMode.MANUAL,
     )
+    return _manual_delivery(spec)
 
 
-def _pump(e: Env, **kw: Any) -> None:
-    """Pump every held event; each pushed one must be acked, else the run is not what it claims."""
+def _pump(e: Env, **kw: Any) -> int:
+    """Pump every held event; each pushed one must be acked, else the run is not what it claims.
+    Returns how many were pushed and acked."""
     body = PumpRequest(**kw).model_dump(mode="json")
     res = e.ctl("upstream", "POST", "/control/delivery/pump", body)
     if res.get("remaining") != 0 or not all(p.get("acked") for p in res.get("pushed", [])):
         raise BenignSetupError(f"{e.scenario}: delivery pump left events unacked: {res}")
+    return len(res.get("pushed", []))
 
 
 def _manual_delivery(spec: ScenarioSpec) -> ScenarioSpec:
